@@ -56,6 +56,7 @@ Vercel CLI nếu đã đăng nhập; project này chưa được tự động pu
 - Xem thông báo, chi tiết lời mời và thông tin vị trí thực tập.
 - Chấp nhận/từ chối lời mời; nộp/cập nhật bài thực hành.
 - Landing page đăng nhập với tài khoản mock công khai `gakusei / 4444` (sinh viên `s1`), có đăng xuất.
+- Form tạo tài khoản (tên hiển thị, tên đăng nhập, Gmail, mật khẩu) mô phỏng đăng ký thành công và hiện thông báo 4 giây. Không lưu tài khoản/mật khẩu; vẫn dùng tài khoản mock để đăng nhập.
 - Đổi tiếng Nhật–Việt mà không mất nội dung form đang nhập.
 - Liên kết cũ `#S01`…`#S07`, `#P01` chuyển sang URL mới.
 - Liên kết doanh nghiệp cũ và URL không tồn tại về trang chủ sinh viên.

@@ -155,6 +155,32 @@ describe('React student frontend', () => {
     expect(localStorage.getItem(AUTH_STORE)).toBeNull();
   });
 
+  it('offers mock registration and shows a dismissible success toast without storing credentials', async () => {
+    const {user} = mount('/login', false);
+    for (const text of [
+      'Xây dựng hồ sơ, giới thiệu dự án và quản lý lời mời từ doanh nghiệp cùng bài thực hành tại một nơi.',
+      'Hồ sơ, dự án và bài thực hành',
+      'Lời mời và thông báo từ doanh nghiệp',
+      'Dữ liệu demo chỉ ở trình duyệt này, không được chia sẻ hoặc đồng bộ.',
+      'Ai cũng có thể đăng nhập bằng tài khoản này. Không nhập thông tin cá nhân thật.',
+      'Bắt đầu với tài khoản sinh viên của bạn.',
+    ]) expect(screen.queryByText(text)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', {name: 'Tạo tài khoản mới'}));
+    expect(screen.getByRole('heading', {name: 'Tạo tài khoản mới'})).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Tên hiển thị'), 'New student');
+    await user.type(screen.getByLabelText('Tên đăng nhập'), 'newstudent');
+    await user.type(screen.getByLabelText('Gmail'), 'newstudent@gmail.com');
+    await user.type(screen.getByLabelText('Mật khẩu'), 'password123');
+    await user.click(screen.getByRole('button', {name: 'Đăng ký'}));
+    expect(screen.getByRole('status')).toHaveTextContent('Đăng ký thành công!');
+    expect(screen.getByRole('heading', {name: 'Đăng nhập'})).toBeInTheDocument();
+    expect(screen.getByLabelText('Mật khẩu')).toHaveValue('');
+    expect(localStorage.getItem(AUTH_STORE)).toBeNull();
+    expect(JSON.stringify(localStorage)).not.toContain('password123');
+    await user.click(screen.getByRole('button', {name: 'Đóng'}));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('handles old routes and unknown URLs', () => {
     expect(legacyDestination('#S03?edit=p1')).toBe('/projects?edit=p1');
     expect(legacyDestination('#S05?id=i1')).toBe('/invitations/i1');
