@@ -55,7 +55,8 @@ Vercel CLI nếu đã đăng nhập; project này chưa được tự động pu
 - Thêm/sửa/xóa dự án và các URL tài liệu ngoài.
 - Xem thông báo, chi tiết lời mời và thông tin vị trí thực tập.
 - Chấp nhận/từ chối lời mời; nộp/cập nhật bài thực hành.
-- Chuyển sinh viên demo; đổi tiếng Nhật–Việt mà không mất nội dung form đang nhập.
+- Landing page đăng nhập với tài khoản mock công khai `gakusei / 4444` (sinh viên `s1`), có đăng xuất.
+- Đổi tiếng Nhật–Việt mà không mất nội dung form đang nhập.
 - Liên kết cũ `#S01`…`#S07`, `#P01` chuyển sang URL mới.
 - Liên kết doanh nghiệp cũ và URL không tồn tại về trang chủ sinh viên.
 
@@ -68,8 +69,9 @@ Vercel CLI nếu đã đăng nhập; project này chưa được tự động pu
 - Dữ liệu từ `file://`, localhost hoặc domain khác **không tự chuyển sang Vercel**.
 - Portfolio chỉ hiển thị dữ liệu ở trình duyệt hiện tại; gửi URL cho người khác
   không đồng nghĩa chia sẻ hồ sơ đã chỉnh sửa.
-- Không có đăng nhập, database, API hay thông báo/lời mời mới từ bên ngoài.
-- Chuyển sinh viên chỉ phục vụ demo; **không phải cơ chế phân quyền/bảo mật**.
+- Đăng nhập chỉ được mô phỏng trên frontend, lưu trạng thái bằng khóa `ichichi_phase1_mock_login_v1`; **không phải cơ chế phân quyền/bảo mật**.
+- Không có database, API hay thông báo/lời mời mới từ bên ngoài. Không nhập thông tin cá nhân thật.
+- “Đặt lại dữ liệu” xóa các thay đổi trên trình duyệt và khôi phục dữ liệu mẫu (hồ sơ, dự án, phản hồi lời mời, bài nộp...), không đăng xuất hay đổi ngôn ngữ.
 - Nếu lưu trữ lỗi, app báo lỗi và không báo lưu thành công. Dữ liệu không đọc
   được sẽ không bị tự ghi đè; nút đặt lại dữ liệu cần xác nhận.
 

@@ -4,6 +4,7 @@ import type {Database} from '../types';
 export const STORE = 'ichichi_phase1_demo_data_v1';
 export const SESSION = 'ichichi_phase1_demo_session_v1';
 export const LANG_STORE = 'ichichi_phase1_language_v1';
+export const AUTH_STORE = 'ichichi_phase1_mock_login_v1';
 export const freshData = (): Database => seed() as Database;
 
 export function readStorage(key: string): string | null {

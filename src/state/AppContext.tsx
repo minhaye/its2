@@ -1,5 +1,5 @@
 import {createContext, useContext, useEffect, useState, type ReactNode} from 'react';
-import {freshData, LANG_STORE, loadData, loadStudentId, readStorage, SESSION, STORE, writeStorage} from '../lib/storage';
+import {AUTH_STORE, freshData, LANG_STORE, loadData, loadStudentId, readStorage, SESSION, STORE, writeStorage} from '../lib/storage';
 import {translate} from '../lib/i18n';
 import type {Database, Language, Project, Student} from '../types';
 
@@ -14,7 +14,9 @@ interface AppState {
   warning: boolean;
   t: (value: string) => string;
   setLanguage: (value: Language) => void;
-  selectStudent: (id: string) => boolean;
+  authenticated: boolean;
+  login: (username: string, password: string) => boolean;
+  logout: () => void;
   reset: () => boolean;
   saveProfile: (values: Omit<Student, 'id'>) => boolean;
   saveProject: (values: Omit<Project, 'id' | 'studentId'>, id?: string) => boolean;
@@ -32,12 +34,16 @@ export function AppProvider({children}: {children: ReactNode}) {
   const [studentId, setStudentId] = useState(() => loadStudentId(initial.data));
   const [language, updateLanguage] = useState<Language>(() => readStorage(LANG_STORE) === 'vi' ? 'vi' : 'ja');
   const [notice, setNotice] = useState('');
+  const [authenticated, setAuthenticated] = useState(() => readStorage(AUTH_STORE) === 'gakusei');
   const student = db.students.find(item => item.id === studentId) || db.students[0];
   const t = (value: string) => translate(value, language);
 
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   useEffect(() => {
     function onStorage(event: StorageEvent) {
+      if (event.key === AUTH_STORE || event.key === null) {
+        setAuthenticated(readStorage(AUTH_STORE) === 'gakusei');
+      }
       if (event.key === STORE || event.key === null) {
         const next = loadData();
         setWarning(next.warning);
@@ -67,20 +73,24 @@ export function AppProvider({children}: {children: ReactNode}) {
   }
 
   const value: AppState = {
-    db, student, language, notice, warning, t,
+    db, student, language, notice, warning, t, authenticated,
     setLanguage(next) {
       updateLanguage(next);
       if (!writeStorage(LANG_STORE, next)) setNotice(storageError);
     },
-    selectStudent(id) {
-      if (!db.students.some(item => item.id === id)) return false;
-      if (!writeStorage(SESSION, JSON.stringify({studentId: id}))) {
-        setNotice(storageError);
-        return false;
-      }
-      setStudentId(id);
+    login(username, password) {
+      if (username.trim() !== 'gakusei' || password !== '4444') return false;
+      // This is a public mock account, not server-side authentication.
+      if (!writeStorage(SESSION, JSON.stringify({studentId: 's1'})) || !writeStorage(AUTH_STORE, 'gakusei')) return false;
+      setStudentId('s1');
+      setAuthenticated(true);
       setNotice('');
       return true;
+    },
+    logout() {
+      try { localStorage.removeItem(AUTH_STORE); } catch { /* End the in-memory session even if storage is unavailable. */ }
+      setAuthenticated(false);
+      setNotice('');
     },
     reset() {
       if (!commit(freshData(), 'デモデータを初期化しました。', true)) return false;

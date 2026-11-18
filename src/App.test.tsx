@@ -4,11 +4,12 @@ import {MemoryRouter} from 'react-router-dom';
 import {describe, expect, it, vi} from 'vitest';
 import App from './App';
 import {AppProvider} from './state/AppContext';
-import {freshData, LANG_STORE, SESSION, STORE} from './lib/storage';
+import {AUTH_STORE, freshData, LANG_STORE, SESSION, STORE} from './lib/storage';
 import {legacyDestination} from './lib/routes';
 
-function mount(path = '/') {
+function mount(path = '/', authenticated = true) {
   localStorage.setItem(LANG_STORE, 'vi');
+  if (authenticated) localStorage.setItem(AUTH_STORE, 'gakusei');
   const user = userEvent.setup();
   const result = render(<MemoryRouter initialEntries={[path]}><AppProvider><App /></AppProvider></MemoryRouter>);
   return {...result, user};
@@ -118,15 +119,40 @@ describe('React student frontend', () => {
     expect(localStorage.getItem(STORE)).toBe('{corrupt');
   });
 
-  it('switches students and resets to student home', async () => {
+  it('removes student switching and confirms before resetting data', async () => {
+    localStorage.setItem(SESSION, JSON.stringify({studentId: 's3'}));
     const {user} = mount('/profile');
-    await user.selectOptions(screen.getByLabelText('Chuyển sinh viên'), 's3');
-    expect(screen.getByRole('heading', {name: 'Trang chủ sinh viên'})).toBeInTheDocument();
+    expect(screen.queryByLabelText('Chuyển sinh viên')).not.toBeInTheDocument();
+    expect(screen.queryByText('Bản demo')).not.toBeInTheDocument();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await user.click(screen.getByRole('button', {name: 'Đặt lại dữ liệu'}));
     expect(JSON.parse(localStorage.getItem(SESSION)!).studentId).toBe('s3');
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Không thể hoàn tác'));
+    confirm.mockReturnValue(true);
     await user.click(screen.getByRole('button', {name: 'Đặt lại dữ liệu'}));
     expect(JSON.parse(localStorage.getItem(SESSION)!).studentId).toBe('s1');
     expect(screen.getByRole('heading', {name: 'Trang chủ sinh viên'})).toBeInTheDocument();
+  });
+
+  it('shows login with public credentials, rejects a wrong password and returns to the requested page', async () => {
+    const {user} = mount('/profile', false);
+    expect(screen.getByRole('heading', {name: 'Đăng nhập'})).toBeInTheDocument();
+    expect(screen.getByText('gakusei')).toBeInTheDocument();
+    expect(screen.getByText('4444')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Tên đăng nhập'), 'gakusei');
+    await user.type(screen.getByLabelText('Mật khẩu'), 'wrong');
+    await user.click(screen.getByRole('button', {name: 'Đăng nhập'}));
+    expect(screen.getByRole('alert')).toHaveTextContent('Không thể đăng nhập');
+    await user.clear(screen.getByLabelText('Mật khẩu'));
+    await user.type(screen.getByLabelText('Mật khẩu'), '4444');
+    await user.click(screen.getByRole('button', {name: 'Đăng nhập'}));
+    expect(screen.getByRole('heading', {name: 'Chỉnh sửa hồ sơ'})).toBeInTheDocument();
+    expect(localStorage.getItem(AUTH_STORE)).toBe('gakusei');
+    expect(JSON.parse(localStorage.getItem(SESSION)!).studentId).toBe('s1');
+    await user.click(screen.getByRole('button', {name: 'Đăng xuất'}));
+    expect(screen.getByRole('heading', {name: 'Đăng nhập'})).toBeInTheDocument();
+    expect(localStorage.getItem(AUTH_STORE)).toBeNull();
   });
 
   it('handles old routes and unknown URLs', () => {

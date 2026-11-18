@@ -7,12 +7,14 @@ import Portfolio from './pages/Portfolio';
 import {InvitationDetail, JobDetail, Notifications} from './pages/Notifications';
 import Tasks from './pages/Tasks';
 import {legacyDestination} from './lib/routes';
+import Login from './pages/Login';
 
 export default function App() {
   const location = useLocation();
   const legacy = legacyDestination(location.hash);
   if (legacy) return <Navigate to={legacy} replace />;
   return <Routes>
+    <Route path="login" element={<Login />} />
     <Route element={<Layout />}>
       <Route index element={<Home />} />
       <Route path="profile" element={<Profile />} />

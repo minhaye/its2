@@ -5,6 +5,10 @@ test('production routes, persistence, tasks, and responsive layout', async ({pag
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/profile');
   await page.getByRole('button', {name: 'Tiếng Việt'}).click();
+  await expect(page.getByRole('heading', {name: 'Đăng nhập'})).toBeVisible();
+  await page.getByLabel('Tên đăng nhập').fill('gakusei');
+  await page.getByLabel('Mật khẩu').fill('4444');
+  await page.getByRole('button', {name: 'Đăng nhập', exact: true}).click();
   await page.getByLabel('Họ tên *').fill('Browser test student');
   await page.getByRole('button', {name: 'Lưu', exact: true}).click();
   await expect(page.getByRole('heading', {name: 'Browser test student', exact: true})).toBeVisible();
@@ -20,14 +24,15 @@ test('production routes, persistence, tasks, and responsive layout', async ({pag
   await page.reload();
   await expect(page.getByRole('heading', {name: 'Browser project', exact: true})).toBeVisible();
 
-  await page.getByLabel('Chuyển sinh viên').selectOption('s2');
+  // Seed legacy student sessions to retain coverage of student-scoped records.
+  await page.evaluate(() => localStorage.setItem('ichichi_phase1_demo_session_v1', JSON.stringify({studentId: 's2'})));
   await page.goto('/invitations/i1');
   await page.getByRole('button', {name: 'Chấp nhận', exact: true}).click();
   await expect(page.locator('.status.accepted')).toBeVisible();
   await page.reload();
   await expect(page.locator('.status.accepted')).toBeVisible();
 
-  await page.getByLabel('Chuyển sinh viên').selectOption('s3');
+  await page.evaluate(() => localStorage.setItem('ichichi_phase1_demo_session_v1', JSON.stringify({studentId: 's3'})));
   await page.goto('/tasks?id=t1');
   await page.getByLabel('Bài làm hoặc URL sản phẩm *').fill('My browser answer');
   await page.getByRole('button', {name: 'Nộp bài', exact: true}).click();
