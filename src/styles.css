@@ -1,0 +1,17 @@
+/* React-specific additions; original layout, palette and spacing are retained. */
+body { min-width: 320px; }
+.text-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+dd, p, h2, h3 { overflow-wrap: anywhere; }
+.summary-item a { color: inherit; }
+.project-row.highlight, .task-entry.highlight { border-left: 3px solid #9db9c6; padding-left: 14px; }
+.task-entry { scroll-margin-top: 130px; }
+.form-actions, .button-row { flex-wrap: wrap; }
+.field select { width: 100%; }
+.table-wrap { max-width: 100%; overflow-x: auto; }
+.project-meta { margin-bottom: 0; }
+.project-meta dd a { overflow-wrap: anywhere; }
+.empty p { margin-top: 0; }
+@media (max-width: 850px) {
+  .side nav { display: flex; gap: 3px; }
+  .side { display: block; }
+}

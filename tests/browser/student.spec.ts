@@ -1,0 +1,46 @@
+import {test, expect} from '@playwright/test';
+
+test('production routes, persistence, tasks, and responsive layout', async ({page}, testInfo) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/profile');
+  await page.getByRole('button', {name: 'Tiếng Việt'}).click();
+  await page.getByLabel('Họ tên *').fill('Browser test student');
+  await page.getByRole('button', {name: 'Lưu', exact: true}).click();
+  await expect(page.getByRole('heading', {name: 'Browser test student', exact: true})).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', {name: 'Browser test student', exact: true})).toBeVisible();
+
+  await page.goto('/projects?new=1');
+  await page.getByLabel('Tên dự án *').fill('Browser project');
+  await page.getByLabel('Nội dung / kết quả *').fill('Created in production preview');
+  await page.getByLabel('Vai trò của bạn *').fill('Developer');
+  await page.getByRole('button', {name: 'Lưu', exact: true}).click();
+  await expect(page.getByRole('heading', {name: 'Browser project', exact: true})).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', {name: 'Browser project', exact: true})).toBeVisible();
+
+  await page.getByLabel('Chuyển sinh viên').selectOption('s2');
+  await page.goto('/invitations/i1');
+  await page.getByRole('button', {name: 'Chấp nhận', exact: true}).click();
+  await expect(page.locator('.status.accepted')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.status.accepted')).toBeVisible();
+
+  await page.getByLabel('Chuyển sinh viên').selectOption('s3');
+  await page.goto('/tasks?id=t1');
+  await page.getByLabel('Bài làm hoặc URL sản phẩm *').fill('My browser answer');
+  await page.getByRole('button', {name: 'Nộp bài', exact: true}).click();
+  await page.reload();
+  await expect(page.getByLabel('Bài làm hoặc URL sản phẩm *')).toHaveValue('My browser answer');
+  await expect(page.locator('.status.submitted')).toBeVisible();
+
+  await page.goto('/#E01');
+  await expect(page).toHaveURL('http://127.0.0.1:4173/');
+  await expect(page.getByRole('heading', {name: 'Trang chủ sinh viên'})).toBeVisible();
+  await expect(page.getByText('Menu doanh nghiệp', {exact: true})).toHaveCount(0);
+  const fitsViewport = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+  expect(fitsViewport).toBe(true);
+  await page.screenshot({path: testInfo.outputPath('student-home.png'), fullPage: true});
+  expect(errors).toEqual([]);
+});

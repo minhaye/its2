@@ -1,0 +1,502 @@
+<!doctype html>
+<!-- Archived pre-React prototype: source for sample data, translations and CSS. -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>インターンシップ・マッチング | MVP Phase 1</title>
+<style>
+:root{--ink:#26323b;--sub:#64707a;--line:#dce2e5;--bg:#f5f7f8;--white:#fff;--accent:#355f74;--accent-hover:#294d60;--pale:#eaf1f4;--ok:#277453;--warn:#906721;--danger:#9c4141}
+*{box-sizing:border-box}html{font-family:-apple-system,BlinkMacSystemFont,"Noto Sans JP","Yu Gothic",Meiryo,sans-serif;color:var(--ink);font-size:14px;line-height:1.7}body{margin:0;background:var(--bg)}button,input,textarea,select{font:inherit}button,a,select{touch-action:manipulation}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}button{cursor:pointer}button:disabled{opacity:.6;cursor:not-allowed}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #678e9f;outline-offset:2px}
+.header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}.header-inner{max-width:1220px;margin:auto;min-height:70px;padding:12px 28px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:11px;color:var(--ink);font-weight:700;letter-spacing:.02em;font-size:16px}.brand:hover{text-decoration:none}.brand-mark{width:31px;height:31px;background:var(--accent);border-radius:4px;display:grid;place-items:center;color:white;font-size:15px;letter-spacing:-.08em}.brand small{display:block;color:var(--sub);font-size:10px;font-weight:500;letter-spacing:.08em;line-height:1.4}.header-tools{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.demo-chip{border:1px solid #c8d4da;background:#f3f7f9;border-radius:3px;padding:3px 9px;font-size:11px;font-weight:600;color:#537080}.actor{display:flex;align-items:center;gap:7px;color:var(--sub);font-size:12px;white-space:nowrap}.actor select{width:190px;max-width:50vw;padding:7px 10px;font-size:12px}.small-link{font-size:12px;padding:7px}.layout{max-width:1220px;margin:auto;display:grid;grid-template-columns:218px minmax(0,1fr);align-items:start;min-height:calc(100vh - 70px)}.side{border-right:1px solid var(--line);padding:28px 17px;min-height:calc(100vh - 70px)}.side-label{font-size:11px;color:var(--sub);letter-spacing:.06em;margin:0 10px 9px;font-weight:700}.nav-link{display:block;color:var(--ink);padding:10px 12px;margin:2px 0;border-radius:4px;font-size:13px}.nav-link:hover{background:#eaf0f2;text-decoration:none}.nav-link.active{background:#e3edf1;color:#224d62;font-weight:700}.nav-code{color:#8d989e;font-size:10px;margin-right:9px;font-weight:500}.nav-link.active .nav-code{color:#668697}.side-note{font-size:11px;color:var(--sub);border-top:1px solid var(--line);margin:22px 8px 0;padding-top:14px}.content{padding:30px 36px 56px;min-width:0}.inner{max-width:900px}.breadcrumbs{font-size:12px;color:var(--sub);margin-bottom:7px}.breadcrumbs a{color:var(--sub)}.page-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 22px;flex-wrap:wrap}.page-head h1{font-size:23px;line-height:1.35;margin:0;font-weight:700;letter-spacing:-.02em}.intro{color:var(--sub);margin:3px 0 0}.panel{background:#fff;border:1px solid var(--line);border-radius:5px;padding:23px 25px;margin:0 0 20px}.panel h2{font-size:16px;margin:0 0 14px}.panel h3{font-size:14px;margin:0 0 10px}.section-title{font-size:16px;margin:27px 0 12px;display:flex;justify-content:space-between;align-items:center;gap:10px}.section-title:first-child{margin-top:0}.muted{color:var(--sub)}.tiny{font-size:12px}.help{font-size:12px;color:var(--sub);margin:5px 0 0}.notice{border:1px solid #bdd5c5;background:#f2f9f4;color:#276543;padding:9px 13px;margin-bottom:18px;border-radius:4px}.info{border-left:3px solid #8eb0bd;background:#eef3f5;padding:12px 15px;color:#445862;margin:16px 0}.button-row{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none!important;gap:5px;background:#fff;border:1px solid #bdc8ce;border-radius:4px;color:var(--ink);font-weight:600;padding:8px 13px;font-size:13px;line-height:1.45;white-space:nowrap}.btn:hover{background:#f0f4f6}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.primary:hover{background:var(--accent-hover)}.btn.danger{border-color:#d7adad;color:var(--danger)}.btn.small{padding:5px 9px;font-size:12px}.btn.plain{border-color:transparent;background:transparent;color:var(--accent)}.btn.plain:hover{background:var(--pale)}.btn-group{display:flex;gap:7px;flex-wrap:wrap}.kv{display:grid;grid-template-columns:150px 1fr;border-top:1px solid var(--line)}.kv>*{border-bottom:1px solid var(--line);padding:10px 3px;margin:0}.kv dt{font-size:12px;color:var(--sub)}.kv dd{min-width:0;overflow-wrap:anywhere}.tags{display:flex;gap:6px;flex-wrap:wrap}.tag{display:inline-block;border:1px solid #cfdae0;background:#f2f6f8;color:#486578;padding:2px 8px;border-radius:3px;font-size:11px}.tag.gray{background:#f4f5f6;border-color:#e2e5e7;color:#68747b}.status{font-size:11px;font-weight:600;border-radius:3px;background:#edf2f4;border:1px solid #d9e1e5;color:#586c77;padding:3px 7px;display:inline-block;white-space:nowrap}.status.accepted,.status.submitted{background:#edf7f0;border-color:#cce5d2;color:var(--ok)}.status.declined{background:#faf0f0;border-color:#ebcece;color:var(--danger)}.status.pending{background:#faf6e8;border-color:#eaddb7;color:var(--warn)}.table-wrap{overflow-x:auto;border:1px solid var(--line);background:#fff;border-radius:4px}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th{background:#f6f8f9;font-size:12px;color:#50606a;font-weight:700}th,td{padding:11px 13px;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border-bottom:0}tbody tr:hover{background:#fcfdfd}.nowrap{white-space:nowrap}.table-plain{margin-bottom:14px}.table-plain th,.table-plain td{padding:10px 0;border-bottom:1px solid var(--line)}.table-plain th{width:132px;background:transparent;color:var(--sub);font-weight:500;padding-right:16px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px 18px}.field{display:flex;flex-direction:column;min-width:0;gap:5px}.field.full{grid-column:1/-1}.field label{font-size:12px;font-weight:700}.field label .optional{color:var(--sub);font-weight:400;margin-left:4px}.field input,.field select,.field textarea,.actor select,.filter-input{display:block;width:100%;background:#fff;border:1px solid #cbd4d8;border-radius:3px;padding:9px 11px;min-height:39px;color:var(--ink)}.field textarea{min-height:85px;resize:vertical}.field input:focus,.field textarea:focus,.field select:focus{border-color:#749ba9}.form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:19px;border-top:1px solid var(--line);padding-top:17px}.summary-bar{display:flex;gap:0;flex-wrap:wrap;background:#fff;border:1px solid var(--line);margin:0 0 20px;border-radius:4px}.summary-item{flex:1;min-width:155px;padding:14px 18px;border-right:1px solid var(--line)}.summary-item:last-child{border-right:0}.summary-item b{display:block;font-size:18px}.summary-item span{font-size:12px;color:var(--sub)}.project-row{border-top:1px solid var(--line);padding:17px 0}.project-row:first-of-type{border-top:0;padding-top:0}.project-row:last-child{padding-bottom:0}.project-row-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:start}.project-row h3{margin:0 0 4px;font-size:15px}.project-row p{margin:9px 0;white-space:pre-wrap;overflow-wrap:anywhere}.project-meta{display:grid;grid-template-columns:95px 1fr;gap:4px 10px;font-size:12px;margin:10px 0}.project-meta dt{color:var(--sub)}.project-meta dd{margin:0;overflow-wrap:anywhere}.empty{background:#fff;border:1px dashed #c9d4d8;border-radius:4px;padding:25px;text-align:center;color:var(--sub)}.empty p{margin:0 0 10px}.person-header{display:flex;gap:17px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.avatar{height:52px;width:52px;display:grid;place-items:center;border-radius:5px;background:#dfe9ed;color:#426477;font-size:21px;font-weight:700;flex-shrink:0}.person-header h2{margin:0;font-size:19px}.person-header p{margin:1px 0 0;color:var(--sub);font-size:12px}.job-highlight{background:#f6f8f9;border:1px solid var(--line);padding:14px 17px;margin:15px 0}.job-highlight p{margin:4px 0}.line{height:1px;background:var(--line);margin:18px 0}.filter-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:13px}.filter-input{max-width:330px}.choose-wrap{max-width:870px;padding:42px 25px 80px;margin:0 auto}.choose-wrap h1{font-size:26px;margin:0 0 7px}.choose-intro{color:var(--sub);margin:0 0 28px}.choose-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.choice{background:#fff;border:1px solid var(--line);border-radius:5px;padding:24px}.choice h2{font-size:18px;margin:0 0 6px}.choice p{color:var(--sub);margin:0 0 18px;min-height:48px}.choice .btn{width:100%}.footer{font-size:11px;color:var(--sub);margin-top:27px}.check-list{padding-left:19px;margin:10px 0}.check-list li{margin:5px 0}.subhead{font-size:12px;font-weight:700;color:var(--sub);margin:12px 0 7px}.score-line{font-weight:600;font-size:13px;margin:0 0 12px}.task-entry{padding:17px 0;border-top:1px solid var(--line)}.task-entry:first-child{border-top:0;padding-top:0}.task-entry:last-child{padding-bottom:0}.task-entry h3{margin:0;font-size:14px}.task-entry p{white-space:pre-wrap;margin:7px 0}.task-entry form{margin-top:12px}.text-pre{white-space:pre-wrap;overflow-wrap:anywhere}.sep{color:#b0babf;padding:0 5px}
+.lang-switch{display:inline-flex;align-items:center;border:1px solid #bdc8ce;border-radius:4px;overflow:hidden;background:#fff;flex-shrink:0}.lang-btn{background:#fff;border:0;color:#4f626e;font-size:12px;line-height:1.4;padding:7px 10px;min-height:32px}.lang-btn+.lang-btn{border-left:1px solid #bdc8ce}.lang-btn.active{background:#e3edf1;color:#224d62;font-weight:700}.lang-btn:hover:not(.active){background:#f4f6f7}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.side{min-height:0;border-right:0;border-bottom:1px solid var(--line);padding:8px 16px;display:flex;gap:3px;overflow-x:auto;align-items:center}.side-label,.side-note{display:none}.nav-link{white-space:nowrap;padding:8px 11px}.nav-code{display:none}.content{padding:24px 17px 50px}.header-inner{padding:10px 17px}.panel{padding:18px}.cols{grid-template-columns:1fr}}@media(max-width:550px){.form-grid,.choose-grid{grid-template-columns:1fr}.summary-item{min-width:135px}.page-head h1{font-size:20px}.choose-wrap{padding:30px 17px}.kv{grid-template-columns:112px 1fr}.header-tools{width:100%;justify-content:space-between}.actor select{width:174px}}
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+<script>
+'use strict';
+(() => {
+const STORE = 'ichichi_phase1_demo_data_v1';
+const SESSION = 'ichichi_phase1_demo_session_v1';
+const NAV_STUDENT=[['S01','ホーム'],['S02','プロフィール編集'],['S03','プロジェクト'],['S04','お知らせ・依頼'],['S07','実践課題']];
+
+// Chế độ hiển thị: lưu riêng với dữ liệu demo để không làm mất nội dung đã nhập.
+const LANG_STORE='ichichi_phase1_language_v1';
+let lang=(()=>{try{return localStorage.getItem(LANG_STORE)==='vi'?'vi':'ja'}catch(e){return 'ja'}})();
+const VI_DICT={
+  "インターンシップ・マッチング": "Kết nối thực tập",
+  "デモ版": "Bản demo",
+  "データを初期化": "Đặt lại dữ liệu",
+  "役割を変更": "Đổi vai trò",
+  "学生": "Sinh viên",
+  "企業": "Doanh nghiệp",
+  "学生の切り替え": "Chuyển sinh viên",
+  "企業の切り替え": "Chuyển doanh nghiệp",
+  "メインメニュー": "Menu chính",
+  "学生メニュー": "Menu sinh viên",
+  "企業メニュー": "Menu doanh nghiệp",
+  "ホーム": "Trang chủ",
+  "プロフィール編集": "Chỉnh sửa hồ sơ",
+  "プロフィール": "Hồ sơ",
+  "プロジェクト": "Dự án",
+  "お知らせ・依頼": "Thông báo & yêu cầu",
+  "実践課題": "Bài thực hành",
+  "募集情報": "Thông tin tuyển dụng",
+  "学生一覧": "Danh sách sinh viên",
+  "学生評価": "Đánh giá sinh viên",
+  "スカウト送信": "Gửi lời mời",
+  "スカウト管理": "Quản lý lời mời",
+  "このサイトは授業の試作品です。データはブラウザ内だけに保存されます。": "Đây là sản phẩm thử nghiệm cho môn học. Dữ liệu chỉ lưu trong trình duyệt.",
+  "利用者を選択": "Chọn vai trò người dùng",
+  "操作する役割を選んでください。ログインは必要ありません。": "Chọn vai trò để trải nghiệm. Không cần đăng nhập.",
+  "学生（学生として使う）": "Sinh viên",
+  "プロフィールとプロジェクトを登録し、企業からのスカウトに回答します。": "Tạo hồ sơ, đăng dự án và phản hồi lời mời từ doanh nghiệp.",
+  "学生として始める": "Bắt đầu với vai trò sinh viên",
+  "企業（採用担当として使う）": "Doanh nghiệp (nhà tuyển dụng)",
+  "学生の活動を見て、評価を記録し、インターンシップの案内を送ります。": "Xem dự án của sinh viên, đánh giá và gửi lời mời thực tập.",
+  "企業として始める": "Bắt đầu với vai trò doanh nghiệp",
+  "このデモでは、同じブラウザで役割を切り替えると、入力した内容を双方で確認できます。すべての学生・企業は架空のサンプルです。": "Bạn có thể chuyển vai trò trên cùng trình duyệt để xem dữ liệu từ hai phía. Sinh viên và doanh nghiệp trong demo đều là giả lập.",
+  "授業での検証用プロトタイプ。実際の応募・採用には利用できません。": "Bản thử nghiệm cho môn học, không sử dụng để ứng tuyển hoặc tuyển dụng thực tế.",
+  "学生ホーム": "Trang chủ sinh viên",
+  "プロフィールを編集": "Chỉnh sửa hồ sơ",
+  "登録したプロジェクト": "Dự án đã đăng",
+  "届いたスカウト": "Lời mời đã nhận",
+  "未提出の実践課題": "Bài thực hành chưa nộp",
+  "専攻・学年": "Chuyên ngành / năm học",
+  "スキル": "Kỹ năng",
+  "希望する仕事": "Công việc mong muốn",
+  "公開プロフィールを見る": "Xem hồ sơ công khai",
+  "プロジェクトを管理": "Quản lý dự án",
+  "最近のスカウト": "Lời mời gần đây",
+  "企業・募集": "Doanh nghiệp / Vị trí",
+  "受信日": "Ngày nhận",
+  "状態": "Trạng thái",
+  "詳細": "Chi tiết",
+  "まだスカウトは届いていません。": "Chưa nhận được lời mời nào.",
+  "お知らせ・依頼をすべて見る": "Xem tất cả thông báo và yêu cầu",
+  "経験がなくても登録できます。得意なことや学びたいことを紹介しましょう。": "Không cần kinh nghiệm làm việc. Hãy giới thiệu kỹ năng và những điều bạn muốn học.",
+  "名前 *": "Họ tên *",
+  "専攻 *": "Chuyên ngành *",
+  "学年": "Năm học",
+  "選択してください": "Vui lòng chọn",
+  "修士1年": "Thạc sĩ năm 1",
+  "修士2年": "Thạc sĩ năm 2",
+  "（カンマで区切る）": "(phân cách bằng dấu phẩy)",
+  "希望する実習・将来の目標": "Vị trí thực tập / mục tiêu nghề nghiệp",
+  "自己紹介": "Giới thiệu bản thân",
+  "（経験は必須ではありません）": "(không bắt buộc có kinh nghiệm)",
+  "（任意）": "(không bắt buộc)",
+  "どんな仕事を学びたいですか": "Bạn muốn học hỏi công việc nào?",
+  "授業や興味のあることを書いてください": "Viết về môn học và lĩnh vực bạn quan tâm",
+  "保存する": "Lưu",
+  "公開プロフィールを確認": "Xem hồ sơ công khai",
+  "プロジェクト管理": "Quản lý dự án",
+  "授業の課題や個人制作も紹介できます。": "Có thể giới thiệu bài tập trên lớp hoặc dự án cá nhân.",
+  "プロジェクトを追加": "Thêm dự án",
+  "登録済みのプロジェクト": "Dự án đã đăng ký",
+  "新しいプロジェクト": "Dự án mới",
+  "プロジェクト編集": "Chỉnh sửa dự án",
+  "プロジェクト名 *": "Tên dự án *",
+  "内容・成果 *": "Nội dung / kết quả *",
+  "何を作りましたか。どんな問題を解決しましたか。": "Bạn đã làm gì? Bạn giải quyết vấn đề nào?",
+  "自分の役割 *": "Vai trò của bạn *",
+  "使った技術・スキル": "Công nghệ / kỹ năng sử dụng",
+  "動画・紹介資料 URL": "URL video / tài liệu giới thiệu",
+  "キャンセル": "Hủy",
+  "公開表示": "Xem công khai",
+  "編集": "Chỉnh sửa",
+  "削除": "Xóa",
+  "まだプロジェクトがありません。": "Chưa có dự án nào.",
+  "最初のプロジェクトを登録": "Tạo dự án đầu tiên",
+  "お知らせ・依頼一覧": "Thông báo và yêu cầu",
+  "企業からのスカウトと実践課題を確認できます。": "Xem lời mời thực tập và bài thực hành từ doanh nghiệp.",
+  "スカウトはまだありません。": "Chưa có lời mời thực tập.",
+  "インターン": "Vị trí thực tập",
+  "課題": "Bài thực hành",
+  "提出状態": "Trạng thái nộp",
+  "確認": "Xem",
+  "実践課題はまだありません。": "Chưa có bài thực hành nào.",
+  "スカウト詳細": "Chi tiết lời mời",
+  "企業からのメッセージ": "Lời nhắn từ doanh nghiệp",
+  "回答する": "Phản hồi",
+  "「承諾」または「辞退」を選んで回答できます。後から変更できます。": "Chọn chấp nhận hoặc từ chối để phản hồi. Bạn có thể đổi lại sau.",
+  "課題を提出しました。": "Đã nộp bài.",
+  "承諾する": "Chấp nhận",
+  "辞退する": "Từ chối",
+  "一覧に戻る": "Quay lại danh sách",
+  "承諾": "Đã chấp nhận",
+  "辞退": "Đã từ chối",
+  "未回答": "Chưa phản hồi",
+  "募集が見つかりません。": "Không tìm thấy vị trí tuyển dụng.",
+  "スカウトが見つかりません。": "Không tìm thấy lời mời.",
+  "応募条件と企業の評価基準を確認できます。": "Xem mô tả công việc và tiêu chí đánh giá của doanh nghiệp.",
+  "仕事内容": "Mô tả công việc",
+  "希望するスキル": "Kỹ năng mong muốn",
+  "評価基準": "Tiêu chí đánh giá",
+  "発表方法": "Hình thức trình bày",
+  "対面発表": "Trình bày trực tiếp",
+  "場所未設定": "Chưa thiết lập địa điểm",
+  "オンライン": "Trực tuyến",
+  "対面": "Trực tiếp",
+  "オンライン＋対面": "Kết hợp trực tuyến và trực tiếp",
+  "未設定": "Chưa thiết lập",
+  "未入力": "Chưa nhập",
+  "実践課題の提出": "Nộp bài thực hành",
+  "企業からの短い課題に回答できます。": "Bạn có thể trả lời bài tập ngắn do doanh nghiệp gửi.",
+  "課題資料を開く": "Mở tài liệu bài tập",
+  "回答または成果物のURL *": "Bài làm hoặc URL sản phẩm *",
+  "回答を書いてください。または https://... のリンクを入力してください。": "Nhập câu trả lời hoặc đường dẫn https://...",
+  "提出する": "Nộp bài",
+  "提出内容を更新": "Cập nhật bài nộp",
+  "企業からのコメント": "Nhận xét từ doanh nghiệp",
+  "未提出": "Chưa nộp",
+  "提出済み": "Đã nộp",
+  "企業からの課題はまだありません。": "Chưa có bài tập nào từ doanh nghiệp.",
+  "企業ホーム": "Trang chủ doanh nghiệp",
+  "学生を探す": "Tìm sinh viên",
+  "募集ポジション": "Vị trí tuyển dụng",
+  "保存した評価": "Đánh giá đã lưu",
+  "送信したスカウト": "Lời mời đã gửi",
+  "採用担当者の操作": "Thao tác nhà tuyển dụng",
+  "学生のプロフィール・作品を見て、評価を残し、適切なインターンシップのスカウトを送れます。": "Xem hồ sơ, dự án, ghi đánh giá và gửi lời mời thực tập phù hợp.",
+  "募集情報を設定": "Thiết lập tuyển dụng",
+  "学生一覧を見る": "Xem danh sách sinh viên",
+  "学生を評価": "Đánh giá sinh viên",
+  "スカウトを管理": "Quản lý lời mời",
+  "最近送信したスカウト": "Lời mời gửi gần đây",
+  "募集": "Vị trí",
+  "一覧へ": "Xem danh sách",
+  "送信したスカウトはまだありません。": "Chưa gửi lời mời nào.",
+  "募集情報を編集": "Chỉnh sửa tin tuyển dụng",
+  "募集情報を追加": "Thêm tin tuyển dụng",
+  "企業名 *": "Tên doanh nghiệp *",
+  "インターンシップのポジション *": "Vị trí thực tập *",
+  "仕事内容 *": "Mô tả công việc *",
+  "プロジェクト発表方法 *": "Hình thức trình bày dự án *",
+  "オンライン・対面・両方から選べます。別のサイトや配信機能は作りません。": "Có thể chọn trực tuyến, trực tiếp hoặc kết hợp; không cần xây dựng chức năng phát sóng.",
+  "対面発表の日時": "Thời gian trình bày trực tiếp",
+  "対面発表の場所": "Địa điểm trình bày trực tiếp",
+  "募集情報・評価基準": "Thông tin tuyển dụng & tiêu chí",
+  "企業が募集内容と発表方法を設定します。": "Doanh nghiệp thiết lập vị trí tuyển dụng và hình thức trình bày.",
+  "募集を追加": "Thêm tin tuyển dụng",
+  "登録した募集": "Tin tuyển dụng đã đăng",
+  "ポジション": "Vị trí",
+  "希望スキル": "Kỹ năng yêu cầu",
+  "まだ募集はありません。募集情報を追加してください。": "Chưa có tin tuyển dụng. Hãy tạo tin đầu tiên.",
+  "募集情報は学生がスカウトの詳細画面から確認できます。": "Sinh viên có thể xem thông tin tuyển dụng từ trang chi tiết lời mời.",
+  "技能や授業のプロジェクトを確認し、気になる学生を選びます。": "Xem kỹ năng và dự án học tập để chọn sinh viên phù hợp.",
+  "学生を検索": "Tìm sinh viên",
+  "名前・専攻・スキルを入力": "Nhập tên, chuyên ngành hoặc kỹ năng",
+  "作品数": "Số dự án",
+  "詳細を見る": "Xem chi tiết",
+  "公開プロフィール": "Hồ sơ công khai",
+  "公開プロフィール・プロジェクト詳細": "Hồ sơ công khai & chi tiết dự án",
+  "CVや職歴を必須にしない、学習内容を中心としたプロフィールです。": "Hồ sơ dựa trên kỹ năng và quá trình học, không yêu cầu CV hay kinh nghiệm làm việc.",
+  "専攻": "Chuyên ngành",
+  "希望する実習": "Nguyện vọng thực tập",
+  "プロジェクトの発表方法": "Hình thức trình bày dự án",
+  "オンライン：公開プロフィールの説明・資料リンクから確認できます。": "Trực tuyến: xem mô tả và liên kết tài liệu trong hồ sơ công khai.",
+  "リンクなし": "Chưa có liên kết",
+  "担当した役割": "Vai trò đảm nhiệm",
+  "技術・スキル": "Công nghệ / kỹ năng",
+  "関連資料": "Tài liệu liên quan",
+  "デモを見る": "Xem bản demo",
+  "紹介動画・資料": "Video / tài liệu giới thiệu",
+  "企業側の操作": "Thao tác doanh nghiệp",
+  "経験の有無ではなく、作品と学ぶ意欲を見て評価できます。": "Đánh giá dựa trên dự án và tinh thần học hỏi thay vì kinh nghiệm làm việc.",
+  "この学生を評価": "Đánh giá sinh viên này",
+  "スカウトを送る": "Gửi lời mời",
+  "実践課題を送る": "Gửi bài thực hành",
+  "学生が見つかりません。": "Không tìm thấy sinh viên.",
+  "専攻未設定": "Chưa nhập chuyên ngành",
+  "学年未設定": "Chưa nhập năm học",
+  "登録されたプロジェクトはありません。": "Chưa có dự án được đăng.",
+  "評価を入力・編集": "Nhập / sửa đánh giá",
+  "評価する前に募集情報を登録してください。": "Hãy tạo tin tuyển dụng trước khi đánh giá.",
+  "実践スキル（1〜5）": "Kỹ năng thực tế (1–5)",
+  "問題解決力（1〜5）": "Giải quyết vấn đề (1–5)",
+  "学習意欲（1〜5）": "Khả năng học hỏi (1–5)",
+  "説明力（1〜5）": "Khả năng trình bày (1–5)",
+  "コメント": "Nhận xét",
+  "自動採点ではありません。評価はこの企業のデモ内に保存されます。": "Không chấm điểm tự động. Đánh giá chỉ được lưu trong dữ liệu demo của doanh nghiệp này.",
+  "評価を保存する": "Lưu đánh giá",
+  "学生のプロフィール": "Hồ sơ sinh viên",
+  "実践スキル・問題解決力・学習意欲・説明力を手動で評価します。": "Đánh giá thủ công kỹ năng thực tế, giải quyết vấn đề, khả năng học hỏi và trình bày.",
+  "平均": "Trung bình",
+  "まだ評価はありません。": "Chưa có đánh giá nào.",
+  "スカウト作成・送信": "Tạo và gửi lời mời",
+  "先に募集情報を登録してください。": "Trước tiên hãy tạo tin tuyển dụng.",
+  "企業が学生へ直接、実習の案内を送ります。": "Doanh nghiệp chủ động gửi lời mời thực tập đến sinh viên.",
+  "スカウトを作成": "Tạo lời mời",
+  "送信先の学生 *": "Sinh viên nhận lời mời *",
+  "メッセージ *": "Lời nhắn *",
+  "スカウトを送信する": "Gửi lời mời",
+  "スカウト管理へ": "Đến quản lý lời mời",
+  "学生の回答は役割を切り替えると反映されます。": "Phản hồi của sinh viên sẽ hiển thị khi chuyển vai trò.",
+  "送信履歴": "Lịch sử gửi",
+  "送信日": "Ngày gửi",
+  "回答状態": "Trạng thái phản hồi",
+  "メッセージ": "Lời nhắn",
+  "スカウトはまだ送っていません。": "Chưa gửi lời mời nào.",
+  "短い課題を送り、提出内容にコメントできます。": "Gửi bài tập ngắn và nhận xét bài làm của sinh viên.",
+  "課題を送る（任意）": "Gửi bài thực hành (tùy chọn)",
+  "学生 *": "Sinh viên *",
+  "募集ポジション *": "Vị trí tuyển dụng *",
+  "課題名 *": "Tên bài tập *",
+  "課題内容 *": "Nội dung bài tập *",
+  "参考資料 URL": "URL tài liệu tham khảo",
+  "課題を送る": "Gửi bài tập",
+  "実践課題を使う前に、": "Trước khi dùng bài thực hành, hãy",
+  "募集情報を登録": "đăng tin tuyển dụng",
+  "してください。": ".",
+  "送った課題": "Bài tập đã gửi",
+  "学生の回答：": "Bài làm của sinh viên:",
+  "提出リンクを開く": "Mở liên kết bài nộp",
+  "企業からのフィードバック": "Nhận xét từ doanh nghiệp",
+  "コメントを保存": "Lưu nhận xét",
+  "送った課題はありません。": "Chưa gửi bài tập nào.",
+  "提出内容への短いコメント": "Nhận xét ngắn về bài nộp",
+  "情報が見つかりません": "Không tìm thấy thông tin",
+  "MVP Phase 1 / ローカルデモ。実在の求人・選考ではありません。": "MVP Phase 1 / Demo cục bộ. Không phải tuyển dụng thực tế.",
+  "オンライン：": "Trực tuyến:",
+  "対面：": "Trực tiếp:",
+  "プロジェクトの発表方法：": "Hình thức trình bày dự án:",
+  "作品で良かった点、今後の学習で期待する点など": "Điểm nổi bật của dự án, kỳ vọng phát triển trong tương lai",
+  "例: HTML, JavaScript": "Ví dụ: HTML, JavaScript",
+  "例: HTML, Python, Git": "Ví dụ: HTML, Python, Git",
+  "例: JavaScript, Git": "Ví dụ: JavaScript, Git",
+  "例: UI設計、API開発": "Ví dụ: thiết kế UI, phát triển API",
+  "例: Web画面の改善提案": "Ví dụ: đề xuất cải tiến giao diện web",
+  "例: プロジェクトを拝見しました。一度お話しできませんか。": "Ví dụ: Tôi đã xem dự án của bạn. Chúng ta trao đổi thêm nhé?",
+  "例: 大学の会議室": "Ví dụ: phòng họp của trường",
+  "例: 学習意欲と説明力": "Ví dụ: tinh thần học hỏi, khả năng trình bày",
+  "何をしてほしいか、簡単に書いてください": "Mô tả ngắn gọn yêu cầu cần thực hiện",
+  "プロジェクトを拝見しました。ぜひインターンシップについてお話ししませんか。": "Tôi đã xem dự án của bạn. Bạn có muốn trao đổi về cơ hội thực tập không?",
+  "ベトナム日本IT": "CNTT Việt – Nhật",
+  "コンピュータサイエンス": "Khoa học máy tính",
+  "さくらテック株式会社（サンプル）": "Công ty Sakura Tech (mẫu)",
+  "みらいシステムズ株式会社（サンプル）": "Công ty Mirai Systems (mẫu)",
+  "Web開発インターン": "Thực tập phát triển web",
+  "ソフトウェアテスト実習": "Thực tập kiểm thử phần mềm",
+  "データ分析インターン": "Thực tập phân tích dữ liệu",
+  "学内イベント管理サイト": "Trang quản lý sự kiện trong trường",
+  "売上データ分析": "Phân tích dữ liệu bán hàng",
+  "図書貸出システム": "Hệ thống mượn sách",
+  "学習スケジュールUI": "Giao diện lịch học",
+  "短い設計課題": "Bài tập thiết kế ngắn",
+  "Webアプリの画面作成や改善を体験します。社員と一緒に小さな機能を作ります。": "Tham gia xây dựng và cải tiến giao diện ứng dụng web cùng nhân viên công ty.",
+  "Webフロントエンドの開発を経験したいです。": "Tôi muốn trải nghiệm phát triển frontend web.",
+  "イベントの登録と参加申請を管理するWebサイトを授業で制作しました。": "Tôi đã làm website đăng ký sự kiện và tham gia trong một môn học.",
+  "画面設計とフロントエンド開発": "Thiết kế giao diện và lập trình frontend",
+  "大学の授業でWebアプリを作っています。実務経験はまだありませんが、チーム開発に興味があります。": "Tôi xây dựng ứng dụng web trong môn học. Dù chưa có kinh nghiệm đi làm, tôi quan tâm đến phát triển theo nhóm.",
+  "データを使う仕事に挑戦したいです。": "Tôi muốn thử sức với các công việc về dữ liệu.",
+  "授業と個人学習でPythonを勉強しています。": "Tôi học Python qua môn học và tự học.",
+  "バックエンド開発に参加したいです。": "Tôi muốn tham gia phát triển backend.",
+  "課題を最後まで解決することを大切にしています。": "Tôi luôn cố gắng giải quyết vấn đề đến cùng.",
+  "UI設計とWeb開発を学びたいです。": "Tôi muốn học thiết kế UI và phát triển web.",
+  "まだ経験は少ないですが、学内の制作活動に参加しています。": "Tôi chưa có nhiều kinh nghiệm nhưng có tham gia các hoạt động xây dựng sản phẩm ở trường.",
+  "サンプルデータを使い、販売傾向をグラフに整理しました。": "Dùng dữ liệu mẫu và biểu đồ để phân tích xu hướng bán hàng.",
+  "データ整理と分析": "Xử lý và phân tích dữ liệu",
+  "本の検索と貸出記録を管理するアプリを作りました。": "Tôi đã tạo ứng dụng tìm sách và quản lý lượt mượn.",
+  "APIとデータベース設計": "Thiết kế API và cơ sở dữ liệu",
+  "勉強時間を整理するアプリの画面案を制作しました。": "Tôi thiết kế giao diện ứng dụng quản lý thời gian học tập.",
+  "UIデザイン": "Thiết kế UI",
+  "テストケースを作り、アプリの動作を確認します。": "Viết test case và kiểm tra hoạt động ứng dụng.",
+  "基本的なIT知識, チームワーク": "Kiến thức CNTT cơ bản, làm việc nhóm",
+  "問題を見つけた理由を説明できること。": "Có thể giải thích nguyên nhân phát hiện vấn đề.",
+  "簡単なデータの整理、集計、レポート作成を体験します。": "Thực hành xử lý, tổng hợp dữ liệu và lập báo cáo.",
+  "データに興味があり、調べながら学べること。": "Quan tâm đến dữ liệu và có khả năng tự tìm hiểu.",
+  "自分の担当部分を説明できること。学ぶ意欲があること。": "Có thể giải thích phần việc của mình và chủ động học hỏi.",
+  "ハノイ市・社内会議室（サンプル）": "Phòng họp công ty tại Hà Nội (mẫu)",
+  "ハノイ市・展示スペース（サンプル）": "Khu trưng bày tại Hà Nội (mẫu)",
+  "分析の進め方を分かりやすく説明していました。": "Sinh viên giải thích rõ cách tiến hành phân tích.",
+  "プロジェクトを拝見しました。まずはオンラインでお話ししませんか。": "Tôi đã xem dự án của bạn. Chúng ta có thể trao đổi trực tuyến trước không?",
+  "自分が作ったシステムの改善案を３つ考えてください。": "Đề xuất ba cách cải tiến hệ thống bạn đã xây dựng.",
+  "高橋 未来 さん、こんにちは。": "Xin chào, Takahashi Mirai!"
+};
+Object.assign(VI_DICT,{"デモデータを初期化しました。": "Đã khôi phục dữ liệu demo ban đầu.", "プロジェクトを削除しました。": "Đã xóa dự án.", "スカウトを承諾しました。": "Đã chấp nhận lời mời.", "スカウトを辞退しました。": "Đã từ chối lời mời.", "プロフィールを保存しました。": "Đã lưu hồ sơ.", "プロジェクトを保存しました。": "Đã lưu dự án.", "募集情報を保存しました。": "Đã lưu tin tuyển dụng.", "評価を保存しました。": "Đã lưu đánh giá.", "スカウトを送信しました。学生側のお知らせに表示されます。": "Đã gửi lời mời. Sinh viên sẽ thấy trong mục thông báo.", "実践課題を送信しました。": "Đã gửi bài thực hành.", "課題を提出しました。企業側でも確認できます。": "Đã nộp bài. Doanh nghiệp có thể xem kết quả.", "コメントを保存しました。": "Đã lưu nhận xét."});
+VI_DICT['デモ URL']='URL demo';
+const COUNT_LABELS={
+ '登録済みのプロジェクト':'Dự án đã đăng ký',
+ '登録した募集':'Tin tuyển dụng đã đăng',
+ 'プロジェクト':'Dự án',
+ 'スカウト':'Lời mời',
+ '実践課題':'Bài thực hành',
+ '保存した評価':'Đánh giá đã lưu',
+ '送信履歴':'Lịch sử gửi',
+ '送った課題':'Bài tập đã gửi'
+};
+function viText(raw){
+ if(Object.prototype.hasOwnProperty.call(VI_DICT,raw))return VI_DICT[raw];
+ if(raw.startsWith('/ '))return '/ '+viText(raw.slice(2));
+ let m=raw.match(/^(.+)（(\d+)件）$/);
+ if(m&&COUNT_LABELS[m[1]])return COUNT_LABELS[m[1]]+' ('+m[2]+')';
+ if((m=raw.match(/^(\d+)件$/)))return m[1]+' mục';
+ if((m=raw.match(/^(\d+)名$/)))return m[1]+' sinh viên';
+ if((m=raw.match(/^(\d+)年$/)))return 'Năm '+m[1];
+ if((m=raw.match(/^(.+) さん、こんにちは。$/)))return 'Xin chào, '+viText(m[1])+'!';
+ if((m=raw.match(/^(.+) に受信$/)))return 'Nhận lúc '+m[1];
+ if((m=raw.match(/^プロジェクトの発表方法：(.+)$/)))return 'Hình thức trình bày dự án: '+viText(m[1]);
+ if((m=raw.match(/^対面：(.+)$/)))return 'Trực tiếp: '+viText(m[1]);
+ if(raw.includes(' / ')){
+  const changed=raw.split(' / ').map(x=>viText(x));
+  if(changed.join(' / ')!==raw)return changed.join(' / ');
+ }
+ return raw;
+}
+// Lưu văn bản tiếng Nhật gốc vào chính các text node. Nhờ vậy có thể chuyển
+// ngôn ngữ ngay lập tức mà không dựng lại form hay xóa dữ liệu người đang nhập.
+function applyLanguage(root=document.getElementById('app')){
+ if(!root)return;
+ document.documentElement.lang=lang;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ let node;
+ while((node=walker.nextNode())){
+  if(node.parentElement?.closest('textarea, script, style'))continue;
+  if(node._jaOriginal===undefined)node._jaOriginal=node.nodeValue;
+  const original=node._jaOriginal;
+  const trim=original.trim();
+  if(!trim)continue;
+  const replacement=lang==='vi'?viText(trim):trim;
+  if(replacement!==trim || node.nodeValue!==original){
+   const start=original.indexOf(trim);
+   node.nodeValue=original.slice(0,start)+replacement+original.slice(start+trim.length);
+  }
+ }
+ root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(el=>{
+  if(!el._jaAttrs)el._jaAttrs={};
+  for(const key of ['placeholder','aria-label','title']){
+   if(!el.hasAttribute(key))continue;
+   if(el._jaAttrs[key]===undefined)el._jaAttrs[key]=el.getAttribute(key);
+   const original=el._jaAttrs[key];
+   el.setAttribute(key,lang==='vi'?viText(original):original);
+  }
+ });
+ root.querySelectorAll('[data-action="set-language"]').forEach(b=>{
+  const active=b.dataset.lang===lang;
+  b.classList.toggle('active',active);
+  b.setAttribute('aria-pressed',String(active));
+ });
+  document.title=getRoute().screen+' | '+(lang==='vi'?'Kết nối thực tập':'インターンシップ')+' MVP Phase 1';
+}
+function setLanguage(next){
+ if(next!=='ja'&&next!=='vi')return;
+ lang=next;
+ try{localStorage.setItem(LANG_STORE,lang)}catch(e){}
+ applyLanguage();
+}
+
+const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const text=v=>h(v).replace(/\n/g,'<br>');
+const val=(fd,k)=>String(fd.get(k)||'').trim();
+const ID=(prefix)=>prefix+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);
+const splitTags=v=>String(v||'').split(/[,，、;；\n]/).map(x=>x.trim()).filter(Boolean);
+const tags=v=>splitTags(v).length?'<div class="tags">'+splitTags(v).map(x=>'<span class="tag">'+h(x)+'</span>').join('')+'</div>':'<span class="muted tiny">未入力</span>';
+const safeUrl=s=>/^https?:\/\/[^\s]+$/i.test(String(s||'').trim())?String(s).trim():'';
+const outLink=(label,url)=>safeUrl(url)?'<a href="'+h(safeUrl(url))+'" target="_blank" rel="noopener noreferrer">'+h(label)+'</a>':'';
+const dateStr=s=>{if(!s)return '未設定';const d=new Date(s);return Number.isNaN(d.getTime())?h(s):new Intl.DateTimeFormat('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(d)};
+const option=(v,label,selected)=>'<option value="'+h(v)+'"'+(v===selected?' selected':'')+'>'+h(label)+'</option>';
+const link=(screen,label,params={},cls='')=>'<a class="'+h(cls)+'" href="'+h(urlFor(screen,params))+'">'+h(label)+'</a>';
+const btnlink=(screen,label,params={},primary=false)=>link(screen,label,params,'btn'+(primary?' primary':''));
+const statusText={pending:'未回答',accepted:'承諾',declined:'辞退'};
+const taskText={waiting:'未提出',submitted:'提出済み'};
+const statusBadge=s=>'<span class="status '+h(s)+'">'+h(statusText[s]||taskText[s]||s)+'</span>';
+const seed=()=>({
+ students:[
+  {id:'s1',name:'高橋 未来',major:'ベトナム日本IT',year:'3年',skills:'HTML, CSS, JavaScript, Git',goal:'Webフロントエンドの開発を経験したいです。',about:'大学の授業でWebアプリを作っています。実務経験はまだありませんが、チーム開発に興味があります。'},
+  {id:'s2',name:'グエン・ミン・アン',major:'ベトナム日本IT',year:'3年',skills:'Python, SQL, Git',goal:'データを使う仕事に挑戦したいです。',about:'授業と個人学習でPythonを勉強しています。'},
+  {id:'s3',name:'佐藤 はるか',major:'コンピュータサイエンス',year:'3年',skills:'Java, Spring Boot, MySQL',goal:'バックエンド開発に参加したいです。',about:'課題を最後まで解決することを大切にしています。'},
+  {id:'s4',name:'レ・クアン・フイ',major:'ベトナム日本IT',year:'2年',skills:'Figma, HTML, CSS',goal:'UI設計とWeb開発を学びたいです。',about:'まだ経験は少ないですが、学内の制作活動に参加しています。'}
+ ],
+ companies:[{id:'c1',name:'さくらテック株式会社（サンプル）'},{id:'c2',name:'みらいシステムズ株式会社（サンプル）'}],
+ projects:[
+  {id:'p1',studentId:'s1',title:'学内イベント管理サイト',description:'イベントの登録と参加申請を管理するWebサイトを授業で制作しました。',role:'画面設計とフロントエンド開発',tech:'HTML, CSS, JavaScript',github:'',demo:'',video:''},
+  {id:'p2',studentId:'s2',title:'売上データ分析',description:'サンプルデータを使い、販売傾向をグラフに整理しました。',role:'データ整理と分析',tech:'Python, SQL',github:'',demo:'',video:''},
+  {id:'p3',studentId:'s3',title:'図書貸出システム',description:'本の検索と貸出記録を管理するアプリを作りました。',role:'APIとデータベース設計',tech:'Java, MySQL',github:'',demo:'',video:''},
+  {id:'p4',studentId:'s4',title:'学習スケジュールUI',description:'勉強時間を整理するアプリの画面案を制作しました。',role:'UIデザイン',tech:'Figma, HTML, CSS',github:'',demo:'',video:''}
+ ],
+ jobs:[
+  {id:'j1',companyId:'c1',title:'Web開発インターン',description:'Webアプリの画面作成や改善を体験します。社員と一緒に小さな機能を作ります。',skills:'HTML, CSS, JavaScript, Git',criteria:'自分の担当部分を説明できること。学ぶ意欲があること。',mode:'hybrid',showDate:'2026-12-05T14:00',showLocation:'ハノイ市・社内会議室（サンプル）'},
+  {id:'j2',companyId:'c1',title:'ソフトウェアテスト実習',description:'テストケースを作り、アプリの動作を確認します。',skills:'基本的なIT知識, チームワーク',criteria:'問題を見つけた理由を説明できること。',mode:'online',showDate:'',showLocation:''},
+  {id:'j3',companyId:'c2',title:'データ分析インターン',description:'簡単なデータの整理、集計、レポート作成を体験します。',skills:'Python, SQL',criteria:'データに興味があり、調べながら学べること。',mode:'offline',showDate:'2026-12-11T09:30',showLocation:'ハノイ市・展示スペース（サンプル）'}
+ ],
+ evaluations:[{id:'e1',companyId:'c1',studentId:'s2',jobId:'j1',scores:[3,4,4,3],comment:'分析の進め方を分かりやすく説明していました。',updatedAt:'2026-11-06T09:00:00'}],
+ invitations:[{id:'i1',companyId:'c1',studentId:'s2',jobId:'j1',message:'プロジェクトを拝見しました。まずはオンラインでお話ししませんか。',status:'pending',createdAt:'2026-11-07T10:00:00',updatedAt:''}],
+ tasks:[{id:'t1',companyId:'c2',studentId:'s3',jobId:'j3',title:'短い設計課題',description:'自分が作ったシステムの改善案を３つ考えてください。',resource:'',submission:'',status:'waiting',feedback:'',createdAt:'2026-11-07T10:00:00'}]
+});
+function loadData(){try{const v=JSON.parse(localStorage.getItem(STORE));if(v&&Array.isArray(v.students)&&Array.isArray(v.projects)&&Array.isArray(v.jobs)&&Array.isArray(v.invitations)&&Array.isArray(v.tasks)&&Array.isArray(v.evaluations)&&Array.isArray(v.companies))return v;}catch(e){}return seed()}
+let db=loadData();
+function saveData(){try{localStorage.setItem(STORE,JSON.stringify(db));return true}catch(e){window.alert(lang==='vi'?'Không thể lưu dữ liệu. Hãy kiểm tra cài đặt lưu trữ của trình duyệt.':'保存できませんでした。ブラウザの保存設定をご確認ください。');return false}}
+ // Giữ sinh viên đã chọn trong phiên cũ, kể cả khi trước đó đang ở vai trò doanh nghiệp.
+ let session=(()=>{try{return{studentId:JSON.parse(localStorage.getItem(SESSION))?.studentId||'s1'}}catch(e){return{studentId:'s1'}}})();
+let notice='';
+function saveSession(){try{localStorage.setItem(SESSION,JSON.stringify(session))}catch(e){}}
+function user(){return db.students.find(x=>x.id===session.studentId)||db.students[0]}
+function studentById(id){return db.students.find(x=>x.id===id)}
+function companyById(id){return db.companies.find(x=>x.id===id)}
+function jobById(id){return db.jobs.find(x=>x.id===id)}
+function getRoute(){let s=decodeURIComponent(location.hash.slice(1)||'S01');let parts=s.split('?');return{screen:parts[0]||'S01',q:Object.fromEntries(new URLSearchParams(parts.slice(1).join('?')))}}
+function urlFor(screen,query={}){let q=new URLSearchParams();Object.entries(query).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=='')q.set(k,String(v))});return '#'+screen+(q.toString()?'?'+q.toString():'')}
+function go(screen,q={}){const path=urlFor(screen,q);if(location.hash!==path){try{history.pushState(null,'',path)}catch(err){location.hash=path}}render()}
+function notify(s){notice=s}
+function headline(title,desc,extra=''){return'<div class="page-head"><div><h1>'+h(title)+'</h1>'+(desc?'<p class="intro">'+h(desc)+'</p>':'')+'</div>'+(extra||'')+'</div>'}
+function header(){const actor='<label class="actor">学生 <select id="actor-select" aria-label="学生の切り替え">'+db.students.map(s=>option(s.id,s.name,user().id)).join('')+'</select></label>';return '<header class="header"><div class="header-inner"><a href="#S01" class="brand"><span class="brand-mark">IS</span><span>インターンシップ・マッチング<small>UNIVERSITY PROJECT / MVP PHASE 1</small></span></a><div class="header-tools"><span class="demo-chip">デモ版</span><div class="lang-switch" role="group" aria-label="言語 / Ngôn ngữ"><button class="lang-btn" type="button" data-action="set-language" data-lang="ja" aria-pressed="false">日本語</button><button class="lang-btn" type="button" data-action="set-language" data-lang="vi" aria-pressed="false">Tiếng Việt</button></div>'+actor+'<button class="btn small" data-action="reset">データを初期化</button></div></div></header>'}
+function sideMenu(screen){const active=screen==='P01'?'S03':screen;return '<aside class="side" aria-label="メインメニュー"><div class="side-label">学生メニュー</div>'+NAV_STUDENT.map(([code,title])=>'<a class="nav-link '+(active===code?'active':'')+'" href="#'+code+'"><span class="nav-code">'+code+'</span>'+h(title)+'</a>').join('')+'<p class="side-note">このサイトは授業の試作品です。データはブラウザ内だけに保存されます。</p></aside>'}
+function sHome(){const s=user(),projects=db.projects.filter(p=>p.studentId===s.id),inv=db.invitations.filter(i=>i.studentId===s.id),tasks=db.tasks.filter(t=>t.studentId===s.id);return headline('学生ホーム',''+s.name+' さん、こんにちは。',btnlink('S02','プロフィールを編集'))+'<div class="summary-bar"><div class="summary-item"><b>'+projects.length+'</b><span>登録したプロジェクト</span></div><div class="summary-item"><b>'+inv.length+'</b><span>届いたスカウト</span></div><div class="summary-item"><b>'+tasks.filter(t=>t.status==='waiting').length+'</b><span>未提出の実践課題</span></div></div><section class="panel"><h2>プロフィール</h2><dl class="kv"><dt>専攻・学年</dt><dd>'+h(s.major||'未入力')+' / '+h(s.year||'未入力')+'</dd><dt>スキル</dt><dd>'+tags(s.skills)+'</dd><dt>希望する仕事</dt><dd>'+text(s.goal||'未入力')+'</dd></dl><div class="button-row" style="margin-top:15px">'+btnlink('P01','公開プロフィールを見る',{student:s.id})+btnlink('S03','プロジェクトを管理')+'</div></section><section class="panel"><h2>最近のスカウト</h2>'+(inv.length?'<div class="table-wrap"><table><thead><tr><th>企業・募集</th><th>受信日</th><th>状態</th><th></th></tr></thead><tbody>'+inv.slice().reverse().slice(0,4).map(i=>'<tr><td>'+h(companyById(i.companyId)?.name||'')+'<br><span class="muted tiny">'+h(jobById(i.jobId)?.title||'')+'</span></td><td>'+dateStr(i.createdAt)+'</td><td>'+statusBadge(i.status)+'</td><td>'+link('S05','詳細',{id:i.id})+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">まだスカウトは届いていません。</p>')+'<div style="margin-top:12px">'+link('S04','お知らせ・依頼をすべて見る')+'</div></section>'}
+function sProfile(){const s=user();return headline('プロフィール編集','経験がなくても登録できます。得意なことや学びたいことを紹介しましょう。')+'<section class="panel"><form id="profile-form" class="form-grid"><div class="field"><label for="p-name">名前 *</label><input id="p-name" name="name" required maxlength="60" value="'+h(s.name)+'"></div><div class="field"><label for="p-major">専攻 *</label><input id="p-major" name="major" required maxlength="100" value="'+h(s.major)+'"></div><div class="field"><label for="p-year">学年</label><select id="p-year" name="year">'+['','1年','2年','3年','4年','修士1年','修士2年'].map(v=>option(v,v||'選択してください',s.year)).join('')+'</select></div><div class="field"><label for="p-skills">スキル <span class="optional">（カンマで区切る）</span></label><input id="p-skills" name="skills" maxlength="250" value="'+h(s.skills)+'" placeholder="例: HTML, Python, Git"></div><div class="field full"><label for="p-goal">希望する実習・将来の目標</label><textarea id="p-goal" name="goal" maxlength="1000" placeholder="どんな仕事を学びたいですか">'+h(s.goal)+'</textarea></div><div class="field full"><label for="p-about">自己紹介 <span class="optional">（経験は必須ではありません）</span></label><textarea id="p-about" name="about" maxlength="1500" placeholder="授業や興味のあることを書いてください">'+h(s.about)+'</textarea></div><div class="field full"><div class="form-actions"><button class="btn primary" type="submit">保存する</button>'+btnlink('P01','公開プロフィールを確認',{student:s.id})+'</div></div></form></section>'}
+function projectForm(p){const isNew=!p;return '<section class="panel"><h2>'+(isNew?'新しいプロジェクト':'プロジェクト編集')+'</h2><form id="project-form" class="form-grid"><input type="hidden" name="id" value="'+h(p?.id||'')+'"><div class="field full"><label for="project-title">プロジェクト名 *</label><input id="project-title" name="title" required maxlength="150" value="'+h(p?.title||'')+'"></div><div class="field full"><label for="project-description">内容・成果 *</label><textarea id="project-description" name="description" required maxlength="2000" placeholder="何を作りましたか。どんな問題を解決しましたか。">'+h(p?.description||'')+'</textarea></div><div class="field"><label for="project-role">自分の役割 *</label><input id="project-role" name="role" required maxlength="200" value="'+h(p?.role||'')+'" placeholder="例: UI設計、API開発"></div><div class="field"><label for="project-tech">使った技術・スキル</label><input id="project-tech" name="tech" maxlength="300" value="'+h(p?.tech||'')+'" placeholder="例: HTML, JavaScript"></div><div class="field"><label for="project-github">GitHub URL</label><input id="project-github" name="github" type="url" maxlength="500" value="'+h(p?.github||'')+'" placeholder="https://..."></div><div class="field"><label for="project-demo">デモ URL</label><input id="project-demo" name="demo" type="url" maxlength="500" value="'+h(p?.demo||'')+'" placeholder="https://..."></div><div class="field full"><label for="project-video">動画・紹介資料 URL <span class="optional">（任意）</span></label><input id="project-video" name="video" type="url" maxlength="500" value="'+h(p?.video||'')+'" placeholder="https://..."></div><div class="field full"><div class="form-actions"><button class="btn primary" type="submit">保存する</button>'+btnlink('S03','キャンセル')+'</div></div></form></section>'}
+function sProjects(q){const s=user(),projects=db.projects.filter(p=>p.studentId===s.id);const editing=q.edit?projects.find(p=>p.id===q.edit):null;const editingForm=('new' in q)||!!editing;return headline('プロジェクト管理','授業の課題や個人制作も紹介できます。',btnlink('S03','プロジェクトを追加',{new:'1'},true))+(editingForm?projectForm(editing):'')+'<section class="panel"><h2>登録済みのプロジェクト（'+projects.length+'件）</h2>'+(projects.length?projects.map(p=>'<div class="project-row"><div class="project-row-head"><div><h3>'+h(p.title)+'</h3><span class="muted tiny">'+h(p.role||'')+'</span></div><div class="btn-group">'+btnlink('P01','公開表示',{student:s.id,project:p.id})+btnlink('S03','編集',{edit:p.id})+'<button class="btn danger small" data-action="delete-project" data-id="'+h(p.id)+'">削除</button></div></div><p>'+text(p.description)+'</p>'+tags(p.tech)+'</div>').join(''):'<div class="empty"><p>まだプロジェクトがありません。</p>'+btnlink('S03','最初のプロジェクトを登録',{new:'1'},true)+'</div>')+'</section>'}
+function sNotices(){const inv=db.invitations.filter(i=>i.studentId===user().id).slice().reverse();const tasks=db.tasks.filter(t=>t.studentId===user().id).slice().reverse();return headline('お知らせ・依頼一覧','企業からのスカウトと実践課題を確認できます。')+'<section class="panel"><h2>スカウト（'+inv.length+'件）</h2>'+(inv.length?'<div class="table-wrap"><table><thead><tr><th>企業</th><th>インターン</th><th>受信日</th><th>状態</th><th></th></tr></thead><tbody>'+inv.map(i=>'<tr><td>'+h(companyById(i.companyId)?.name||'')+'</td><td>'+h(jobById(i.jobId)?.title||'')+'</td><td>'+dateStr(i.createdAt)+'</td><td>'+statusBadge(i.status)+'</td><td>'+link('S05','詳細',{id:i.id})+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">スカウトはまだありません。</p>')+'</section><section class="panel"><h2>実践課題（'+tasks.length+'件）</h2>'+(tasks.length?'<div class="table-wrap"><table><thead><tr><th>課題</th><th>企業</th><th>提出状態</th><th></th></tr></thead><tbody>'+tasks.map(t=>'<tr><td>'+h(t.title)+'</td><td>'+h(companyById(t.companyId)?.name||'')+'</td><td>'+statusBadge(t.status)+'</td><td>'+link('S07','確認',{id:t.id})+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">実践課題はまだありません。</p>')+'</section>'}
+function sInvitation(q){const i=db.invitations.find(x=>x.id===q.id&&x.studentId===user().id);if(!i)return notFound('スカウトが見つかりません。','S04');const j=jobById(i.jobId),c=companyById(i.companyId);return '<div class="breadcrumbs">'+link('S04','お知らせ・依頼')+' / スカウト詳細</div>'+headline('スカウト詳細',dateStr(i.createdAt)+' に受信')+'<section class="panel"><div class="button-row" style="justify-content:space-between"><h2 style="margin:0">'+h(j?.title||'募集情報')+'</h2>'+statusBadge(i.status)+'</div><dl class="kv"><dt>企業</dt><dd>'+h(c?.name||'')+'</dd><dt>募集ポジション</dt><dd>'+link('S06',j?.title||'募集情報',{job:i.jobId})+'</dd><dt>企業からのメッセージ</dt><dd class="text-pre">'+text(i.message)+'</dd></dl><h3 style="margin-top:20px">回答する</h3><p class="help">「承諾」または「辞退」を選んで回答できます。後から変更できます。</p><div class="button-row" style="margin-top:12px"><button class="btn primary" data-action="reply" data-id="'+h(i.id)+'" data-status="accepted">承諾する</button><button class="btn danger" data-action="reply" data-id="'+h(i.id)+'" data-status="declined">辞退する</button>'+btnlink('S04','一覧に戻る')+'</div></section>'}
+function sJob(q){const job=jobById(q.job);if(!job)return notFound('募集が見つかりません。','S04');const c=companyById(job.companyId);return '<div class="breadcrumbs">'+link('S04','お知らせ・依頼')+' / 募集情報</div>'+headline('募集情報','応募条件と企業の評価基準を確認できます。')+'<section class="panel"><h2>'+h(job.title)+'</h2><p class="muted">'+h(c?.name||'')+'</p><dl class="kv"><dt>仕事内容</dt><dd class="text-pre">'+text(job.description)+'</dd><dt>希望するスキル</dt><dd>'+tags(job.skills)+'</dd><dt>評価基準</dt><dd class="text-pre">'+text(job.criteria)+'</dd><dt>発表方法</dt><dd>'+modeLabel(job.mode)+'</dd>'+((job.mode==='offline'||job.mode==='hybrid')?'<dt>対面発表</dt><dd>'+dateStr(job.showDate)+'<br>'+h(job.showLocation||'場所未設定')+'</dd>':'')+'</dl></section>'}
+function modeLabel(s){return {online:'オンライン',offline:'対面',hybrid:'オンライン＋対面'}[s]||'未設定'}
+function sTasks(q){const tasks=db.tasks.filter(t=>t.studentId===user().id).slice().reverse();return headline('実践課題の提出','企業からの短い課題に回答できます。')+'<section class="panel">'+(tasks.length?tasks.map(t=>'<div class="task-entry" id="task-'+h(t.id)+'"><div class="project-row-head"><h3>'+h(t.title)+'</h3>'+statusBadge(t.status)+'</div><p class="muted tiny">'+h(companyById(t.companyId)?.name||'')+' / '+h(jobById(t.jobId)?.title||'')+'</p><p>'+text(t.description)+'</p>'+(safeUrl(t.resource)?'<p>'+outLink('課題資料を開く',t.resource)+'</p>':'')+'<form id="submission-form" data-task="'+h(t.id)+'"><div class="field"><label>回答または成果物のURL *</label><textarea name="submission" required maxlength="3000" placeholder="回答を書いてください。または https://... のリンクを入力してください。">'+h(t.submission||'')+'</textarea></div><div class="button-row" style="margin-top:11px"><button type="submit" class="btn primary">'+(t.status==='submitted'?'提出内容を更新':'提出する')+'</button></div></form>'+(t.feedback?'<div class="info"><b>企業からのコメント</b><div class="text-pre">'+text(t.feedback)+'</div></div>':'')+'</div>').join(''):'<p class="muted">企業からの課題はまだありません。</p>')+'</section>'}
+function projectDetail(p,highlight=false){return '<div class="project-row"'+(highlight?' style="border-left:3px solid #9db9c6;padding-left:14px"':'')+'><h3>'+h(p.title)+'</h3><p>'+text(p.description)+'</p><dl class="project-meta"><dt>担当した役割</dt><dd>'+h(p.role||'未設定')+'</dd><dt>技術・スキル</dt><dd>'+tags(p.tech)+'</dd><dt>関連資料</dt><dd class="button-row">'+([outLink('GitHub',p.github),outLink('デモを見る',p.demo),outLink('紹介動画・資料',p.video)].filter(Boolean).join(' <span class="sep">/</span> ')||'<span class="muted">リンクなし</span>')+'</dd></dl></div>'}
+function publicProfile(q){const s=studentById(q.student)||user();if(!s)return notFound('学生が見つかりません。','S01');const projects=db.projects.filter(p=>p.studentId===s.id);const isSelf=s.id===user().id;return '<div class="breadcrumbs">'+link('S03','プロジェクト管理')+' / 公開プロフィール</div>'+headline('公開プロフィール・プロジェクト詳細','CVや職歴を必須にしない、学習内容を中心としたプロフィールです。',isSelf?btnlink('S02','プロフィールを編集'):'')+'<section class="panel"><div class="person-header"><div class="avatar" aria-hidden="true">'+h(s.name.charAt(0))+'</div><div><h2>'+h(s.name)+'</h2><p>'+h(s.major||'専攻未設定')+' / '+h(s.year||'学年未設定')+'</p></div></div><dl class="kv"><dt>スキル</dt><dd>'+tags(s.skills)+'</dd><dt>希望する実習</dt><dd class="text-pre">'+text(s.goal||'未入力')+'</dd><dt>自己紹介</dt><dd class="text-pre">'+text(s.about||'未入力')+'</dd></dl></section><section class="panel"><h2>プロジェクト（'+projects.length+'件）</h2>'+(projects.length?projects.map(p=>projectDetail(p,p.id===q.project)).join(''):'<p class="muted">登録されたプロジェクトはありません。</p>')+(isSelf?'<div style="margin-top:15px">'+btnlink('S03','プロジェクトを追加',{new:'1'})+'</div>':'')+'</section>'}
+function notFound(msg,back){return headline('情報が見つかりません',msg,btnlink(back,'一覧に戻る'))}
+function contentFor(route){switch(route.screen){case'S01':return sHome();case'S02':return sProfile();case'S03':return sProjects(route.q);case'S04':return sNotices();case'S05':return sInvitation(route.q);case'S06':return sJob(route.q);case'S07':return sTasks(route.q);case'P01':return publicProfile(route.q);default:return sHome()}}
+function render(){
+ const route=getRoute();
+ // Các liên kết chọn vai trò/doanh nghiệp cũ không còn mở giao diện doanh nghiệp.
+ if(!['S01','S02','S03','S04','S05','S06','S07','P01'].includes(route.screen)){
+  try{history.replaceState(null,'','#S01')}catch(e){location.hash='#S01'}
+  route.screen='S01';route.q={};
+ }
+ const html=header()+'<div class="layout">'+sideMenu(route.screen)+'<main class="content"><div class="inner">'+(notice?'<div class="notice" role="status">'+h(notice)+'</div>':'')+contentFor(route)+'<p class="footer">MVP Phase 1 / ローカルデモ。実在の求人・選考ではありません。</p></div></main></div>';
+ document.getElementById('app').innerHTML=html;notice='';applyLanguage();
+}
+function onClick(ev){const b=ev.target.closest('[data-action]');if(!b)return;const action=b.dataset.action;if(action==='set-language'){setLanguage(b.dataset.lang);return}if(action==='reset'){if(window.confirm(lang==='vi'?'Bạn có muốn đặt lại toàn bộ dữ liệu demo về trạng thái ban đầu?':'保存されたデモデータを初期状態に戻しますか？')){db=seed();session={studentId:'s1'};saveData();saveSession();notify('デモデータを初期化しました。');go('S01')}return}if(action==='delete-project'){const p=db.projects.find(p=>p.id===b.dataset.id&&p.studentId===user().id);if(p&&window.confirm(lang==='vi'?'Bạn có muốn xóa dự án «'+p.title+'»?':'「'+p.title+'」を削除しますか？')){db.projects=db.projects.filter(x=>x.id!==p.id);saveData();notify('プロジェクトを削除しました。');go('S03')}return}if(action==='reply'){const i=db.invitations.find(x=>x.id===b.dataset.id&&x.studentId===user().id);if(i&&['accepted','declined'].includes(b.dataset.status)){i.status=b.dataset.status;i.updatedAt=new Date().toISOString();saveData();notify(i.status==='accepted'?'スカウトを承諾しました。':'スカウトを辞退しました。');render()}return}}
+function onChange(ev){const el=ev.target;if(el.id==='actor-select'&&db.students.some(s=>s.id===el.value)){session.studentId=el.value;saveSession();go('S01')}}
+function onSubmit(ev){
+ const f=ev.target;
+ if(!['profile-form','project-form','submission-form'].includes(f.getAttribute('id')))return;
+ ev.preventDefault();if(!f.reportValidity())return;
+ const fd=new FormData(f);let dest='';let q={};
+ switch(f.getAttribute('id')){
+  case'profile-form':{
+   const s=user();['name','major','year','skills','goal','about'].forEach(k=>s[k]=val(fd,k));
+   dest='P01';q={student:s.id};notify('プロフィールを保存しました。');break;
+  }
+  case'project-form':{
+   const id=val(fd,'id');let p=db.projects.find(p=>p.id===id&&p.studentId===user().id);
+   if(!p){p={id:ID('p'),studentId:user().id};db.projects.push(p)}
+   ['title','description','role','tech','github','demo','video'].forEach(k=>p[k]=val(fd,k));
+   dest='S03';notify('プロジェクトを保存しました。');break;
+  }
+  case'submission-form':{
+   const t=db.tasks.find(t=>t.id===f.dataset.task&&t.studentId===user().id);if(!t)return;
+   t.submission=val(fd,'submission');t.status='submitted';t.submittedAt=new Date().toISOString();
+   dest='S07';q={id:t.id};notify('課題を提出しました。');break;
+  }
+  default:return;
+ }
+ if(saveData())go(dest,q);
+}
+window.addEventListener('hashchange',render);window.addEventListener('popstate',render);window.addEventListener('storage',ev=>{if(ev.key===STORE){db=loadData();render()}else if(ev.key===LANG_STORE){lang=ev.newValue==='vi'?'vi':'ja';applyLanguage()}});document.addEventListener('click',onClick);document.addEventListener('change',onChange);document.addEventListener('submit',onSubmit);if(!location.hash){try{history.replaceState(null,'','#S01')}catch(e){location.hash='#S01'}}render();
+})();
+</script>
+</body>
+</html>
