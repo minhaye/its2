@@ -3,12 +3,8 @@ dist/
 src/generated/
 *.tsbuildinfo
 .vercel/
-.env
-.env.*
+.env*
 !.env.example
 coverage/
 test-results/
 playwright-report/
-
-.vercel
-.env*
