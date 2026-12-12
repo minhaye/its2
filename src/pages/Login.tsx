@@ -1,8 +1,23 @@
 import {useEffect, useState, type FormEvent} from 'react';
 import {Navigate, useLocation, useNavigate} from 'react-router-dom';
+import Icon, {type IconName} from '../components/Icon';
+import {ScoreRing, Status} from '../components/ui';
 import {ServiceError, type UserRole} from '../features/types';
 import {DEMO_ACCOUNT_DIRECTORY} from '../lib/localSandbox';
 import {useApp} from '../state/AppContext';
+
+const LOGIN_FEATURES: Array<{key: string; icon: IconName}> = [
+  {key: 'auth.feature.portfolio', icon: 'folder'},
+  {key: 'auth.feature.matching', icon: 'target'},
+  {key: 'auth.feature.connect', icon: 'chat'},
+];
+
+/** Skill names are product names (not translated); the preview is illustrative only. */
+const HERO_PREVIEW_SKILLS = [
+  {name: 'React', level: 82, evidenced: true},
+  {name: 'TypeScript', level: 68, evidenced: true},
+  {name: 'Figma', level: 46, evidenced: false},
+];
 
 /** i18n key for a login/register failure. ServiceError messages starting with 'auth.' are i18n keys. */
 function authErrorKey(err: unknown): string {
@@ -203,6 +218,46 @@ export default function Login() {
           <span className="login-eyebrow">{t('auth.heroEyebrow')}</span>
           <h1>{t('auth.heroTitle')}</h1>
           <p className="intro">{t('auth.heroDesc')}</p>
+          <ul className="login-features">
+            {LOGIN_FEATURES.map(item => (
+              <li key={item.key}>
+                <span className="feature-icon">
+                  <Icon name={item.icon} />
+                </span>
+                {t(item.key)}
+              </li>
+            ))}
+          </ul>
+          {/* Decorative product preview: how a matching card reads (evidenced vs declared skills). */}
+          <div className="hero-preview" aria-hidden="true">
+            <div className="hp-card">
+              <div className="hp-head">
+                <span className="hp-avatar">IS</span>
+                <span className="hp-title">
+                  <b>{t('matching.scoreLabel')}</b>
+                  <small>{t('auth.preview.role')}</small>
+                </span>
+                <ScoreRing score={92} />
+              </div>
+              <ul className="hp-bars">
+                {HERO_PREVIEW_SKILLS.map(skill => (
+                  <li key={skill.name}>
+                    <span className="hp-skill">{skill.name}</span>
+                    <span className="hp-track">
+                      <span className={`hp-fill${skill.evidenced ? ' evidenced' : ''}`} style={{width: `${skill.level}%`}} />
+                    </span>
+                    <span className={`hp-state${skill.evidenced ? ' evidenced' : ''}`}>
+                      {t(skill.evidenced ? 'matching.skillStatus.evidenced' : 'matching.skillStatus.declared')}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="hp-chip">
+              <Icon name="calendar" />
+              <Status value="interview" context="application" />
+            </div>
+          </div>
         </section>
         <section className="login-card" aria-labelledby="login-title">
           <h2 id="login-title">{t(registering ? 'auth.registerTitle' : 'auth.loginTitle')}</h2>

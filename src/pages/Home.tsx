@@ -1,5 +1,6 @@
 import {useMemo, useState, type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
+import Icon from '../components/Icon';
 import {EligibilityBadge, NextActionList, ReasonList} from '../components/MatchBreakdown';
 import OnboardingGuide from '../components/OnboardingGuide';
 import {
@@ -197,24 +198,36 @@ export default function Home() {
       <div className="summary-bar">
         <div className="summary-item">
           <Link to="/projects">
+            <span className="summary-icon">
+              <Icon name="folder" />
+            </span>
             <b>{projects.length + achievements.length}</b>
             <span>{t('dashboard.projectsAchievements')}</span>
           </Link>
         </div>
         <div className="summary-item">
           <Link to="/applications">
+            <span className="summary-icon">
+              <Icon name="send" />
+            </span>
             <b>{activeApps.length}</b>
             <span>{t('dashboard.activeApps')}</span>
           </Link>
         </div>
         <div className="summary-item">
           <Link to="/internships?onlySaved=1">
+            <span className="summary-icon">
+              <Icon name="bookmark" />
+            </span>
             <b>{savedOpenCount}</b>
             <span>{t('dashboard.savedCount')}</span>
           </Link>
         </div>
         <div className="summary-item">
           <Link to="/notifications">
+            <span className="summary-icon">
+              <Icon name="bell" />
+            </span>
             {/* Same count as the menu badge: unread notifications (a new scout is one of them). */}
             <b>{unreadNotifs.length || pendingScouts.length}</b>
             <span>{t('dashboard.unreadNotifs')}</span>
@@ -222,6 +235,9 @@ export default function Home() {
         </div>
         <div className="summary-item">
           <Link to="/tasks">
+            <span className="summary-icon">
+              <Icon name="clipboard" />
+            </span>
             <b>{waitingTasks.length}</b>
             <span>{t('未提出の実践課題')}</span>
           </Link>

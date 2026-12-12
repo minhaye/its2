@@ -5,6 +5,7 @@ import {AppProvider} from './state/AppContext';
 import App from './App';
 import './generated/legacy.css';
 import './styles.css';
+import './theme.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

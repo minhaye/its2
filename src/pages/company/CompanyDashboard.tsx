@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
+import Icon from '../../components/Icon';
 import OnboardingGuide from '../../components/OnboardingGuide';
 import {ButtonLink, DateTime, Heading, Status} from '../../components/ui';
 import {isDeadlinePassed} from '../../features/matching/engine';
@@ -116,24 +117,36 @@ export default function CompanyDashboard() {
       <div className="summary-bar">
         <div className="summary-item">
           <Link to="/company/internships">
+            <span className="summary-icon">
+              <Icon name="briefcase" />
+            </span>
             <b>{openListings.length}</b>
             <span>{t('companyDash.tile.openListings')}</span>
           </Link>
         </div>
         <div className="summary-item">
           <Link to="/company/applications">
+            <span className="summary-icon">
+              <Icon name="inbox" />
+            </span>
             <b>{inReview.length}</b>
             <span>{t('companyDash.tile.inReview')}</span>
           </Link>
         </div>
         <div className="summary-item">
           <Link to="/company/scouts">
+            <span className="summary-icon">
+              <Icon name="send" />
+            </span>
             <b>{scouts.length}</b>
             <span>{t('送信したスカウト')}</span>
           </Link>
         </div>
         <div className="summary-item">
           <Link to="/company/messages">
+            <span className="summary-icon">
+              <Icon name="bell" />
+            </span>
             <b>{unreadNotifs}</b>
             <span>{t('dashboard.unreadNotifs')}</span>
           </Link>

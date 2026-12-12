@@ -6,7 +6,7 @@ export type LocalePair = {ja: string; vi: string};
 const NAMESPACED_LOCALES: Record<string, LocalePair> = {
   // App & Roles
   'app.title': {ja: 'インターンシップ・マッチング', vi: 'Kết nối thực tập'},
-  'app.subtitle': {ja: 'UNIVERSITY PROJECT / MVP PHASE 2', vi: 'DỰ ÁN ĐẠI HỌC / MVP PHASE 2'},
+  'app.subtitle': {ja: '大学プロジェクト · MVP Phase 2', vi: 'Dự án đại học · MVP Phase 2'},
   'app.demoBadge': {ja: 'ローカルデモ環境', vi: 'Môi trường Demo cục bộ'},
   'app.supabaseBadge': {ja: 'Supabase 接続中', vi: 'Đã kết nối Supabase'},
   'app.loading': {ja: 'データを読み込んでいます...', vi: 'Đang tải dữ liệu...'},
@@ -26,7 +26,11 @@ const NAMESPACED_LOCALES: Record<string, LocalePair> = {
   // Auth
   'auth.loginTitle': {ja: 'ログイン', vi: 'Đăng nhập'},
   'auth.registerTitle': {ja: 'アカウント作成', vi: 'Tạo tài khoản mới'},
-  'auth.heroEyebrow': {ja: 'STUDENT & COMPANY PORTAL', vi: 'CỔNG KẾT NỐI SINH VIÊN & DOANH NGHIỆP'},
+  'auth.heroEyebrow': {ja: '学生と企業をつなぐインターンシップポータル', vi: 'Cổng kết nối sinh viên & doanh nghiệp'},
+  'auth.feature.portfolio': {ja: 'プロジェクトでスキルの根拠を示せる', vi: 'Chứng minh kỹ năng bằng dự án thực tế'},
+  'auth.feature.matching': {ja: '必須・歓迎スキルと条件から適合度を可視化', vi: 'Thấy rõ mức độ phù hợp theo kỹ năng và điều kiện'},
+  'auth.feature.connect': {ja: '応募・スカウト・メッセージを一か所で', vi: 'Ứng tuyển, nhận Scout và nhắn tin tại một nơi'},
+  'auth.preview.role': {ja: 'Webフロントエンド志望', vi: 'Định hướng Web Frontend'},
   'auth.heroTitle': {ja: 'あなたの経験を、未来のチャンスへ。', vi: 'Biến trải nghiệm của bạn thành cơ hội tương lai.'},
   'auth.heroDesc': {
     ja: '学生は実績ポートフォリオでスキルを証明し、企業は条件と実績の適合度から最適なインターンシップ候補と出会えます。',

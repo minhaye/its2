@@ -262,6 +262,32 @@ No entries have been added by this handoff package. Add real issues below as the
     - `rls_security.sql` passed again.
     - A full local Supabase stack (Auth, PostgREST) was not started: downloading the Supabase CLI was blocked by the agent's tool permissions. The owner can allow it, or deploy as planned.
 
+### ISSUE-012 — New theme layer broke the mobile shell and the next-action rows
+- Related task IDs: 04
+- Date discovered: 2026-12-12
+- Problem: In the first build of the design refresh (`src/theme.css`), on phones (≤850px) the page content sat in a 252px-wide column with empty space beside it, and the "local demo" chip wrapped into a large blob in the header. On every screen size, next-action rows that held extra inline links (e.g. "...missing required skill: Figma") broke onto a separate line, and high-priority rows still showed the old orange left bar.
+- Cause: Confirmed. `theme.css` loads after `styles.css` and redefined `.layout` columns and `.demo-chip` display without media queries, so it overrode the mobile rules in `styles.css` (same specificity, later wins). The action-list rule turned the first link into a padded block.
+- Countermeasure: The 850px/550px blocks in `theme.css` re-assert the mobile layout, padding and chip rules; the chip no longer wraps. Action-list links stay inline and the row draws the chevron; the legacy `li.high` border colour is neutralised.
+- Responsible person/role: implementer (coding agent)
+- Target date: not set
+- Status: Resolved
+- Resolution date: 2026-12-12
+- Verification and results: Screenshots after the fix (desktop 1440px and Pixel 7, `vi`) of the student home and the mobile login show full-width content, a one-line header and correctly wrapped action rows, with no page errors and no horizontal overflow. The Playwright suite, including the mobile drawer assertions, passed 6/6.
+- History / follow-up: none.
+
+### ISSUE-013 — Local machine low on memory: one build crash and one browser test aborted
+- Related task IDs: 16
+- Date discovered: 2026-12-12
+- Problem: On this workstation, one `npm run build` exited with code 134 (native abort, no app error shown), and a full `npx playwright test` run failed one mobile test with `net::ERR_INSUFFICIENT_RESOURCES` on `page.goto`. A screenshot script hit the same browser error once.
+- Cause: Suspected environment. Free physical memory was about 0.7–1.3 GB of 15.6 GB, taken by other programs on the machine (WSL, language servers, IDE windows). Not an app defect: no assertion failed.
+- Countermeasure: Re-run. The build passed on the next attempt. The failed test passed alone, and then the full suite passed 6/6 with `--workers=1`. No code or test change.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Open (environment; watch for recurrence on other machines or in CI)
+- Resolution date: not yet resolved
+- Verification and results: Re-runs above; exact results in the 2026-12-12 design refresh session summary.
+- History / follow-up: none.
+
 ### Decisions awaiting confirmation (recorded 2026-12-12, current behaviour kept)
 - DEC-001 (Tasks 03 ⑤, 06 ⑥): Any self-registered company account can view student portfolios whose visibility is `companies`. There is no company verification step. Should this be accepted for the MVP?
 - DEC-002 (Task 12 ③): A withdrawn application permanently blocks re-applying to the same listing, because of `unique(student_id, internship_id)`. Is that acceptable, or should re-applying after withdrawal be allowed?
@@ -273,6 +299,9 @@ No entries have been added by this handoff package. Add real issues below as the
   - Below 850px the sidebar becomes an off-canvas drawer opened with ☰. Logout and data reset are inside the drawer.
   - Toasts close automatically: 5 s for success, 9 s for errors.
   - The mobile E2E now opens the drawer before logging out, and asserts that logout is hidden until it is opened.
+- Design refresh made on 2026-12-12 for review (Task 04 ①⑤), reversible:
+  - Inter is loaded from Google Fonts (`fonts.googleapis.com`), so browsers make a request to Google. Without network access the app falls back to system fonts, and Japanese text always uses the system Japanese fonts. Self-hosting the font is an option if the team prefers no third-party request.
+  - Copy changes: the all-caps `app.subtitle` ("UNIVERSITY PROJECT / MVP PHASE 2") became "大学プロジェクト · MVP Phase 2" (ja) / "Dự án đại học · MVP Phase 2" (vi). The all-caps `auth.heroEyebrow` became a sentence-case line in each language (ja: "学生と企業をつなぐインターンシップポータル"). The login page adds three feature lines and a decorative product preview built from sample values (score 92, interview status); the preview is `aria-hidden` and is not user data.
 
 ## Session summaries
 
@@ -372,3 +401,32 @@ Add one entry per meaningful work session. Update before ending or handing off t
   - 16: the journey tests now cover ①② end to end in demo mode. ③ (multiple real devices on a real database) and ⑤ (evaluation with real users) are still open.
   - 17: still blocked on the owner's Supabase and Vercel accounts (ISSUE-011).
 - **Remaining work and decisions needed:** the ISSUE-011 steps, and DEC-001 to DEC-005.
+
+### 2026-12-12 — UI design refresh (theme layer)
+- **Task IDs worked on:** 04 (①⑤), with screen checks on pages of 05, 06, 07, 08 and 11.
+- **Implementation and decisions:**
+  - New `src/theme.css`, imported after `styles.css`. It restyles the shared app without changing markup or behaviour.
+    - Design tokens: Inter type, one deep teal accent, neutral greys, status colours, radii, shadows and a focus ring.
+    - Translucent header with a segmented language switch; lighter sidebar with sentence-case group labels and red count badges.
+    - Rounded cards, KPI tiles with icons, pill tags and status pills with a dot.
+    - Next actions as rows with a chevron; calmer tables, forms, info and empty states, toasts and chat bubbles.
+    - Responsive rules at 1100, 850, 640 and 550px; no hover lift on touch screens.
+  - Login: deep gradient hero with three feature lines and a decorative preview card (match score, skill bars, interview status) that reuses the real `ScoreRing` and `Status` components.
+  - Icons added to the student and company dashboard tiles; four new icons (`bookmark`, `chevron`, `calendar`, `shield`).
+  - New and changed strings exist in `ja` and `vi`; no user-authored content is translated. Decisions for review are listed under "Design refresh made on 2026-12-12".
+  - Fixed ISSUE-012 during the session.
+- **Changed files:** `src/theme.css` (new), `src/main.tsx`, `index.html`, `src/components/Icon.tsx`, `src/lib/i18n.ts`, `src/pages/Login.tsx`, `src/pages/Home.tsx`, `src/pages/company/CompanyDashboard.tsx`, `docs/DEVELOPMENT_LOG.md`. Not touched: `src/generated/`, `migration/original.html`, `scripts/extract-legacy.mjs`, tests, the workbook.
+- **Tests/verification** (final code, run sequentially):
+  - `npm run build`: the first attempt aborted with exit code 134 (ISSUE-013); the re-run passed. Chunks: index 388.43 kB, react 221.70 kB, supabase 228.59 kB, router 39.13 kB, CSS 52.02 kB; no size warning.
+  - `npx vitest run` (from `D:\GitHub\its2`): 6 files, 98/98 passed.
+  - `npm run test:legacy`: 6/6 passed.
+  - `npx playwright test`: first full run 5 passed, 1 failed (`[mobile] student.spec.ts`, `net::ERR_INSUFFICIENT_RESOURCES` on `page.goto`, ISSUE-013). That test alone then passed, and the full suite with `--workers=1` passed 6/6.
+  - Screenshots (desktop 1440px and Pixel 7, `vi`): login, student home, internship search, listing detail, profile, company dashboard and candidate search; after the ISSUE-012 fix, student home on desktop and mobile and the mobile login. No page errors and no horizontal overflow.
+  - Not verified: the `ja` locale by screenshot in this session (covered by the i18n keys and tests only), browsers other than Chromium, and opinions of real users on the new look.
+- **Issues:** ISSUE-012 (found and resolved), ISSUE-013 (open, environment).
+- **Status by task:** 04: visual refresh implemented and checked in demo mode on desktop and mobile. User evaluation (Task 16 ⑤) still open. Other tasks unchanged.
+- **Remaining work and decisions needed:** the ISSUE-011 steps; DEC-001 to DEC-005; confirm the Google Fonts choice.
+- **Suggested spreadsheet notes:**
+  - N: Task 04 UI refreshed (theme layer, login hero, dashboard tiles), tested on desktop and mobile in demo mode.
+  - O: ISSUE-012 mobile layout regression from the new CSS layer, fixed the same day. ISSUE-013 local memory shortage caused one build crash and one aborted browser test; re-runs passed.
+  - P: Inter font loads from Google Fonts; can be self-hosted if preferred.

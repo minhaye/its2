@@ -22,7 +22,11 @@ const PATHS: Record<string, string> = {
   close: 'M6 6l12 12M18 6 6 18',
   refresh: 'M20 11a8 8 0 0 0-14.3-4.5L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.3 4.5l1.7-2M20 20v-4.5h-4.5',
   check: 'M5 12.5 10 17.5 19.5 7',
-  spark: 'M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M6 18l2.5-2.5m7-7L18 6',
+  bookmark: 'M6.5 3.5h11V21L12 17l-5.5 4Z',
+  chevron: 'M9.5 6l6 6-6 6',
+  calendar: 'M4 6h16v14H4ZM4 10h16M8 3.5V7m8-3.5V7',
+  shield: 'M12 3 5 6v5.5c0 4.3 3 8 7 9.5 4-1.5 7-5.2 7-9.5V6Z',
+  spark:'M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M6 18l2.5-2.5m7-7L18 6',
 };
 
 export type IconName = keyof typeof PATHS;
