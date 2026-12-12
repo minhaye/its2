@@ -44,7 +44,7 @@ supabase/
   seed.sql            Kiểm tra seed kỹ năng
   tests/              Suite kiểm thử bảo mật & RLS PostgreSQL
 tests/
-  browser/            Playwright E2E (Desktop Chrome & Mobile Pixel 7)
+  browser/            Playwright E2E (Desktop Chrome & Mobile Pixel 7): đăng ký → ứng tuyển → phỏng vấn → Scout → nhắn tin
   student-only.test.cjs  Kiểm thử archive Phase 1 trên migration/original.html
 ```
 
@@ -68,5 +68,7 @@ npm test             # Extract legacy + Vitest (matching, recommendations, RBAC,
 npm run test:legacy  # Kiểm thử archive Phase 1
 npm run test:e2e     # Build + Playwright Desktop & Mobile Chromium
 ```
+
+> Trên Windows, hãy chạy `npm test` từ đường dẫn có ký tự ổ đĩa viết hoa (ví dụ `cd D:\GitHub\its2`). Nếu terminal đang ở `d:\...` (chữ thường), Vitest có thể báo "failed to find the runner" (ISSUE-010 trong `docs/DEVELOPMENT_LOG.md`).
 
 Để kết nối Supabase thật, sao chép `.env.example` thành `.env.local` và điền `VITE_SUPABASE_URL` cùng `VITE_SUPABASE_PUBLISHABLE_KEY` sau khi chạy các migration trong `supabase/migrations/`. Tuyệt đối không đặt `service_role` key vào biến `VITE_*`.

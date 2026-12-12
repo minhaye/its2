@@ -254,7 +254,13 @@ No entries have been added by this handoff package. Add real issues below as the
 - Status: Open (blocked on owner action)
 - Resolution date: not yet resolved
 - Verification and results: not verified
-- History / follow-up: none.
+- History / follow-up:
+  - 2026-12-12 (second session): partial substitute verification, still without real Supabase.
+    - The four migrations were applied to local PostgreSQL 16 with the shim.
+    - All 21 tables in `src/lib/database.types.ts` (Row, Insert, Update) were compared with `information_schema`: no mismatch. The comparator was checked with a negative control (a renamed column and a changed nullability were both reported).
+    - The 6 RPC signatures, the status/enum values against the `CHECK` constraints, and the 26 seeded skill IDs against `src/features/skills/catalog.ts` all match.
+    - `rls_security.sql` passed again.
+    - A full local Supabase stack (Auth, PostgREST) was not started: downloading the Supabase CLI was blocked by the agent's tool permissions. The owner can allow it, or deploy as planned.
 
 ### Decisions awaiting confirmation (recorded 2026-12-12, current behaviour kept)
 - DEC-001 (Tasks 03 ⑤, 06 ⑥): Any self-registered company account can view student portfolios whose visibility is `companies`. There is no company verification step. Should this be accepted for the MVP?
@@ -345,3 +351,24 @@ Add one entry per meaningful work session. Update before ending or handing off t
   - N: Tasks 02–15 implemented and tested in demo mode. RLS verified on local PostgreSQL. Task 16 partial. Task 17 waiting for Supabase and Vercel setup.
   - O: ISSUE-001 to ISSUE-009 fixed (deploy guide, stale data, candidate search, trigger leak, UTC deadline, scout form, company profile, sample data, minor UX). ISSUE-010 and ISSUE-011 open.
   - P: DEC-001 to DEC-005 need the team's confirmation.
+- **Git:** committed as `fc5005d` on `feat/phase2-mvp-audit-ui-polish`, then fast-forward merged into `main` and pushed to `origin` (`minhaye/its2`) at the project owner's explicit request.
+
+### 2026-12-12 — Journey E2E, bundle split, schema/type consistency check
+- **Task IDs worked on:** 16, 17, plus 02 and 03 (verification only).
+- **Implementation and decisions:**
+  - New `tests/browser/journeys.spec.ts` (Task 16 ①②, Task 17 ③). A brand-new student registers, completes the profile and a project with skill evidence, searches, opens the matching analysis and applies. Company `sakura` sees the application with its attached project and sets an interview time and place. It then finds the student in candidate search for its other listing and sends a scout. The student sees the interview details and the scout, accepts it and sends a message. The company sees the accepted scout and the message. The test runs on desktop and mobile; on mobile it uses the drawer to log out.
+  - `vite.config.ts`: `manualChunks` became a function that puts React, React Router and Supabase into vendor chunks. The object form left the React chunk empty, because React is CommonJS. The app chunk went from 597.29 kB to 385.59 kB, and the >500 kB build warning is gone.
+  - README: notes on the journey test and the Windows drive-letter tip (ISSUE-010).
+  - Schema and type consistency check: see ISSUE-011 history.
+- **Changed files:** `tests/browser/journeys.spec.ts` (new), `vite.config.ts`, `README.md`, `docs/DEVELOPMENT_LOG.md`.
+- **Tests/verification** (final code, run sequentially):
+  - `npm run build`: passed, no chunk-size warning. Chunks: index 385.59 kB, react 221.70 kB, supabase 228.59 kB, router 39.13 kB.
+  - `npx vitest run` (from `D:\GitHub\its2`): 98/98 passed.
+  - `npm run test:legacy`: 6/6 passed.
+  - `npx playwright test`: 6/6 passed (3 specs × desktop and mobile).
+  - Local PostgreSQL: `ALL RLS SECURITY ASSERTIONS PASSED`; the types/schema comparison found no mismatch.
+- **Issues:** no new significant issue. ISSUE-011 history updated; ISSUE-010 and ISSUE-011 remain open.
+- **Status by task:**
+  - 16: the journey tests now cover ①② end to end in demo mode. ③ (multiple real devices on a real database) and ⑤ (evaluation with real users) are still open.
+  - 17: still blocked on the owner's Supabase and Vercel accounts (ISSUE-011).
+- **Remaining work and decisions needed:** the ISSUE-011 steps, and DEC-001 to DEC-005.
