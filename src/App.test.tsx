@@ -1,50 +1,122 @@
-import {render, screen, within, fireEvent} from '@testing-library/react';
+import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {MemoryRouter} from 'react-router-dom';
 import {describe, expect, it, vi} from 'vitest';
 import App from './App';
-import {AppProvider} from './state/AppContext';
-import {AUTH_STORE, freshData, LANG_STORE, SESSION, STORE} from './lib/storage';
 import {legacyDestination} from './lib/routes';
+import {createSandboxSeed, SANDBOX_AUTH, SANDBOX_STORE} from './lib/localSandbox';
+import {AUTH_STORE, LANG_STORE, SESSION} from './lib/storage';
+import {AppProvider} from './state/AppContext';
 
-function mount(path = '/', authenticated = true) {
+async function mount(path = '/', accountId: string | null = 's1') {
   localStorage.setItem(LANG_STORE, 'vi');
-  if (authenticated) localStorage.setItem(AUTH_STORE, 'gakusei');
+  if (accountId) {
+    localStorage.setItem(SANDBOX_AUTH, accountId);
+    if (accountId.startsWith('s')) {
+      localStorage.setItem(AUTH_STORE, 'gakusei');
+      localStorage.setItem(SESSION, JSON.stringify({studentId: accountId}));
+    }
+  }
   const user = userEvent.setup();
-  const result = render(<MemoryRouter initialEntries={[path]}><AppProvider><App /></AppProvider></MemoryRouter>);
+  const result = render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppProvider>
+        <App />
+      </AppProvider>
+    </MemoryRouter>,
+  );
+  await waitFor(() => {
+    expect(screen.queryByText('Đang tải dữ liệu...')).not.toBeInTheDocument();
+  });
   return {...result, user};
 }
 
-describe('React student frontend', () => {
-  it('renders student home, navigation, and no company controls', () => {
-    mount();
+describe('Phase 2 Student & Company Platform', () => {
+  it('renders student dashboard, recommendations, role-scoped navigation, and no company controls', async () => {
+    await mount('/');
     expect(screen.getByRole('heading', {name: 'Trang chủ sinh viên'})).toBeInTheDocument();
+    expect(screen.getByRole('heading', {name: 'Doanh nghiệp gợi ý theo hồ sơ'})).toBeInTheDocument();
     expect(screen.queryByText('Menu doanh nghiệp')).not.toBeInTheDocument();
     expect(screen.queryByText('Đổi vai trò')).not.toBeInTheDocument();
-    expect(screen.getByRole('navigation').querySelectorAll('a')).toHaveLength(5);
+    // 9 Phase 2 student pages + company directory (S10) + public portfolio (S11).
+    expect(screen.getByRole('navigation').querySelectorAll('a')).toHaveLength(11);
+    expect(screen.getByRole('heading', {name: 'Vị trí thực tập gợi ý cho bạn'})).toBeInTheDocument();
+    expect(screen.getByRole('heading', {name: 'Hành động gợi ý tiếp theo'})).toBeInTheDocument();
   });
 
-  it('loads old data/session, ignores company role, and saves a profile', async () => {
-    const data = freshData();
-    data.students[1].name = 'Existing name';
-    data.extraLegacyField = {preserve: true};
-    localStorage.setItem(STORE, JSON.stringify(data));
-    localStorage.setItem(SESSION, JSON.stringify({role: 'company', studentId: 's2', companyId: 'c1'}));
-    const {user} = mount('/profile');
-    expect(screen.getByLabelText('Họ tên *')).toHaveValue('Existing name');
+  it('saves student profile and skills, and applies starter template cleanly', async () => {
+    const {user} = await mount('/profile');
+    expect(screen.getByLabelText('Họ tên *')).toHaveValue('高橋 未来');
+
+    // The seeded profile has content, so applying a template asks before overwriting it.
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await user.click(screen.getAllByRole('button', {name: 'Áp dụng mẫu này'})[0]);
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('sẽ bị thay bằng nội dung mẫu'));
+    expect(screen.getByRole('status')).toHaveTextContent('Đã áp dụng mẫu');
+
     await user.clear(screen.getByLabelText('Họ tên *'));
-    await user.type(screen.getByLabelText('Họ tên *'), 'New name');
+    await user.type(screen.getByLabelText('Họ tên *'), 'Updated Mirai');
     await user.click(screen.getByRole('button', {name: 'Lưu'}));
-    expect(screen.getByRole('heading', {name: 'Hồ sơ công khai & chi tiết dự án'})).toBeInTheDocument();
-    const saved = JSON.parse(localStorage.getItem(STORE)!);
-    expect(saved.students[1].name).toBe('New name');
-    expect(saved.extraLegacyField).toEqual({preserve: true});
-    expect(saved.companies).toEqual(data.companies);
-    expect(saved.evaluations).toEqual(data.evaluations);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', {name: 'Hồ sơ công khai & chi tiết dự án'})).toBeInTheDocument();
+    });
+    const saved = JSON.parse(localStorage.getItem(SANDBOX_STORE)!);
+    expect(saved.students[0].fullName).toBe('Updated Mirai');
+  });
+
+  it('keeps unsaved profile input when the template confirmation is cancelled', async () => {
+    const {user} = await mount('/profile');
+    await user.clear(screen.getByLabelText('Chuyên ngành *'));
+    await user.type(screen.getByLabelText('Chuyên ngành *'), 'My own major');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await user.click(screen.getAllByRole('button', {name: 'Áp dụng mẫu này'})[0]);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText('Chuyên ngành *')).toHaveValue('My own major');
+    expect(screen.queryByText(/Đã áp dụng mẫu/)).not.toBeInTheDocument();
+  });
+
+  it('lists companies for students with search, empty state and a detail page with open listings', async () => {
+    const {user} = await mount('/companies');
+    expect(screen.getByRole('heading', {level: 1, name: 'Danh sách doanh nghiệp'})).toBeInTheDocument();
+    expect(screen.getByText('3 doanh nghiệp')).toBeInTheDocument();
+
+    const keyword = screen.getByLabelText('Tìm kiếm (tên, giới thiệu doanh nghiệp)');
+    await user.type(keyword, 'no-such-company');
+    expect(screen.getByText('Không tìm thấy doanh nghiệp phù hợp.')).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', {name: 'Xóa bộ lọc'})[0]);
+    expect(screen.getByText('3 doanh nghiệp')).toBeInTheDocument();
+
+    await user.type(keyword, 'VietBridge');
+    expect(screen.getByText('1 doanh nghiệp')).toBeInTheDocument();
+    await user.click(screen.getByRole('link', {name: 'VietBridge Labs（サンプル）'}));
+    expect(await screen.findByRole('heading', {level: 1, name: 'VietBridge Labs（サンプル）'})).toBeInTheDocument();
+    expect(screen.getByRole('heading', {name: 'Vị trí thực tập đang tuyển (1)'})).toBeInTheDocument();
+    expect(screen.getByRole('link', {name: 'UI/UX・フロントエンド改善インターン'})).toHaveAttribute(
+      'href',
+      '/internships/j5',
+    );
+  });
+
+  it('blocks applying after the deadline and hides expired listings from search', async () => {
+    const seed = createSandboxSeed();
+    const listing = seed.internships.find(item => item.id === 'j1')!;
+    listing.applicationDeadline = '2020-01-31';
+    localStorage.setItem(SANDBOX_STORE, JSON.stringify(seed));
+
+    const {user} = await mount('/internships/j1');
+    expect(screen.getByRole('heading', {name: 'Web開発インターン'})).toBeInTheDocument();
+    expect(screen.getByText('Vị trí này đã quá hạn nộp hồ sơ nên không thể ứng tuyển.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', {name: 'Nộp đơn ứng tuyển bằng Portfolio'})).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Lời giới thiệu & lý do ứng tuyển *')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', {name: /Tìm doanh nghiệp & thực tập/}));
+    expect(await screen.findByText(/4 kết quả/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', {name: 'Web開発インターン'})).not.toBeInTheDocument();
   });
 
   it('switches language without discarding form input', async () => {
-    const {user} = mount('/profile');
+    const {user} = await mount('/profile');
     await user.clear(screen.getByLabelText('Họ tên *'));
     await user.type(screen.getByLabelText('Họ tên *'), 'Unsaved draft');
     await user.click(screen.getByRole('button', {name: '日本語'}));
@@ -54,159 +126,280 @@ describe('React student frontend', () => {
     expect(screen.getByLabelText('Họ tên *')).toHaveValue('Unsaved draft');
   });
 
-  it('creates, edits, safely renders and deletes a project', async () => {
-    const {user} = mount('/projects?new=1');
+  it('creates, edits, safely renders XSS attempts, links skills, and deletes a project', async () => {
+    const {user} = await mount('/projects?new=1');
     await user.type(screen.getByLabelText('Tên dự án *'), '<img src=x onerror=alert(1)>');
-    await user.type(screen.getByLabelText('Nội dung / kết quả *'), 'My project');
+    await user.type(screen.getByLabelText('Nội dung / kết quả *'), 'My Phase 2 project');
     await user.type(screen.getByLabelText('Vai trò của bạn *'), 'Developer');
+    await user.click(screen.getByRole('button', {name: 'React'}));
     await user.click(screen.getByRole('button', {name: 'Lưu'}));
-    let saved = JSON.parse(localStorage.getItem(STORE)!);
-    const project = saved.projects.at(-1);
-    expect(project.studentId).toBe('s1');
-    expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument();
+    });
     expect(document.querySelector('img')).not.toBeInTheDocument();
+
+    const saved = JSON.parse(localStorage.getItem(SANDBOX_STORE)!);
+    const created = saved.projects.at(-1);
+    expect(created.studentId).toBe('s1');
+    expect(created.skillIds.length).toBe(1);
+
     const row = screen.getByText('<img src=x onerror=alert(1)>').closest('.project-row')!;
     await user.click(within(row as HTMLElement).getByRole('link', {name: 'Chỉnh sửa'}));
     await user.clear(screen.getByLabelText('Tên dự án *'));
     await user.type(screen.getByLabelText('Tên dự án *'), 'Edited project');
     await user.click(screen.getByRole('button', {name: 'Lưu'}));
+
+    await waitFor(() => {
+      expect(screen.getByText('Edited project')).toBeInTheDocument();
+    });
+
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     const updatedRow = screen.getByText('Edited project').closest('.project-row')!;
     await user.click(within(updatedRow as HTMLElement).getByRole('button', {name: 'Xóa'}));
-    saved = JSON.parse(localStorage.getItem(STORE)!);
-    expect(saved.projects.some((item: {id: string}) => item.id === project.id)).toBe(false);
+
+    await waitFor(() => {
+      const afterDelete = JSON.parse(localStorage.getItem(SANDBOX_STORE)!);
+      expect(afterDelete.projects.some((item: {id: string}) => item.id === created.id)).toBe(false);
+    });
   });
 
-  it('answers invitations for the selected student', async () => {
-    localStorage.setItem(SESSION, JSON.stringify({studentId: 's2'}));
-    const {user} = mount('/invitations/i1');
+  it('searches, filters, bookmarks internships, and applies with portfolio', async () => {
+    const {user} = await mount('/internships');
+    expect(screen.getByText(/5 kết quả/)).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Tìm kiếm (tên công ty, vị trí, kỹ năng)'), 'Python');
+    expect(screen.getByText(/1 kết quả/)).toBeInTheDocument();
+    expect(screen.getByText('データ分析インターン')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', {name: 'Xóa bộ lọc'}));
+    expect(screen.getByText(/5 kết quả/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', {name: 'Web開発インターン'}));
+    expect(screen.getByRole('heading', {name: 'Web開発インターン'})).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', {name: '学内イベント管理サイト'}));
+    await user.type(
+      screen.getByLabelText('Lời giới thiệu & lý do ứng tuyển *'),
+      'Excited to join Web Frontend intern team!',
+    );
+    await user.click(screen.getByRole('button', {name: 'Nộp đơn ứng tuyển bằng Portfolio'}));
+
+    await waitFor(() => {
+      expect(screen.getByText('Bạn đã ứng tuyển vị trí này rồi')).toBeInTheDocument();
+    });
+  });
+
+  it('answers own scout cleanly and isolates other students scouts', async () => {
+    const {user} = await mount('/invitations/i1', 's2');
     await user.click(screen.getByRole('button', {name: 'Chấp nhận'}));
-    expect(JSON.parse(localStorage.getItem(STORE)!).invitations[0].status).toBe('accepted');
-    await user.click(screen.getByRole('button', {name: 'Từ chối'}));
-    expect(JSON.parse(localStorage.getItem(STORE)!).invitations[0].status).toBe('declined');
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem(SANDBOX_STORE)!);
+      expect(saved.scouts[0].status).toBe('accepted');
+    });
+    // Terminal state: reply buttons removed
+    expect(screen.queryByRole('button', {name: 'Từ chối'})).not.toBeInTheDocument();
   });
 
-  it('does not expose another student’s invitation', () => {
-    mount('/invitations/i1');
+  it('does not expose another student invitation', async () => {
+    await mount('/invitations/i1', 's1');
     expect(screen.getByText('Không tìm thấy lời mời.')).toBeInTheDocument();
     expect(screen.queryByRole('button', {name: 'Chấp nhận'})).not.toBeInTheDocument();
   });
 
   it('submits and updates a practical task', async () => {
-    localStorage.setItem(SESSION, JSON.stringify({studentId: 's3'}));
-    const {user} = mount('/tasks?id=t1');
+    const {user} = await mount('/tasks?id=t1', 's3');
     await user.type(screen.getByLabelText('Bài làm hoặc URL sản phẩm *'), 'My answer');
     await user.click(screen.getByRole('button', {name: 'Nộp bài'}));
-    expect(JSON.parse(localStorage.getItem(STORE)!).tasks[0].submission).toBe('My answer');
+
+    await waitFor(() => {
+      expect(JSON.parse(localStorage.getItem(SANDBOX_STORE)!).tasks[0].submission).toBe('My answer');
+    });
+
     await user.type(screen.getByLabelText('Bài làm hoặc URL sản phẩm *'), ' updated');
     await user.click(screen.getByRole('button', {name: 'Cập nhật bài nộp'}));
-    expect(JSON.parse(localStorage.getItem(STORE)!).tasks[0].submission).toBe('My answer updated');
+
+    await waitFor(() => {
+      expect(JSON.parse(localStorage.getItem(SANDBOX_STORE)!).tasks[0].submission).toBe('My answer updated');
+    });
   });
 
   it('reports storage errors and keeps form data available', async () => {
-    const {user} = mount('/profile');
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {throw new Error('quota');});
+    const {user} = await mount('/profile');
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
     await user.click(screen.getByRole('button', {name: 'Lưu'}));
-    expect(screen.getByRole('status')).toHaveTextContent('Không thể lưu dữ liệu');
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent('Không thể lưu dữ liệu');
+    });
     expect(screen.getByRole('heading', {name: 'Chỉnh sửa hồ sơ'})).toBeInTheDocument();
   });
 
   it('does not silently overwrite corrupt data', async () => {
-    localStorage.setItem(STORE, '{corrupt');
-    const {user} = mount('/profile');
+    localStorage.setItem(SANDBOX_STORE, '{corrupt');
+    const {user} = await mount('/profile');
     expect(screen.getByRole('alert')).toHaveTextContent('Không đọc được dữ liệu');
     await user.click(screen.getByRole('button', {name: 'Lưu'}));
-    expect(localStorage.getItem(STORE)).toBe('{corrupt');
+    expect(localStorage.getItem(SANDBOX_STORE)).toBe('{corrupt');
   });
 
-  it('removes student switching and confirms before resetting data', async () => {
-    localStorage.setItem(SESSION, JSON.stringify({studentId: 's3'}));
-    const {user} = mount('/profile');
-    expect(screen.queryByLabelText('Chuyển sinh viên')).not.toBeInTheDocument();
-    expect(screen.queryByText('Bản demo')).not.toBeInTheDocument();
+  it('confirms before resetting demo data', async () => {
+    const {user} = await mount('/profile', 's3');
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     await user.click(screen.getByRole('button', {name: 'Đặt lại dữ liệu'}));
-    expect(JSON.parse(localStorage.getItem(SESSION)!).studentId).toBe('s3');
+    expect(localStorage.getItem(SANDBOX_AUTH)).toBe('s3');
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Không thể hoàn tác'));
     confirm.mockReturnValue(true);
     await user.click(screen.getByRole('button', {name: 'Đặt lại dữ liệu'}));
-    expect(JSON.parse(localStorage.getItem(SESSION)!).studentId).toBe('s1');
-    expect(screen.getByRole('heading', {name: 'Trang chủ sinh viên'})).toBeInTheDocument();
+    await waitFor(() => {
+      expect(localStorage.getItem(SANDBOX_AUTH)).toBe('s1');
+      expect(screen.getByRole('heading', {name: 'Trang chủ sinh viên'})).toBeInTheDocument();
+    });
   });
 
-  it('shows login with public credentials, rejects a wrong password and returns to the requested page', async () => {
-    const {user} = mount('/profile', false);
-    expect(screen.getByRole('heading', {name: 'Đăng nhập'})).toBeInTheDocument();
-    expect(screen.getByText('gakusei')).toBeInTheDocument();
-    expect(screen.getByText('4444')).toBeInTheDocument();
+  it('supports student & company login, registration without storing plain password, and role isolation', async () => {
+    const {user} = await mount('/profile', null);
+    expect(await screen.findByRole('heading', {name: 'Đăng nhập'})).toBeInTheDocument();
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
-    await user.type(screen.getByLabelText('Tên đăng nhập'), 'gakusei');
+
+    // Wrong password rejected
+    await user.type(screen.getByLabelText('Email / Tên đăng nhập'), 'gakusei');
     await user.type(screen.getByLabelText('Mật khẩu'), 'wrong');
     await user.click(screen.getByRole('button', {name: 'Đăng nhập'}));
-    expect(screen.getByRole('alert')).toHaveTextContent('Không thể đăng nhập');
+    expect(screen.getByRole('alert')).toHaveTextContent('Đăng nhập thất bại');
+
+    // Valid student login redirects to requested /profile
     await user.clear(screen.getByLabelText('Mật khẩu'));
     await user.type(screen.getByLabelText('Mật khẩu'), '4444');
     await user.click(screen.getByRole('button', {name: 'Đăng nhập'}));
-    expect(screen.getByRole('heading', {name: 'Chỉnh sửa hồ sơ'})).toBeInTheDocument();
-    expect(localStorage.getItem(AUTH_STORE)).toBe('gakusei');
-    expect(JSON.parse(localStorage.getItem(SESSION)!).studentId).toBe('s1');
+    await waitFor(() => {
+      expect(screen.getByRole('heading', {name: 'Chỉnh sửa hồ sơ'})).toBeInTheDocument();
+    });
+
     await user.click(screen.getByRole('button', {name: 'Đăng xuất'}));
-    expect(screen.getByRole('heading', {name: 'Đăng nhập'})).toBeInTheDocument();
-    expect(localStorage.getItem(AUTH_STORE)).toBeNull();
-  });
+    await waitFor(() => {
+      expect(screen.getByRole('heading', {name: 'Đăng nhập'})).toBeInTheDocument();
+    });
 
-  it('offers mock registration and shows a dismissible success toast without storing credentials', async () => {
-    const {user} = mount('/login', false);
-    for (const text of [
-      'Xây dựng hồ sơ, giới thiệu dự án và quản lý lời mời từ doanh nghiệp cùng bài thực hành tại một nơi.',
-      'Hồ sơ, dự án và bài thực hành',
-      'Lời mời và thông báo từ doanh nghiệp',
-      'Dữ liệu demo chỉ ở trình duyệt này, không được chia sẻ hoặc đồng bộ.',
-      'Ai cũng có thể đăng nhập bằng tài khoản này. Không nhập thông tin cá nhân thật.',
-      'Bắt đầu với tài khoản sinh viên của bạn.',
-    ]) expect(screen.queryByText(text)).not.toBeInTheDocument();
+    // Register new company account
     await user.click(screen.getByRole('button', {name: 'Tạo tài khoản mới'}));
-    expect(screen.getByRole('heading', {name: 'Tạo tài khoản mới'})).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Tên hiển thị'), 'New student');
-    await user.type(screen.getByLabelText('Tên đăng nhập'), 'newstudent');
-    await user.type(screen.getByLabelText('Gmail'), 'newstudent@gmail.com');
-    await user.type(screen.getByLabelText('Mật khẩu'), 'password123');
-    await user.click(screen.getByRole('button', {name: 'Đăng ký'}));
-    expect(screen.getByRole('status')).toHaveTextContent('Đăng ký thành công!');
-    expect(screen.getByRole('heading', {name: 'Đăng nhập'})).toBeInTheDocument();
-    expect(screen.getByLabelText('Mật khẩu')).toHaveValue('');
-    expect(localStorage.getItem(AUTH_STORE)).toBeNull();
-    expect(JSON.stringify(localStorage)).not.toContain('password123');
-    await user.click(screen.getByRole('button', {name: 'Đóng'}));
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Loại tài khoản *'), 'company');
+    await user.type(screen.getByLabelText('Tên hiển thị / Họ tên *'), 'HR Lead');
+    await user.type(screen.getByLabelText('Tên doanh nghiệp *'), 'Nova Tech');
+    await user.type(screen.getByLabelText('Email *'), 'hr@novatech.example.com');
+    await user.type(screen.getByLabelText('Mật khẩu'), 'SecretPass123');
+    await user.click(screen.getByRole('button', {name: 'Đăng ký tài khoản'}));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', {name: 'Trang chủ doanh nghiệp'})).toBeInTheDocument();
+    });
+    expect(screen.getByRole('navigation').querySelectorAll('a')).toHaveLength(8);
+    expect(JSON.stringify(localStorage)).not.toContain('SecretPass123');
   });
 
-  it('handles old routes and unknown URLs', () => {
+  it('handles company portal candidate matching, application update, and direct messaging', async () => {
+    const {user} = await mount('/company/candidates', 'u_c1');
+    expect(screen.getByRole('heading', {name: 'Tìm kiếm ứng viên & Xếp hạng phù hợp'})).toBeInTheDocument();
+    expect(screen.getByText('高橋 未来')).toBeInTheDocument();
+
+    // Update student application status from company side
+    await user.click(screen.getByRole('link', {name: 'Quản lý ứng viên'}));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', {name: 'Quản lý ứng viên'})).toBeInTheDocument();
+    });
+    const statusSelect = screen.getAllByLabelText('Cập nhật trạng thái xét tuyển')[0];
+    await user.selectOptions(statusSelect, 'interview');
+    await user.click(screen.getAllByRole('button', {name: 'Lưu'})[0]);
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent('Đã cập nhật trạng thái ứng tuyển');
+    });
+
+    // Send direct message
+    await user.click(screen.getAllByRole('button', {name: 'Nhắn tin'})[0]);
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText('Nhập tin nhắn...')).toBeInTheDocument();
+    });
+    await user.type(screen.getByPlaceholderText('Nhập tin nhắn...'), 'Hello from Sakura Tech!');
+    await user.click(screen.getByRole('button', {name: 'Gửi'}));
+    await waitFor(() => {
+      expect(screen.getByText('Hello from Sakura Tech!')).toBeInTheDocument();
+    });
+  });
+
+  it('handles old routes and unknown URLs and updates after storage event', async () => {
     expect(legacyDestination('#S03?edit=p1')).toBe('/projects?edit=p1');
     expect(legacyDestination('#S05?id=i1')).toBe('/invitations/i1');
     expect(legacyDestination('#P01?student=s2')).toBe('/portfolio?student=s2');
     expect(legacyDestination('#E01')).toBe('/');
     expect(legacyDestination('#C00')).toBe('/');
-    mount('/#S02');
+
+    await mount('/#S02');
     expect(screen.getByRole('heading', {name: 'Chỉnh sửa hồ sơ'})).toBeInTheDocument();
+
+    const seed = createSandboxSeed();
+    seed.students[0].fullName = 'Updated from another tab';
+    localStorage.setItem(SANDBOX_STORE, JSON.stringify(seed));
+    fireEvent(window, new StorageEvent('storage', {key: SANDBOX_STORE}));
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Updated from another tab')).toBeInTheDocument();
+    });
   });
 
-  it('updates data after a storage event from another tab', () => {
-    mount();
-    const data = freshData();
-    data.students[0].name = 'Updated from another tab';
-    localStorage.setItem(STORE, JSON.stringify(data));
-    fireEvent(window, new StorageEvent('storage', {key: STORE}));
-    expect(screen.getByText('Xin chào, Updated from another tab!')).toBeInTheDocument();
-  });
+  it('rejects unsafe external URLs in a public portfolio', async () => {
+    const seed = createSandboxSeed();
+    seed.projects[0].githubUrl = 'javascript:alert(1)';
+    seed.projects[0].demoUrl = 'https://example.com';
+    localStorage.setItem(SANDBOX_STORE, JSON.stringify(seed));
 
-  it('rejects unsafe external URLs in a public portfolio', () => {
-    const data = freshData();
-    data.projects[0].github = 'javascript:alert(1)';
-    data.projects[0].demo = 'https://example.com';
-    localStorage.setItem(STORE, JSON.stringify(data));
-    mount('/portfolio?student=s1');
+    await mount('/portfolio?student=s1');
     expect(screen.queryByRole('link', {name: 'GitHub'})).not.toBeInTheDocument();
     expect(screen.getByRole('link', {name: 'Xem bản demo'})).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('lets a demo-registered account log back in with its own password (salted hash only)', async () => {
+    const {user} = await mount('/', null);
+    await screen.findByRole('heading', {name: 'Đăng nhập'});
+    await user.click(screen.getByRole('button', {name: 'Tạo tài khoản mới'}));
+    expect(screen.getByText(/mật khẩu được lưu dạng băm/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Tên hiển thị / Họ tên *'), 'New Student');
+    // Local part collides with the seeded username "sakura": must not shadow or be shadowed by it.
+    await user.type(screen.getByLabelText('Email *'), 'sakura@student.example.com');
+    await user.type(screen.getByLabelText('Mật khẩu'), 'MyPass789');
+    await user.click(screen.getByRole('button', {name: 'Đăng ký tài khoản'}));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', {name: 'Trang chủ sinh viên'})).toBeInTheDocument();
+    });
+    const stored = JSON.parse(localStorage.getItem(SANDBOX_STORE)!);
+    const account = stored.accounts.find((a: {email: string}) => a.email === 'sakura@student.example.com');
+    expect(account.username).not.toBe('sakura');
+    expect(account.passwordHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(account.passwordSalt).toMatch(/^[0-9a-f]{32}$/);
+    expect(JSON.stringify(localStorage)).not.toContain('MyPass789');
+
+    await user.click(screen.getByRole('button', {name: 'Đăng xuất'}));
+    await screen.findByRole('heading', {name: 'Đăng nhập'});
+
+    // The shared seed password does not open a registered account
+    await user.type(screen.getByLabelText('Email / Tên đăng nhập'), 'sakura@student.example.com');
+    await user.type(screen.getByLabelText('Mật khẩu'), '4444');
+    await user.click(screen.getByRole('button', {name: 'Đăng nhập'}));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Đăng nhập thất bại');
+
+    await user.clear(screen.getByLabelText('Mật khẩu'));
+    await user.type(screen.getByLabelText('Mật khẩu'), 'MyPass789');
+    await user.click(screen.getByRole('button', {name: 'Đăng nhập'}));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', {name: 'Trang chủ sinh viên'})).toBeInTheDocument();
+    });
+    expect(screen.getAllByText(/New Student/).length).toBeGreaterThan(0);
+  });
+
+  it('explains failed email confirmation links on the login page', async () => {
+    await mount('/login#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid', null);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Liên kết xác nhận không hợp lệ hoặc đã hết hạn');
+    // Demo mode has no confirmation emails, so no resend action is offered.
+    expect(screen.queryByRole('button', {name: 'Gửi lại email xác nhận'})).not.toBeInTheDocument();
   });
 });

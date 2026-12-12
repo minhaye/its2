@@ -1,149 +1,72 @@
-# YIS / Ichichi — Nền tảng kết nối sinh viên và doanh nghiệp
+# YIS / Ichichi — Nền tảng kết nối sinh viên và doanh nghiệp (MVP Phase 2)
 
-Giúp sinh viên chứng minh kinh nghiệm, hiểu khoảng trống kỹ năng và tìm cơ hội
-thực tập phù hợp, thay vì chỉ xem danh sách thông tin.
+Giúp sinh viên chứng minh kinh nghiệm qua dự án thực tế, nhận diện khoảng trống kỹ năng và tìm cơ hội thực tập phù hợp; giúp doanh nghiệp chuẩn hóa tiêu chí tuyển dụng và đánh giá ứng viên dựa trên minh chứng năng lực.
 
-## Trạng thái và mục tiêu
+## Trạng thái MVP Phase 2
 
-Phase 2 Task 01 chuẩn bị nền tảng phát triển nhóm. Ứng dụng hiện tại vẫn là
-**demo Phase 1 dành cho sinh viên**, dùng `localStorage` và đăng nhập/đăng ký giả lập.
-Chưa có tài khoản thật, dữ liệu dùng chung hay giao diện doanh nghiệp hoạt động.
-Không nhập dữ liệu cá nhân thật.
+Toàn bộ chức năng MVP Phase 2 đã được triển khai trên nhánh hiện tại với kiến trúc sẵn sàng cho cả **Supabase Production (Auth + PostgreSQL + RLS)** và **Local Sandbox Demo** (khi chưa cấu hình biến môi trường Supabase):
 
-Năm nhóm MVP được giữ nguyên:
-1. Quản lý portfolio/dự án, thành tích và trực quan hóa kỹ năng.
-2. Tìm kiếm doanh nghiệp và cơ hội thực tập.
-3. Ghép nối sinh viên–doanh nghiệp.
-4. Ứng tuyển và doanh nghiệp gửi scout.
-5. Gợi ý doanh nghiệp theo hồ sơ.
+1. **Quản lý hồ sơ, dự án, thành tích & minh chứng kỹ năng**: Hồ sơ sinh viên, điều kiện thực tập mong muốn, 4 mẫu khởi đầu cho người chưa có kinh nghiệm, CRUD dự án & thành tích gắn kỹ năng chuẩn, phân biệt kỹ năng có minh chứng vs tự khai báo.
+2. **Quản lý doanh nghiệp & Tìm kiếm cơ hội thực tập**: Hồ sơ doanh nghiệp & môi trường làm việc; tin tuyển dụng chuẩn hóa (kỹ năng bắt buộc/ưu tiên, tiêu chí đánh giá, kinh nghiệm, hình thức, địa điểm, thời lượng, giờ/tuần, trợ cấp, hạn nộp); tìm kiếm, lọc đa chiều, sắp xếp, số lượng kết quả, lưu tin quan tâm.
+3. **Matching Sinh viên – Doanh nghiệp**: Bộ tính điểm thuần (`src/features/matching/engine.ts`) đối chiếu kỹ năng chuẩn, minh chứng dự án và điều kiện thực tập; hiển thị lý do, kỹ năng thiếu, liên kết dự án minh chứng và gợi ý hành động cụ thể; xếp hạng ứng viên cho doanh nghiệp.
+4. **Ứng tuyển bằng Portfolio, Scout & Nhắn tin/Thông báo**: Sinh viên ứng tuyển chọn dự án đính kèm, theo dõi tiến độ/lịch phỏng vấn/rút đơn (chặn nộp trùng); doanh nghiệp quản lý pipeline & gửi scout kèm lý do; nhắn tin 2 chiều (chỉ mở khi có kết nối) & thông báo trong ứng dụng.
+5. **Gợi ý doanh nghiệp theo hồ sơ**: Dashboard sinh viên tổng hợp gợi ý doanh nghiệp tái sử dụng logic Matching, tự động tính lại khi hồ sơ thay đổi, kèm thanh hoàn thiện hồ sơ và hướng dẫn người mới 3 bước.
 
-Giữ phong cách giao diện Phase 1 và chuyển đổi tiếng Nhật/Việt. Demo đang có
-hồ sơ, CRUD dự án, portfolio, lời mời và bài thực hành phía sinh viên.
-Portfolio chưa chia sẻ dữ liệu giữa thiết bị; đổi tab cùng origin không phải
-đồng bộ giữa tài khoản. Đăng ký hiện chỉ hiện thông báo, không tạo tài khoản.
-
-## Công nghệ
+## Công nghệ & Cấu trúc mã nguồn
 
 | Lớp | Quyết định |
 |---|---|
-| Frontend | React + TypeScript + Vite; React Router |
-| Giao diện | CSS hiện có; cải tiến dần, không thay toàn bộ |
-| Backend dự kiến | Supabase Data API |
-| Database / Auth / phân quyền dự kiến | Supabase PostgreSQL / Auth / RLS |
-| Lưu tệp | Supabase Storage nếu thực sự cần; ưu tiên liên kết |
-| Kiểm thử | Vitest + Testing Library, Node test runner, Playwright |
-| Git / triển khai | GitHub hiện có, cấu hình Vercel SPA hiện có |
-
-Chưa cài Supabase SDK. Không thêm Next.js, Redux, Express hay server riêng.
-Giữ `package-lock.json` và Rollup WASM alias/override để tương thích chính sách
-native addon trên Windows; không hạ/nâng dependency tùy tiện.
-
-## Cài đặt và môi trường
-
-Cần Git, Node.js **>=22.12.0** (khuyến nghị Node 22 LTS) và npm.
-
-```powershell
-git clone https://github.com/minhaye/its2.git
-cd its2
-npm ci
-```
-
-Nếu đã có checkout thì dùng checkout hiện có, không khởi tạo repository mới.
-`npm ci` sử dụng lockfile; lỗi cài đặt cần được điều tra, không chạy
-`npm audit fix --force` hay đổi toolchain chỉ để bỏ qua lỗi.
-
-`.env.example` chứa hai biến rỗng cho task tích hợp sau:
-
-```dotenv
-VITE_SUPABASE_URL=
-VITE_SUPABASE_PUBLISHABLE_KEY=
-```
-
-Demo hiện không cần hai biến này. Chỉ khi **chưa có** `.env.local`, có thể sao chép
-template bằng PowerShell:
-
-```powershell
-if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
-```
-
-Không ghi đè/đọc/chia sẻ `.env.local` của người khác. Mọi biến `VITE_*` đều có thể
-xuất hiện trong bundle công khai: tuyệt đối không đặt service-role key, secret key,
-mật khẩu database vào đó. Publishable key chỉ dùng an toàn khi RLS/grants đúng.
-Client tương lai đặt tại `src/lib/supabase.ts`, kiểu DB tại
-`src/lib/database.types.ts`; chưa tạo client/kết nối trong Task 01.
-
-## Lệnh phát triển và kiểm thử
-
-```powershell
-npm run dev          # Loopback 127.0.0.1; dùng URL Vite in ra
-npm run build        # Extract legacy + TypeScript + Vite -> dist/
-npm test             # Extract legacy + Vitest/React
-npm run test:legacy  # 6 kiểm thử archive, không phải backend
-npx playwright install chromium
-npm run test:e2e     # Build rồi chạy preview + desktop/mobile Chromium
-npm run preview     # Cần build trước; không tự build/extract
-```
-
-Không mở `index.html` qua `file://`, không public Vite dev server.
-Playwright dùng browser context riêng, preview tại `127.0.0.1:4173`.
-Nếu chủ động dùng Chrome đã cài, đặt `$env:PLAYWRIGHT_CHANNEL='chrome'`;
-để dùng Chromium mặc định, bỏ override bằng
-`Remove-Item Env:PLAYWRIGHT_CHANNEL -ErrorAction SilentlyContinue`.
-Không chạy đồng thời các lệnh có build/extraction.
-
-Kiểm chứng Task 01 và giới hạn kiểm thử được ghi trong báo cáo bàn giao bên ngoài
-repository; test demo không chứng minh Auth/RLS hay tương tác tài khoản thật.
-Có thể kiểm tra advisory bằng `npm audit` và `npm audit --omit=dev`;
-không coi cảnh báo trong tài liệu cũ là kết quả hiện tại.
-
-## Tổ chức mã nguồn
+| Frontend | React 19 + TypeScript + Vite + React Router |
+| Styling & i18n | CSS kế thừa Phase 1 + mở rộng Phase 2; chuyển đổi Nhật – Việt (`ja | vi`) đồng bộ |
+| Backend / DB / Auth / RLS | Supabase (`@supabase/supabase-js`), PostgreSQL migrations & RLS (`supabase/`) |
+| Kiểm thử | Vitest + Testing Library, Node archive tests, PostgreSQL RLS tests, Playwright Desktop & Mobile |
 
 ```text
-src/App.tsx, main.tsx    Entry và tích hợp route chung
-src/pages/              Giữ các trang đang chạy, chuyển đổi tăng dần
-src/components/         Layout, field, tag, status, date, safe external link
-src/lib/                i18n, route compatibility, demo storage
-src/state/              AppContext demo; dần chỉ giữ UI preferences/notices
-src/types.ts            Kiểu demo hiện tại, chưa phải schema database
-src/test/               Thiết lập/helper kiểm thử React
-src/generated/          Output bị ignore; không chỉnh thủ công
-tests/browser/          Playwright
-tests/student-only.test.cjs  Kiểm thử archive
-scripts/extract-legacy.mjs   Build dependency đang dùng
-migration/original.html     Nguồn seed/dictionary/CSS, không phải SQL migration
+src/
+  features/
+    skills/           Danh mục kỹ năng chuẩn hóa & alias
+    matching/         Logic tính điểm phù hợp thuần & unit test
+    recommendations/  Tổng hợp gợi ý doanh nghiệp & unit test
+    students/         Hồ sơ mẫu & tính hoàn thiện hồ sơ
+    internships/      Bộ lọc & sắp xếp tin tuyển dụng
+    types.ts          Domain models & ServiceError chuẩn hóa
+  lib/
+    supabase.ts       Client Supabase duy nhất
+    database.types.ts Kiểu schema PostgreSQL
+    backend.ts        Giao diện service bất đồng bộ thống nhất
+    supabaseBackend.ts Triển khai Supabase Data API + Auth
+    localSandbox.ts   Sandbox cục bộ kiểm soát RBAC khi chưa nối Supabase
+    i18n.ts, routes.ts
+  components/         Layout phân quyền, UI primitives, biểu đồ SVG, Onboarding, MatchBreakdown
+  pages/              Các trang Sinh viên & Doanh nghiệp (`pages/company/`)
+supabase/
+  migrations/         Schema PostgreSQL + triggers toàn vẹn + RLS & grants
+  seed.sql            Kiểm tra seed kỹ năng
+  tests/              Suite kiểm thử bảo mật & RLS PostgreSQL
+tests/
+  browser/            Playwright E2E (Desktop Chrome & Mobile Pixel 7)
+  student-only.test.cjs  Kiểm thử archive Phase 1 trên migration/original.html
 ```
 
-Các ranh giới **dự kiến**, chỉ tạo khi có implementation:
-`src/features/{auth,students,portfolios,companies,internships,matching,applications,scouting,recommendations}/`,
-`supabase/migrations/`, `supabase/tests/`. Không tạo thư mục rỗng hoặc di chuyển
-hàng loạt. Xem [hợp đồng kỹ thuật và quyền sở hữu module](docs/PHASE2_DEVELOPMENT.md).
+Xem chi tiết hướng dẫn cài đặt Supabase, triển khai Vercel và hướng dẫn sử dụng tại [docs/DEPLOYMENT_AND_USER_GUIDE.md](docs/DEPLOYMENT_AND_USER_GUIDE.md).
 
-Giữ `migration/original.html` và script extraction: predev/build/pretest phụ thuộc
-chúng để tạo seed, bản dịch và CSS. Tái sử dụng trang và `components/ui.tsx`;
-thay mock identity và persistence từng feature sau khi có Auth/RLS.
+## Cài đặt và kiểm thử cục bộ
 
-## Làm việc nhóm với Git
+Yêu cầu: Git, Node.js `>=22.12.0`, npm.
 
-- `main` là nhánh tích hợp ổn định. Không push thay đổi feature trực tiếp lên main.
-- Mỗi feature/fix có nhánh riêng: `feat/`, `fix/`, `chore/`, `test/`.
-- Mở PR nhỏ, có đồng đội review cơ bản trước khi merge; build và test liên quan phải pass.
-- Ưu tiên squash merge; đồng bộ với main thường xuyên, không force-push nhánh chung.
-- Thống nhất trước khi sửa route, types, locale, CSS/components chung, schema,
-  `package.json` hoặc lockfile. Không tự đổi quyền GitHub hay triển khai.
-- Chủ dự án tự mời thành viên làm collaborator. Giai đoạn này không bắt buộc branch
-  protection, ruleset, CI tự động hay quy trình phê duyệt phức tạp.
-- Nhánh nền tảng: `chore/phase2-foundation`; merge vào main qua PR sau review.
-  Chi tiết cộng tác: xem tài liệu kỹ thuật. Chính sách Git đơn giản không làm giảm
-  yêu cầu Auth, phân quyền database hay Supabase RLS.
+```powershell
+npm ci
+npx playwright install chromium
+```
 
-## Backend và triển khai tiếp theo
+### Chạy ứng dụng & kiểm thử (chạy tuần tự các lệnh có build/extract)
 
-Task database/Auth sẽ bổ sung SDK, UUID ownership, membership doanh nghiệp,
-migrations/RLS, session bootstrap và async services. Không tự nhập dữ liệu demo
-trong browser vào tài khoản thật. Quy tắc privacy, status, matching còn cần chủ
-feature duyệt trước khi đưa vào schema.
+```powershell
+npm run dev          # Chạy tại http://127.0.0.1:5173
+npm run build        # Extract legacy + TypeScript + Vite -> dist/
+npm test             # Extract legacy + Vitest (matching, recommendations, RBAC, UI)
+npm run test:legacy  # Kiểm thử archive Phase 1
+npm run test:e2e     # Build + Playwright Desktop & Mobile Chromium
+```
 
-Giữ `vercel.json`: framework Vite, build `npm run build`, output `dist`, SPA rewrite.
-Metadata `.vercel/` được ignore không chứng minh site đã deploy hoặc Git integration
-đúng. Chủ dự án cần xác minh project/root/Node/build/redirect URLs và môi trường
-preview/production sau; Task 01 không deploy, tạo Supabase hay đổi cấu hình cloud.
+Để kết nối Supabase thật, sao chép `.env.example` thành `.env.local` và điền `VITE_SUPABASE_URL` cùng `VITE_SUPABASE_PUBLISHABLE_KEY` sau khi chạy các migration trong `supabase/migrations/`. Tuyệt đối không đặt `service_role` key vào biến `VITE_*`.

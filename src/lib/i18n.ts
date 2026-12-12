@@ -1,6 +1,871 @@
 import {VI_DICT} from '../generated/legacy-data.js';
 import type {Language} from '../types';
 
+export type LocalePair = {ja: string; vi: string};
+
+const NAMESPACED_LOCALES: Record<string, LocalePair> = {
+  // App & Roles
+  'app.title': {ja: 'インターンシップ・マッチング', vi: 'Kết nối thực tập'},
+  'app.subtitle': {ja: 'UNIVERSITY PROJECT / MVP PHASE 2', vi: 'DỰ ÁN ĐẠI HỌC / MVP PHASE 2'},
+  'app.demoBadge': {ja: 'ローカルデモ環境', vi: 'Môi trường Demo cục bộ'},
+  'app.supabaseBadge': {ja: 'Supabase 接続中', vi: 'Đã kết nối Supabase'},
+  'app.loading': {ja: 'データを読み込んでいます...', vi: 'Đang tải dữ liệu...'},
+  'app.loadError': {ja: 'データの読み込みに失敗しました。', vi: 'Không thể tải dữ liệu.'},
+  'app.retry': {ja: '再試行', vi: 'Thử lại'},
+  'app.refresh': {ja: '最新に更新', vi: 'Làm mới'},
+  'app.save': {ja: '保存する', vi: 'Lưu'},
+  'app.cancel': {ja: 'キャンセル', vi: 'Hủy'},
+  'app.edit': {ja: '編集', vi: 'Chỉnh sửa'},
+  'app.delete': {ja: '削除', vi: 'Xóa'},
+  'app.back': {ja: '戻る', vi: 'Quay lại'},
+  'app.close': {ja: '閉じる', vi: 'Đóng'},
+  'app.resetDemo': {ja: 'データを初期化', vi: 'Đặt lại dữ liệu'},
+  'app.roleStudent': {ja: '学生', vi: 'Sinh viên'},
+  'app.roleCompany': {ja: '企業（採用担当）', vi: 'Doanh nghiệp (Nhà tuyển dụng)'},
+
+  // Auth
+  'auth.loginTitle': {ja: 'ログイン', vi: 'Đăng nhập'},
+  'auth.registerTitle': {ja: 'アカウント作成', vi: 'Tạo tài khoản mới'},
+  'auth.heroEyebrow': {ja: 'STUDENT & COMPANY PORTAL', vi: 'CỔNG KẾT NỐI SINH VIÊN & DOANH NGHIỆP'},
+  'auth.heroTitle': {ja: 'あなたの経験を、未来のチャンスへ。', vi: 'Biến trải nghiệm của bạn thành cơ hội tương lai.'},
+  'auth.heroDesc': {
+    ja: '学生は実績ポートフォリオでスキルを証明し、企業は条件と実績の適合度から最適なインターンシップ候補と出会えます。',
+    vi: 'Sinh viên chứng minh năng lực qua dự án thực tế; doanh nghiệp tìm ứng viên phù hợp dựa trên kỹ năng, minh chứng và điều kiện thực tập.',
+  },
+  'auth.selectRole': {ja: 'アカウント種別 *', vi: 'Loại tài khoản *'},
+  'auth.displayName': {ja: '表示名 / 氏名 *', vi: 'Tên hiển thị / Họ tên *'},
+  'auth.companyName': {ja: '企業名 *', vi: 'Tên doanh nghiệp *'},
+  'auth.email': {ja: 'メールアドレス *', vi: 'Email *'},
+  'auth.identifier': {ja: 'メールアドレス / ユーザー名', vi: 'Email / Tên đăng nhập'},
+  'auth.password': {ja: 'パスワード', vi: 'Mật khẩu'},
+  'auth.loginBtn': {ja: 'ログイン', vi: 'Đăng nhập'},
+  'auth.registerBtn': {ja: 'アカウントを作成', vi: 'Đăng ký tài khoản'},
+  'auth.switchToRegister': {ja: 'アカウントをお持ちでないですか？', vi: 'Chưa có tài khoản?'},
+  'auth.switchToLogin': {ja: 'すでにアカウントをお持ちですか？', vi: 'Đã có tài khoản?'},
+  'auth.backToLogin': {ja: 'ログインに戻る', vi: 'Quay lại đăng nhập'},
+  'auth.demoDirectoryTitle': {ja: '検証用デモアカウント（パスワード共通: 4444）', vi: 'Tài khoản demo kiểm thử (Mật khẩu chung: 4444)'},
+  'auth.demoQuickFill': {ja: '入力する', vi: 'Điền nhanh'},
+  'auth.registerSuccess': {ja: 'アカウント登録が完了しました！', vi: 'Đăng ký tài khoản thành công!'},
+  'auth.confirmEmailNotice': {
+    ja: '確認メールを送信しました。メール内のリンクを確認後、ログインしてください。',
+    vi: 'Đã gửi email xác thực. Vui lòng xác nhận trong hộp thư trước khi đăng nhập.',
+  },
+  'auth.invalidLogin': {
+    ja: 'ログインに失敗しました。メールアドレス／ユーザー名とパスワードをご確認ください。',
+    vi: 'Đăng nhập thất bại. Vui lòng kiểm tra lại email/tên đăng nhập và mật khẩu.',
+  },
+  'auth.emailNotConfirmed': {
+    ja: 'メールアドレスの確認が完了していません。確認メールのリンクを開いてからログインしてください。',
+    vi: 'Email chưa được xác nhận. Vui lòng mở liên kết trong email xác nhận rồi đăng nhập.',
+  },
+  'auth.confirmLinkInvalid': {
+    ja: '確認リンクが無効か、有効期限が切れています。確認メールを再送信してください。',
+    vi: 'Liên kết xác nhận không hợp lệ hoặc đã hết hạn. Vui lòng gửi lại email xác nhận.',
+  },
+  'auth.resendConfirmation': {ja: '確認メールを再送信', vi: 'Gửi lại email xác nhận'},
+  'auth.resendSent': {
+    ja: '確認メールを再送信しました。受信トレイをご確認ください。',
+    vi: 'Đã gửi lại email xác nhận. Vui lòng kiểm tra hộp thư.',
+  },
+  'auth.resendNeedEmail': {
+    ja: '再送信するメールアドレスを入力してください。',
+    vi: 'Vui lòng nhập email để gửi lại thư xác nhận.',
+  },
+  'auth.weakPassword': {
+    ja: 'パスワードが短すぎるか、弱すぎます（6文字以上）。',
+    vi: 'Mật khẩu quá ngắn hoặc quá yếu (tối thiểu 6 ký tự).',
+  },
+  'auth.profileMissing': {
+    ja: 'アカウントのプロフィールを準備できませんでした。時間をおいて再度ログインするか、管理者にお問い合わせください。',
+    vi: 'Không thể khởi tạo hồ sơ tài khoản. Vui lòng đăng nhập lại sau hoặc liên hệ quản trị viên.',
+  },
+  'auth.demoRegisterPasswordNote': {
+    ja: 'デモ環境では、パスワードはこのブラウザ内にハッシュ化して保存され、次回のログインに使えます（4文字以上）。',
+    vi: 'Trong môi trường demo, mật khẩu được lưu dạng băm trong trình duyệt này và dùng cho lần đăng nhập sau (tối thiểu 4 ký tự).',
+  },
+  'auth.dataLoadFailed': {
+    ja: 'ログインしましたが、一部のデータを読み込めませんでした。',
+    vi: 'Đã đăng nhập nhưng không thể tải một phần dữ liệu.',
+  },
+
+  // Navigation
+  'nav.studentMenu': {ja: '学生メニュー', vi: 'Menu sinh viên'},
+  'nav.companyMenu': {ja: '企業メニュー', vi: 'Menu doanh nghiệp'},
+  'nav.sDashboard': {ja: 'ダッシュボード', vi: 'Bảng điều khiển'},
+  'nav.sProfile': {ja: 'プロフィール・スキル', vi: 'Hồ sơ & Kỹ năng'},
+  'nav.sProjects': {ja: 'プロジェクト・実績', vi: 'Dự án & Thành tích'},
+  'nav.sPortfolio': {ja: '公開ポートフォリオ', vi: 'Portfolio công khai'},
+  'nav.sInternships': {ja: '企業・インターン検索', vi: 'Tìm doanh nghiệp & thực tập'},
+  'nav.sMatching': {ja: '適合度・スキル分析', vi: 'Phân tích mức độ phù hợp'},
+  'nav.sApplications': {ja: '応募・進捗管理', vi: 'Đơn ứng tuyển & Tiến độ'},
+  'nav.sNotifications': {ja: 'スカウト・通知', vi: 'Lời mời & Thông báo'},
+  'nav.sMessages': {ja: 'メッセージ', vi: 'Tin nhắn'},
+  'nav.sTasks': {ja: '実践課題', vi: 'Bài thực hành'},
+
+  'nav.cDashboard': {ja: '企業ホーム', vi: 'Trang chủ doanh nghiệp'},
+  'nav.cProfile': {ja: '企業プロフィール', vi: 'Hồ sơ doanh nghiệp'},
+  'nav.cInternships': {ja: '募集管理', vi: 'Quản lý tin tuyển dụng'},
+  'nav.cCandidates': {ja: '候補学生・マッチング', vi: 'Tìm ứng viên & Matching'},
+  'nav.cApplications': {ja: '応募者管理', vi: 'Quản lý ứng viên'},
+  'nav.cScouts': {ja: 'スカウト管理', vi: 'Quản lý lời mời'},
+  'nav.cMessages': {ja: 'メッセージ・通知', vi: 'Tin nhắn & Thông báo'},
+  'nav.cTasks': {ja: '実践課題・評価', vi: 'Bài tập & Đánh giá'},
+  'nav.group.myProfile': {ja: 'マイプロフィール', vi: 'Hồ sơ của tôi'},
+  'nav.group.explore': {ja: '探す・比べる', vi: 'Tìm & so sánh'},
+  'nav.group.connect': {ja: '応募・連絡', vi: 'Ứng tuyển & Liên lạc'},
+  'nav.group.company': {ja: '企業・募集', vi: 'Doanh nghiệp & Tin tuyển dụng'},
+  'nav.group.hiring': {ja: '採用活動', vi: 'Tuyển dụng'},
+  'nav.group.communicate': {ja: '連絡・課題', vi: 'Liên lạc & Bài tập'},
+  'nav.openMenu': {ja: 'メニューを開く', vi: 'Mở menu'},
+  'nav.closeMenu': {ja: 'メニューを閉じる', vi: 'Đóng menu'},
+  'app.dismissNotice': {ja: '通知を閉じる', vi: 'Ẩn thông báo'},
+
+  // Onboarding
+  'onboarding.studentTitle': {ja: 'はじめてのセットアップガイド（3ステップ）', vi: 'Hướng dẫn bắt đầu nhanh (3 bước)'},
+  'onboarding.studentDesc': {
+    ja: '実務経験がなくても大丈夫です。順番に設定すると企業との適合度とおすすめ精度が上がります。',
+    vi: 'Không cần kinh nghiệm đi làm. Hoàn thành 3 bước sau để mở khóa phân tích phù hợp và gợi ý doanh nghiệp chính xác.',
+  },
+  'onboarding.step1Title': {ja: '1. プロフィールと希望条件', vi: '1. Hồ sơ & Điều kiện thực tập'},
+  'onboarding.step1Desc': {ja: 'テンプレートを使えば1分で初期入力できます。', vi: 'Có sẵn hồ sơ mẫu giúp bắt đầu trong 1 phút.'},
+  'onboarding.step2Title': {ja: '2. プロジェクト・実績の登録', vi: '2. Dự án & Thành tích minh chứng'},
+  'onboarding.step2Desc': {ja: '授業課題や個人制作にスキルを紐づけて実績を証明します。', vi: 'Gắn kỹ năng vào đồ án môn học hoặc dự án cá nhân.'},
+  'onboarding.step3Title': {ja: '3. 適合度確認と応募', vi: '3. Xem mức độ phù hợp & Ứng tuyển'},
+  'onboarding.step3Desc': {ja: '不足スキルと改善提案を確認してから応募できます。', vi: 'Kiểm tra kỹ năng còn thiếu, nhận gợi ý cải thiện rồi ứng tuyển.'},
+  'onboarding.companyTitle': {ja: '企業アカウント初期セットアップ（3ステップ）', vi: 'Hướng dẫn thiết lập doanh nghiệp (3 bước)'},
+  'onboarding.companyDesc': {
+    ja: '採用基準を明確にし、学生のポートフォリオ実績ベースでマッチングを行います。',
+    vi: 'Chuẩn hóa tiêu chí tuyển dụng và tìm kiếm ứng viên dựa trên minh chứng thực tế.',
+  },
+  'onboarding.cStep1Title': {ja: '1. 企業プロフィール・職場環境', vi: '1. Hồ sơ doanh nghiệp & Môi trường'},
+  'onboarding.cStep2Title': {ja: '2. 標準化された募集情報の公開', vi: '2. Đăng tin thực tập chuẩn hóa'},
+  'onboarding.cStep3Title': {ja: '3. 適合度順での候補学生スカウト', vi: '3. Lọc ứng viên theo điểm phù hợp & Gửi lời mời'},
+  'onboarding.dismiss': {ja: 'ガイドを完了にする', vi: 'Hoàn tất hướng dẫn'},
+  'onboarding.reopen': {ja: '利用ガイドを表示', vi: 'Xem hướng dẫn sử dụng'},
+  'onboarding.progress': {ja: '{done}/{total} ステップ完了', vi: 'Đã xong {done}/{total} bước'},
+  // Profile completeness groups (Task 15 ⑦; ids from src/features/students/completeness.ts)
+  'onboarding.check.personal_info': {ja: '個人情報', vi: 'Thông tin cá nhân'},
+  'onboarding.check.education': {ja: '学歴', vi: 'Học vấn'},
+  'onboarding.check.career_direction': {ja: 'キャリアの方向性', vi: 'Định hướng nghề nghiệp'},
+  'onboarding.check.skills': {ja: 'スキル', vi: 'Kỹ năng'},
+  'onboarding.check.internship_conditions': {ja: 'インターン希望条件', vi: 'Điều kiện thực tập'},
+
+  // Dashboard & Recommendations
+  'dashboard.completeness': {ja: 'プロフィール完成度', vi: 'Mức độ hoàn thiện hồ sơ'},
+  'dashboard.recommendedCompanies': {ja: 'あなたへのおすすめ企業', vi: 'Doanh nghiệp gợi ý theo hồ sơ'},
+  'dashboard.recommendedDesc': {
+    ja: '登録されたスキル・実績・希望条件の変化に応じて自動的に再計算されます。',
+    vi: 'Tự động tính lại mỗi khi bạn cập nhật kỹ năng, dự án hoặc điều kiện mong muốn.',
+  },
+  'dashboard.sparseFallback': {
+    ja: 'プロフィールやプロジェクトを追加すると、より精度の高い企業レコメンドが表示されます。',
+    vi: 'Hãy bổ sung hồ sơ, kỹ năng và dự án minh chứng để nhận gợi ý doanh nghiệp chính xác hơn.',
+  },
+  'dashboard.nextActions': {ja: '次のおすすめアクション', vi: 'Hành động gợi ý tiếp theo'},
+  'dashboard.openRecs': {ja: 'すべての募集を検索', vi: 'Khám phá tất cả vị trí'},
+  'dashboard.savedCount': {ja: 'お気に入り募集', vi: 'Tin đã lưu'},
+  'dashboard.activeApps': {ja: '進行中の応募', vi: 'Đơn đang xử lý'},
+  'dashboard.unreadNotifs': {ja: '未読の通知', vi: 'Thông báo chưa đọc'},
+  'dashboard.projectsAchievements': {ja: 'プロジェクト・実績', vi: 'Dự án & Thành tích'},
+  'dashboard.matchingCount': {ja: 'おすすめポジション', vi: 'Vị trí gợi ý'},
+  'dashboard.recReasonPrefix': {ja: '推薦理由', vi: 'Lý do gợi ý'},
+  'dashboard.skillsToBoost': {ja: '強化するとさらに一致度UP', vi: 'Kỹ năng nên bổ sung để tăng độ phù hợp'},
+
+  // Profile & Templates
+  'profile.templatesTitle': {ja: '未経験者向けスターターテンプレート', vi: 'Hồ sơ mẫu dành cho sinh viên chưa có kinh nghiệm'},
+  'profile.templatesDesc': {
+    ja: '書き方に迷ったら、近い分野のテンプレートを反映して自分の内容に書き換えましょう。',
+    vi: 'Nếu chưa biết bắt đầu từ đâu, hãy chọn mẫu gần với định hướng của bạn rồi chỉnh sửa lại.',
+  },
+  'profile.applyTemplate': {ja: 'このテンプレートを反映', vi: 'Áp dụng mẫu này'},
+  'profile.templateApplied': {ja: 'テンプレートをフォームに反映しました。内容を確認して「保存する」を押してください。', vi: 'Đã áp dụng mẫu vào biểu mẫu. Hãy chỉnh sửa nếu cần rồi nhấn Lưu.'},
+  'profile.guideTip': {
+    ja: '作成のヒント：アルバイト経験がなくても、授業課題・チーム開発・独学で作った小さな画面が十分なアピールになります。',
+    vi: 'Mẹo viết hồ sơ: Không cần từng đi làm, bài tập môn học, đồ án nhóm hay sản phẩm tự học đều là minh chứng giá trị.',
+  },
+  'profile.university': {ja: '大学・学校名', vi: 'Trường học'},
+  'profile.desiredRoles': {ja: '希望職種（カンマ区切り）', vi: 'Vị trí mong muốn (cách nhau bởi dấu phẩy)'},
+  'profile.desiredIndustries': {ja: '興味のある分野', vi: 'Lĩnh vực quan tâm'},
+  'profile.preferredLocations': {ja: '希望勤務地', vi: 'Địa điểm mong muốn'},
+  'profile.preferredWorkModes': {ja: '希望勤務形態', vi: 'Hình thức làm việc mong muốn'},
+  'profile.durationPreference': {ja: '希望期間', vi: 'Thời gian thực tập mong muốn'},
+  'profile.weeklyHours': {ja: '週あたりの参加可能時間 (h)', vi: 'Số giờ có thể tham gia / tuần (h)'},
+  'profile.availableFrom': {ja: '参加開始可能日', vi: 'Ngày có thể bắt đầu'},
+  'profile.scheduleNotes': {ja: '授業スケジュール・参加可能時間帯', vi: 'Lịch học & khung giờ có thể tham gia'},
+  'profile.visibility': {ja: 'ポートフォリオ公開範囲', vi: 'Phạm vi hiển thị Portfolio'},
+  'profile.visPrivate': {ja: '非公開（自分のみ）', vi: 'Riêng tư (chỉ mình tôi)'},
+  'profile.visCompanies': {ja: '企業に公開', vi: 'Công khai cho doanh nghiệp'},
+  'profile.visPublic': {ja: '全体公開（学生・企業）', vi: 'Công khai toàn nền tảng'},
+  'profile.skillsManager': {ja: 'スキルと自己評価', vi: 'Quản lý kỹ năng & tự đánh giá'},
+  'profile.skillSearch': {ja: 'スキルを検索して追加（例: React, Python, SQL, Figma）', vi: 'Tìm kiếm và thêm kỹ năng (vd: React, Python, SQL, Figma)'},
+  'profile.selfLevel': {ja: '自己評価レベル', vi: 'Mức tự đánh giá'},
+  'profile.practiceMonths': {ja: '学習・使用期間 (ヶ月)', vi: 'Thời gian học/sử dụng (tháng)'},
+
+  // Portfolio, Projects & Achievements
+  'portfolio.evidencedSkill': {ja: '実績証明あり', vi: 'Có minh chứng dự án'},
+  'portfolio.declaredOnlySkill': {ja: '自己申告のみ（未証明）', vi: 'Tự khai báo (chưa có minh chứng)'},
+  'portfolio.evidencePrompt': {
+    ja: '下のプロジェクトまたは実績に紐づけると、企業への信頼度が大きく上がります。',
+    vi: 'Hãy gắn kỹ năng này vào một dự án hoặc thành tích để tăng độ tin cậy với doanh nghiệp.',
+  },
+  'portfolio.verifiedSummary': {ja: 'スキル証明ステータス', vi: 'Trạng thái minh chứng kỹ năng'},
+  'portfolio.linkedEvidence': {ja: '紐づく実績', vi: 'Minh chứng liên kết'},
+  'portfolio.featured': {ja: '注目プロジェクト', vi: 'Dự án nổi bật'},
+  'portfolio.summary': {ja: '一言サマリー', vi: 'Tóm tắt ngắn'},
+  'portfolio.teamSize': {ja: 'チーム人数', vi: 'Quy mô nhóm (người)'},
+  'portfolio.period': {ja: '制作期間', vi: 'Thời gian thực hiện'},
+  'portfolio.contribution': {ja: '自分の具体的な貢献', vi: 'Đóng góp cụ thể của bản thân'},
+  'portfolio.outcome': {ja: '成果・学び', vi: 'Kết quả & Bài học đạt được'},
+  'portfolio.coverImage': {ja: 'カバー画像 URL（任意）', vi: 'URL ảnh minh họa (tùy chọn)'},
+  'portfolio.linkedSkills': {ja: 'このプロジェクトで証明するスキル', vi: 'Kỹ năng được minh chứng bởi dự án này'},
+  'portfolio.achievementsTitle': {ja: '実績・資格・受賞・活動', vi: 'Thành tích, chứng chỉ & hoạt động'},
+  'portfolio.addAchievement': {ja: '実績を追加', vi: 'Thêm thành tích'},
+  'portfolio.achievementCategory': {ja: '種別', vi: 'Loại thành tích'},
+  'portfolio.catAward': {ja: '受賞', vi: 'Giải thưởng'},
+  'portfolio.catCertification': {ja: '資格・認定', vi: 'Chứng chỉ'},
+  'portfolio.catHackathon': {ja: 'ハッカソン・コンテスト', vi: 'Hackathon / Cuộc thi'},
+  'portfolio.catCoursework': {ja: '授業・演習成果', vi: 'Thành tích môn học'},
+  'portfolio.catActivity': {ja: '学内活動・インターン', vi: 'Hoạt động / CLB'},
+  'portfolio.issuer': {ja: '発行元・主催', vi: 'Tổ chức / Đơn vị cấp'},
+  'portfolio.achievedAt': {ja: '取得・実施時期', vi: 'Thời gian đạt được'},
+  'portfolio.evidenceUrl': {ja: '証明URL（任意）', vi: 'URL minh chứng (tùy chọn)'},
+  'portfolio.companyActions': {ja: '採用担当者向けアクション', vi: 'Thao tác dành cho doanh nghiệp'},
+
+  // Companies & Internships
+  'company.profileTitle': {ja: '企業プロフィール管理', vi: 'Quản lý hồ sơ doanh nghiệp'},
+  'company.industry': {ja: '事業分野', vi: 'Lĩnh vực hoạt động'},
+  'company.sizeBand': {ja: '従業員規模', vi: 'Quy mô nhân sự'},
+  'company.location': {ja: '所在地', vi: 'Địa điểm'},
+  'company.website': {ja: '企業Webサイト', vi: 'Website doanh nghiệp'},
+  'company.description': {ja: '事業概要', vi: 'Giới thiệu doanh nghiệp'},
+  'company.workEnvironment': {ja: '働く環境・サポート体制', vi: 'Môi trường làm việc & Hỗ trợ thực tập sinh'},
+  'company.cultureTags': {ja: 'カルチャー・特徴（カンマ区切り）', vi: 'Văn hóa & điểm nổi bật (cách nhau bởi dấu phẩy)'},
+  'company.contactPerson': {ja: '採用担当者名', vi: 'Người liên hệ tuyển dụng'},
+  'company.contactEmail': {ja: '連絡先メールアドレス', vi: 'Email liên hệ'},
+  'company.listingsTitle': {ja: 'インターンシップ募集管理', vi: 'Quản lý vị trí thực tập'},
+  'company.createListing': {ja: '新しい募集を作成', vi: 'Tạo tin tuyển dụng mới'},
+  'company.requiredSkills': {ja: '必須スキル', vi: 'Kỹ năng bắt buộc'},
+  'company.preferredSkills': {ja: '歓迎スキル', vi: 'Kỹ năng ưu tiên'},
+  'company.responsibilities': {ja: '具体的な担当業務', vi: 'Nhiệm vụ cụ thể'},
+  'company.experienceReq': {ja: '求める経験水準', vi: 'Yêu cầu kinh nghiệm'},
+  'company.workMode': {ja: '勤務形態', vi: 'Hình thức làm việc'},
+  'company.duration': {ja: '実施期間', vi: 'Thời lượng thực tập'},
+  'company.hoursMin': {ja: '週あたり最小時間', vi: 'Giờ tối thiểu/tuần'},
+  'company.hoursMax': {ja: '週あたり最大時間', vi: 'Giờ tối đa/tuần'},
+  'company.benefits': {ja: '待遇・得られる経験', vi: 'Quyền lợi & Trải nghiệm nhận được'},
+  'company.allowance': {ja: '手当・報酬', vi: 'Trợ cấp / Phụ cấp'},
+  'company.deadline': {ja: '応募締切日', vi: 'Hạn nộp hồ sơ'},
+  'company.status': {ja: '公開ステータス', vi: 'Trạng thái tin'},
+  'company.statusDraft': {ja: '下書き', vi: 'Bản nháp'},
+  'company.statusPublished': {ja: '公開中', vi: 'Đang tuyển'},
+  'company.statusClosed': {ja: '募集終了', vi: 'Đã đóng'},
+
+  // Search & Filter
+  'search.title': {ja: '企業・インターンシップ検索', vi: 'Tìm kiếm doanh nghiệp & cơ hội thực tập'},
+  'search.subtitle': {
+    ja: 'スキル、分野、勤務地、働き方から自分に合ったインターン先を探しましょう。',
+    vi: 'Tìm kiếm theo tên công ty, vị trí, kỹ năng, lĩnh vực, địa điểm và hình thức làm việc.',
+  },
+  'search.keyword': {ja: 'キーワード検索（企業名・職種・スキル）', vi: 'Tìm kiếm (tên công ty, vị trí, kỹ năng)'},
+  'search.allIndustries': {ja: 'すべての分野', vi: 'Tất cả lĩnh vực'},
+  'search.allLocations': {ja: 'すべての勤務地', vi: 'Tất cả địa điểm'},
+  'search.allModes': {ja: 'すべての勤務形態', vi: 'Tất cả hình thức'},
+  'search.allDurations': {ja: 'すべての期間', vi: 'Tất cả thời lượng'},
+  'search.allExp': {ja: 'すべての経験条件', vi: 'Tất cả mức kinh nghiệm'},
+  'search.onlySaved': {ja: 'お気に入りのみ表示', vi: 'Chỉ xem tin đã lưu'},
+  'search.sortBy': {ja: '並び替え', vi: 'Sắp xếp'},
+  'search.sortMatch': {ja: '適合度が高い順', vi: 'Phù hợp nhất'},
+  'search.sortNewest': {ja: '新着順', vi: 'Mới nhất'},
+  'search.sortDeadline': {ja: '締切が近い順', vi: 'Sắp hết hạn'},
+  'search.resultsCount': {ja: '件の結果', vi: 'kết quả'},
+  'search.emptyTitle': {ja: '条件に一致する募集が見つかりませんでした', vi: 'Không tìm thấy cơ hội thực tập phù hợp'},
+  'search.resetFilters': {ja: '絞り込みをリセット', vi: 'Xóa bộ lọc'},
+  'search.saveBookmark': {ja: 'お気に入りに保存', vi: 'Lưu quan tâm'},
+  'search.savedBookmark': {ja: '保存済み', vi: 'Đã lưu'},
+
+  // Matching
+  'matching.title': {ja: '適合度・スキルギャップ分析', vi: 'Phân tích mức độ phù hợp & khoảng trống kỹ năng'},
+  'matching.subtitle': {
+    ja: '募集ポジションごとに「満たしているスキル」「実績根拠」「不足点」「次にすべき行動」を可視化します。',
+    vi: 'Trực quan hóa kỹ năng đã đáp ứng, dự án minh chứng, điều kiện chưa khớp và hành động cụ thể tiếp theo.',
+  },
+  'matching.disclaimer': {
+    ja: '※ 適合度スコアはスキルと希望条件の一致度を示す指標であり、採用確率ではありません。',
+    vi: '※ Điểm phù hợp thể hiện mức độ khớp kỹ năng & điều kiện thực tập, KHÔNG phải xác suất trúng tuyển.',
+  },
+  'matching.scoreLabel': {ja: '適合度スコア', vi: 'Mức độ phù hợp'},
+  'matching.skillScore': {ja: 'スキル一致度', vi: 'Khớp kỹ năng'},
+  'matching.evidenceRatio': {ja: '実績裏付け率', vi: 'Tỷ lệ có minh chứng'},
+  'matching.conditionScore': {ja: '条件一致度', vi: 'Khớp điều kiện'},
+  'matching.insufficientData': {ja: '情報不足（スコア算出不可）', vi: 'Chưa đủ dữ liệu tính điểm'},
+  'matching.eligible': {ja: '応募可能', vi: 'Đủ điều kiện ứng tuyển'},
+  'matching.ineligible': {ja: '受付終了（募集終了・締切済み）', vi: 'Không nhận hồ sơ (đã đóng hoặc hết hạn)'},
+  'matching.matchedSkills': {ja: '一致したスキルと実績根拠', vi: 'Kỹ năng đáp ứng & dự án minh chứng'},
+  'matching.missingRequired': {ja: '不足している必須スキル', vi: 'Kỹ năng bắt buộc còn thiếu'},
+  'matching.missingPreferred': {ja: 'あると望ましい歓迎スキル', vi: 'Kỹ năng ưu tiên cần bổ sung'},
+  'matching.unmetConditions': {ja: '希望条件とのギャップ', vi: 'Điều kiện thực tập chưa khớp'},
+  'matching.cond.work_mode_mismatch': {ja: '希望する勤務形態と異なります', vi: 'Khác với hình thức làm việc mong muốn'},
+  'matching.cond.location_mismatch': {ja: '希望勤務地と異なります', vi: 'Khác với địa điểm mong muốn'},
+  'matching.cond.duration_mismatch': {ja: '希望する実施期間と異なります', vi: 'Khác với thời lượng thực tập mong muốn'},
+  'matching.cond.weekly_hours_mismatch': {ja: '週あたりの稼働時間条件が異なります', vi: 'Số giờ/tuần chưa khớp yêu cầu'},
+  'matching.cond.experience_gap': {ja: '求める制作・課題経験の基準に達していません', vi: 'Chưa đủ minh chứng dự án/bài tập yêu cầu'},
+  'matching.cond.deadline_passed': {ja: '応募締切を過ぎています', vi: 'Đã quá hạn nộp hồ sơ'},
+  'matching.cond.insufficient_profile_data': {ja: 'スキル・プロジェクト・希望条件が未入力です', vi: 'Chưa nhập kỹ năng, dự án hoặc điều kiện'},
+  'matching.action.complete_profile': {ja: 'プロフィール・スキル・希望条件を登録して適合度を算出する', vi: 'Hoàn thiện hồ sơ, kỹ năng và điều kiện để tính mức độ phù hợp'},
+  'matching.action.build_missing_skills': {ja: '不足している必須スキルを学習・プロジェクトで補う', vi: 'Học và thực hành dự án nhỏ cho kỹ năng bắt buộc còn thiếu'},
+  'matching.action.add_project_evidence': {ja: '自己申告スキルをプロジェクト／実績に紐づけて証明する', vi: 'Gắn kỹ năng đã khai báo vào dự án/thành tích để làm minh chứng'},
+  'matching.action.review_conditions': {ja: '勤務形態・場所・週あたりの参加可能時間を見直す', vi: 'Kiểm tra lại hình thức, địa điểm hoặc thời gian rảnh mỗi tuần'},
+  'matching.action.ready_to_apply': {ja: '要件をよく満たしています。ポートフォリオを添えてすぐ応募できます！', vi: 'Bạn đáp ứng tốt yêu cầu! Có thể ứng tuyển ngay bằng Portfolio.'},
+  'matching.action.apply_with_learning_plan': {ja: '学習意欲を自己PRに添えて応募またはカジュアル相談を検討しましょう', vi: 'Bạn có thể ứng tuyển kèm kế hoạch học tập kỹ năng còn thiếu.'},
+
+  // Company Candidates
+  'candidates.title': {ja: '候補学生検索・適合度ランキング', vi: 'Tìm kiếm ứng viên & Xếp hạng phù hợp'},
+  'candidates.subtitle': {
+    ja: '募集ポジションを選択すると、スキル・実績・条件の一致度順に学生候補を表示します。',
+    vi: 'Chọn vị trí đang tuyển để xem danh sách sinh viên xếp theo mức độ phù hợp, lý do và dự án minh chứng.',
+  },
+  'candidates.selectListing': {ja: '対象の募集ポジション', vi: 'Vị trí đang tuyển'},
+  'candidates.minScore': {ja: '最低スコア', vi: 'Điểm tối thiểu'},
+  'candidates.evidencedOnly': {ja: '実績証明ありのみ', vi: 'Chỉ ứng viên có dự án minh chứng'},
+  'candidates.viewPortfolio': {ja: 'ポートフォリオを見る', vi: 'Xem Portfolio'},
+  'candidates.sendScout': {ja: 'スカウトを送る', vi: 'Gửi lời mời'},
+  'candidates.conditionsOnly': {ja: 'インターン条件が合う学生のみ', vi: 'Chỉ ứng viên khớp điều kiện thực tập'},
+  'candidates.anyScore': {ja: '指定なし', vi: 'Tất cả'},
+  'candidates.clearFilters': {ja: '絞り込みを解除', vi: 'Xóa bộ lọc'},
+  'candidates.noOpenListing': {
+    ja: '募集中（公開中かつ締切前）のポジションがありません。募集を公開するか締切を更新してください。',
+    vi: 'Chưa có vị trí đang tuyển (đã đăng và còn hạn). Hãy đăng tin hoặc cập nhật hạn nộp hồ sơ.',
+  },
+  'candidates.insufficientGroup': {ja: 'スコア算出に必要なデータが不足している学生', vi: 'Ứng viên chưa đủ dữ liệu tính điểm'},
+  'candidates.insufficientGroupDesc': {
+    ja: 'スキルやプロジェクトが未登録のためスコアを表示していません。ポートフォリオを直接確認できます。',
+    vi: 'Chưa có kỹ năng hoặc dự án nên chưa hiển thị điểm. Bạn vẫn có thể xem Portfolio trực tiếp.',
+  },
+  'candidates.applied': {ja: '応募:', vi: 'Ứng tuyển:'},
+  'candidates.scouted': {ja: 'スカウト:', vi: 'Lời mời:'},
+  'dashboard.applyNow': {ja: 'この募集に応募', vi: 'Ứng tuyển ngay'},
+  'scouts.defaultMessage': {
+    ja: 'プロジェクトを拝見しました。ぜひインターンシップについてお話ししませんか。',
+    vi: 'Chúng tôi đã xem dự án của bạn. Bạn có muốn trao đổi thêm về cơ hội thực tập này không?',
+  },
+  'scouts.reasonPlaceholder': {
+    ja: '例: React / GitHub のプロジェクト実績が募集要件と一致しているため',
+    vi: 'Ví dụ: Dự án React / GitHub của bạn phù hợp với yêu cầu tuyển dụng',
+  },
+  'scouts.matchPreview': {ja: 'この募集との一致スキル（共通マッチングによる参考値）', vi: 'Kỹ năng khớp với vị trí này (tham khảo từ Matching chung)'},
+  'scouts.duplicateWarning': {
+    ja: 'この学生にはこの募集のスカウトを送信済みです。重複して送信できません。',
+    vi: 'Bạn đã gửi lời mời cho sinh viên này ở vị trí này. Không thể gửi trùng.',
+  },
+  'scouts.chatAvailableAfterAccept': {ja: '承諾後にメッセージ可能', vi: 'Nhắn tin sau khi được chấp nhận'},
+  'scouts.alreadyAppliedWarning': {
+    ja: 'この学生はすでにこの募集に応募しています。応募者管理から選考・連絡を進めてください。',
+    vi: 'Sinh viên này đã ứng tuyển vị trí này. Hãy xử lý và liên hệ trong mục Quản lý ứng viên.',
+  },
+  'scouts.unknownStudent': {ja: '（非公開の学生）', vi: '(Sinh viên không công khai)'},
+
+  // Applications & Scouting
+  'applications.title': {ja: '応募履歴・選考進捗', vi: 'Lịch sử ứng tuyển & Tiến độ xét tuyển'},
+  'applications.empty': {ja: 'まだ応募はありません。気になる募集に応募しましょう。', vi: 'Chưa có đơn ứng tuyển nào. Hãy khám phá và ứng tuyển bằng Portfolio.'},
+  'applications.applyHeading': {ja: 'ポートフォリオで応募する', vi: 'Ứng tuyển bằng Portfolio'},
+  'applications.selectProjects': {ja: 'アピールする実績プロジェクトを選択', vi: 'Chọn dự án minh chứng đính kèm'},
+  'applications.coverMessage': {ja: '志望動機・自己PRメッセージ *', vi: 'Lời giới thiệu & lý do ứng tuyển *'},
+  'applications.submitBtn': {ja: 'ポートフォリオを添えて応募する', vi: 'Nộp đơn ứng tuyển bằng Portfolio'},
+  'applications.alreadyApplied': {ja: 'この募集にはすでに応募済みです', vi: 'Bạn đã ứng tuyển vị trí này rồi'},
+  'applications.withdraw': {ja: '応募を取り下げる', vi: 'Rút đơn ứng tuyển'},
+  'applications.withdrawConfirm': {ja: 'この応募を取り下げますか？取り下げ後は元に戻せません。', vi: 'Bạn chắc chắn muốn rút đơn ứng tuyển này? Thao tác không thể hoàn tác.'},
+  'applications.interviewSchedule': {ja: '面談・面接予定', vi: 'Lịch phỏng vấn / trao đổi'},
+  'applications.interviewLocation': {ja: '面談場所・URL', vi: 'Địa điểm / Link phỏng vấn'},
+  'applications.nextStep': {ja: '次のステップ案内', vi: 'Bước tiếp theo'},
+  'applications.companyFeedback': {ja: '企業からのフィードバック', vi: 'Phản hồi từ doanh nghiệp'},
+  'applications.updateStatus': {ja: '選考ステータスを更新', vi: 'Cập nhật trạng thái xét tuyển'},
+  'applications.status.submitted': {ja: '応募済み', vi: 'Đã nộp đơn'},
+  'applications.status.reviewing': {ja: '書類・作品確認中', vi: 'Đang xem xét'},
+  'applications.status.interview': {ja: '面談・面接調整', vi: 'Lịch phỏng vấn'},
+  'applications.status.accepted': {ja: '合格・受け入れ', vi: 'Chấp nhận / Trúng tuyển'},
+  'applications.status.rejected': {ja: '見送り', vi: 'Từ chối'},
+  'applications.status.withdrawn': {ja: '辞退・取下げ', vi: 'Đã rút đơn'},
+
+  'scouts.selectionReason': {ja: '企業があなたを選んだ理由', vi: 'Lý do doanh nghiệp chọn bạn'},
+  'scouts.selectionReasonInput': {ja: '選定理由（スキル・実績根拠） *', vi: 'Lý do lựa chọn (kỹ năng/dự án nổi bật) *'},
+  'scouts.replyNote': {ja: '※ 承諾または辞退を選択すると確定します（承諾後は企業とのメッセージが利用できます）。', vi: '※ Phản hồi Chấp nhận hoặc Từ chối sẽ được chốt (sau khi chấp nhận có thể nhắn tin trực tiếp với doanh nghiệp).'},
+
+  // Messaging & Notifications
+  'messages.title': {ja: 'メッセージ・連絡履歴', vi: 'Tin nhắn trao đổi trực tiếp'},
+  'messages.subtitle': {
+    ja: '応募またはスカウトでつながった相手と直接やり取りできます。',
+    vi: 'Trao đổi trực tiếp với sinh viên/doanh nghiệp đã kết nối qua đơn ứng tuyển hoặc lời mời.',
+  },
+  'messages.threads': {ja: '会話スレッド', vi: 'Danh sách hội thoại'},
+  'messages.noThreads': {ja: 'まだ会話はありません。応募またはスカウトを行うと会話が開きます。', vi: 'Chưa có cuộc trò chuyện nào. Kết nối sẽ mở khi có đơn ứng tuyển hoặc lời mời.'},
+  'messages.inputPlaceholder': {ja: 'メッセージを入力...', vi: 'Nhập tin nhắn...'},
+  'messages.send': {ja: '送信', vi: 'Gửi'},
+  'messages.readReceipt': {ja: '既読', vi: 'Đã đọc'},
+  'messages.unreadBadge': {ja: '未読', vi: 'Chưa đọc'},
+  'messages.openChat': {ja: 'メッセージを開く', vi: 'Nhắn tin'},
+
+  'notifications.title': {ja: 'アプリ内通知', vi: 'Thông báo trong ứng dụng'},
+  'notifications.markAllRead': {ja: 'すべて既読にする', vi: 'Đánh dấu tất cả đã đọc'},
+  'notifications.markRead': {ja: '既読にする', vi: 'Đánh dấu đã đọc'},
+  'notifications.empty': {ja: '通知はありません。', vi: 'Chưa có thông báo nào.'},
+  'notif.application_received': {ja: '新しい応募が届きました（{internshipTitle}）', vi: 'Có đơn ứng tuyển mới ({internshipTitle})'},
+  'notif.application_status_changed': {ja: '選考状況が更新されました（{internshipTitle}）', vi: 'Trạng thái ứng tuyển đã cập nhật ({internshipTitle})'},
+  'notif.scout_received': {ja: '{companyName} からスカウトが届きました', vi: 'Bạn nhận được lời mời thực tập từ {companyName}'},
+  'notif.message_received': {ja: '{senderName} から新しいメッセージがあります', vi: 'Tin nhắn mới từ {senderName}'},
+  'notif.task_received': {ja: '新しい実践課題が届きました（{taskTitle}）', vi: 'Bạn có bài thực hành mới ({taskTitle})'},
+
+  // Errors & Feedback
+  'errors.unauthenticated': {ja: 'セッションが切れました。再ログインしてください。', vi: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'},
+  'errors.forbidden': {ja: 'この操作を行う権限がありません。', vi: 'Bạn không có quyền thực hiện thao tác này.'},
+  'errors.validation': {ja: '入力内容または状態遷移が正しくありません。', vi: 'Dữ liệu nhập hoặc chuyển đổi trạng thái không hợp lệ.'},
+  'errors.not_found': {ja: '対象のデータが見つかりませんでした。', vi: 'Không tìm thấy dữ liệu yêu cầu.'},
+  'errors.conflict': {ja: 'すでに登録または応募済みです。', vi: 'Dữ liệu đã tồn tại hoặc bạn đã ứng tuyển vị trí này rồi.'},
+  'errors.network': {ja: '通信エラーが発生しました。接続をご確認のうえ再試行してください。', vi: 'Lỗi kết nối mạng. Vui lòng kiểm tra và thử lại.'},
+  'errors.unknown': {ja: '保存できませんでした。設定をご確認のうえ再試行してください。', vi: 'Không thể lưu dữ liệu. Vui lòng kiểm tra lại và thử lại.'},
+  'errors.noCompanyMembership': {
+    ja: 'この企業アカウントは所属企業に紐付いていません。管理者にお問い合わせください。',
+    vi: 'Tài khoản doanh nghiệp này chưa được liên kết với doanh nghiệp nào. Vui lòng liên hệ quản trị viên.',
+  },
+  'errors.logoutFailed': {
+    ja: 'サーバー側のログアウトに失敗しましたが、この端末からはログアウトしました。',
+    vi: 'Không thể đăng xuất trên máy chủ, nhưng đã đăng xuất khỏi thiết bị này.',
+  },
+
+  // Domain rule errors (keys carried in ServiceError.message, see src/lib/domainRules.ts)
+  'errors.deadline_passed': {
+    ja: '応募締切を過ぎているため、応募できません。',
+    vi: 'Đã quá hạn nộp hồ sơ nên không thể ứng tuyển.',
+  },
+  'errors.not_published': {
+    ja: 'この募集は現在公開されていません。',
+    vi: 'Tin tuyển dụng này hiện không được công khai.',
+  },
+  'errors.already_applied': {ja: 'この募集にはすでに応募済みです。', vi: 'Bạn đã ứng tuyển vị trí này rồi.'},
+  'errors.scout_student_private': {
+    ja: 'この学生はポートフォリオを非公開にしているため、スカウトできません。',
+    vi: 'Sinh viên này đặt Portfolio ở chế độ riêng tư nên không thể gửi lời mời.',
+  },
+  'errors.scout_duplicate': {
+    ja: 'この学生にはこの募集で未回答または承諾済みのスカウトがすでにあります。',
+    vi: 'Sinh viên này đã có lời mời đang chờ hoặc đã chấp nhận cho vị trí này.',
+  },
+  'errors.scout_already_applied': {
+    ja: 'この学生はすでにこの募集に応募しています。',
+    vi: 'Sinh viên này đã ứng tuyển vị trí này rồi.',
+  },
+  'errors.internship_has_history': {
+    ja: '応募・スカウト・課題・評価の履歴がある募集は削除できません。代わりに「募集終了」にしてください。',
+    vi: 'Không thể xóa tin đã có đơn ứng tuyển, lời mời, bài tập hoặc đánh giá. Hãy chuyển sang trạng thái "Đã đóng".',
+  },
+  'errors.connection_required': {
+    ja: '応募またはスカウトでつながっている学生にのみ実行できます。',
+    vi: 'Chỉ thực hiện được với sinh viên đã kết nối qua đơn ứng tuyển hoặc lời mời.',
+  },
+  'errors.weekly_hours_range': {
+    ja: '週あたりの時間は1〜60の整数で入力し、最小は最大以下にしてください。',
+    vi: 'Số giờ/tuần phải là số nguyên từ 1 đến 60, và giờ tối thiểu không lớn hơn giờ tối đa.',
+  },
+  'errors.gallery_invalid': {
+    ja: 'ギャラリー画像は https:// または http:// で始まるURLを最大6件（各2000文字以内）まで登録できます。',
+    vi: 'Thư viện ảnh chỉ nhận tối đa 6 URL bắt đầu bằng https:// hoặc http:// (mỗi URL tối đa 2000 ký tự).',
+  },
+  'errors.required_fields': {ja: '必須項目が入力されていません。', vi: 'Vui lòng nhập đầy đủ các mục bắt buộc.'},
+  'errors.field_too_long': {
+    ja: '入力内容が長すぎるか、項目数が上限を超えています。',
+    vi: 'Nội dung quá dài hoặc vượt quá số mục cho phép.',
+  },
+  'errors.invalid_option': {
+    ja: '選択肢または数値の範囲が正しくありません。',
+    vi: 'Giá trị lựa chọn hoặc khoảng số không hợp lệ.',
+  },
+  'errors.invalid_skill': {ja: '登録できないスキルが含まれています。', vi: 'Có kỹ năng không hợp lệ trong danh sách.'},
+
+  // Common
+  'app.saving': {ja: '保存中...', vi: 'Đang lưu...'},
+  'app.profileMissing': {
+    ja: 'プロフィール情報が見つかりません。プロフィールを作成すると、この画面を利用できます。',
+    vi: 'Chưa tìm thấy hồ sơ. Hãy tạo hồ sơ để sử dụng trang này.',
+  },
+  'app.createProfile': {ja: 'プロフィールを作成', vi: 'Tạo hồ sơ'},
+  'common.hoursPerWeek': {ja: '週{min}〜{max}時間', vi: '{min}–{max} giờ/tuần'},
+  'common.hoursPerWeekSingle': {ja: '週{n}時間', vi: '{n} giờ/tuần'},
+  'common.page.listingDetail': {ja: '募集詳細', vi: 'Chi tiết tin tuyển dụng'},
+  'common.page.companyDetail': {ja: '企業詳細', vi: 'Chi tiết doanh nghiệp'},
+  'common.page.invitation': {ja: 'スカウト詳細', vi: 'Chi tiết lời mời'},
+
+  // Student company directory
+  'nav.sCompanies': {ja: '企業一覧', vi: 'Danh sách doanh nghiệp'},
+  'companies.title': {ja: '企業一覧', vi: 'Danh sách doanh nghiệp'},
+  'companies.subtitle': {
+    ja: '分野・所在地・働く環境から企業を探し、募集中のインターンシップを確認できます。',
+    vi: 'Tìm doanh nghiệp theo lĩnh vực, địa điểm, môi trường làm việc và xem các vị trí thực tập đang tuyển.',
+  },
+  'companies.keyword': {ja: 'キーワード検索（企業名・事業内容）', vi: 'Tìm kiếm (tên, giới thiệu doanh nghiệp)'},
+  'companies.resultsCount': {ja: '{count}社', vi: '{count} doanh nghiệp'},
+  'companies.empty': {ja: '条件に一致する企業が見つかりませんでした。', vi: 'Không tìm thấy doanh nghiệp phù hợp.'},
+  'companies.openListings': {ja: '募集中 {count}件', vi: '{count} vị trí đang tuyển'},
+  'companies.noListings': {ja: '現在募集中のインターンシップはありません。', vi: 'Hiện chưa có vị trí thực tập đang tuyển.'},
+  'companies.listingsHeading': {ja: '募集中のインターンシップ', vi: 'Vị trí thực tập đang tuyển'},
+  'companies.onlyOpen': {ja: '募集中の企業のみ', vi: 'Chỉ doanh nghiệp đang tuyển'},
+  'companies.culture': {ja: 'カルチャー・特徴', vi: 'Văn hóa & điểm nổi bật'},
+  'companies.viewCompany': {ja: '企業情報を見る', vi: 'Xem doanh nghiệp'},
+  'companies.backToList': {ja: '企業一覧に戻る', vi: 'Quay lại danh sách doanh nghiệp'},
+  'companies.notFound': {ja: '企業が見つかりません。', vi: 'Không tìm thấy doanh nghiệp.'},
+
+  // Search / listings (deadline, closed listings)
+  'search.savedClosed': {ja: '募集終了・締切済みのお気に入り', vi: 'Tin đã lưu đã đóng hoặc hết hạn'},
+  'search.savedClosedDesc': {
+    ja: 'これらの募集には応募できません。不要ならお気に入りから外してください。',
+    vi: 'Không thể ứng tuyển các tin này. Bạn có thể bỏ lưu nếu không cần nữa.',
+  },
+  'search.removeBookmark': {ja: 'お気に入りから外す', vi: 'Bỏ lưu'},
+  'search.openOnlyNote': {
+    ja: '公開中で応募締切前の募集のみ表示しています。',
+    vi: 'Chỉ hiển thị các tin đang tuyển và còn hạn nộp hồ sơ.',
+  },
+  'listing.deadlineToday': {ja: '本日締切', vi: 'Hạn chót hôm nay'},
+  'listing.deadlineSoon': {ja: '締切まであと{days}日', vi: 'Còn {days} ngày đến hạn'},
+  'listing.deadlinePassed': {ja: '締切済み', vi: 'Đã hết hạn'},
+
+  // Applications
+  'applications.subtitle': {
+    ja: '応募した募集の選考状況、面談予定、企業からの案内を確認できます。',
+    vi: 'Theo dõi trạng thái xét tuyển, lịch phỏng vấn và hướng dẫn từ doanh nghiệp.',
+  },
+  'applications.companySubtitle': {
+    ja: '自社の募集に届いた応募を確認し、選考状況を更新します。',
+    vi: 'Xem đơn ứng tuyển vào các vị trí của doanh nghiệp và cập nhật trạng thái xét tuyển.',
+  },
+  'applications.allListings': {ja: 'すべての募集', vi: 'Tất cả vị trí'},
+  'applications.allStatuses': {ja: 'すべての状態', vi: 'Tất cả trạng thái'},
+  'applications.deadlinePassed': {
+    ja: 'この募集は応募締切を過ぎているため、応募できません。',
+    vi: 'Vị trí này đã quá hạn nộp hồ sơ nên không thể ứng tuyển.',
+  },
+  'applications.notOpen': {
+    ja: 'この募集は現在公開されていないため、応募できません。',
+    vi: 'Vị trí này hiện không mở tuyển nên không thể ứng tuyển.',
+  },
+  'applications.findOthers': {ja: 'ほかの募集を探す', vi: 'Tìm vị trí khác'},
+  'applications.timeline': {ja: '選考の経過', vi: 'Tiến trình xét tuyển'},
+  'applications.appliedAt': {ja: '応募日時', vi: 'Thời điểm nộp đơn'},
+  'applications.lastUpdated': {ja: '最終更新', vi: 'Cập nhật lần cuối'},
+  'applications.currentStatus': {ja: '現在の状態', vi: 'Trạng thái hiện tại'},
+  'applications.unavailableListing': {ja: '（閲覧できない募集）', vi: '(Tin tuyển dụng không còn hiển thị)'},
+  'applications.projectRemoved': {ja: '（削除されたプロジェクト）', vi: '(Dự án đã bị xóa)'},
+
+  // Matching: eligibility, conditions, actions, reasons
+  'matching.partial': {ja: '一部要件が未達', vi: 'Đáp ứng một phần yêu cầu'},
+  'matching.cond.not_published': {ja: 'この募集は現在公開されていません', vi: 'Tin tuyển dụng này hiện không mở'},
+  'matching.cond.availability_mismatch': {
+    ja: '参加開始可能日が対面発表日より後です',
+    vi: 'Ngày có thể bắt đầu muộn hơn ngày thuyết trình trực tiếp',
+  },
+  'matching.action.raise_skill_level': {
+    ja: '必要レベルに届いていないスキルを練習して自己評価を上げる',
+    vi: 'Luyện tập để nâng mức kỹ năng chưa đạt yêu cầu',
+  },
+  'matching.reasons': {ja: '評価の理由', vi: 'Lý do đánh giá'},
+  'matching.belowMinLevel': {ja: '必要レベルに未達のスキル', vi: 'Kỹ năng chưa đạt mức yêu cầu'},
+  'matching.levelGap': {ja: '自己評価 {self} / 必要 {min}', vi: 'Tự đánh giá {self} / Yêu cầu {min}'},
+  'matching.reason.insufficient_profile_data': {
+    ja: 'プロフィール情報が不足しているため算出できません',
+    vi: 'Hồ sơ còn thiếu thông tin nên chưa thể tính',
+  },
+  'matching.reason.matched_evidenced_skills': {
+    ja: '実績で証明されたスキルが{count}件一致',
+    vi: '{count} kỹ năng khớp và có minh chứng',
+  },
+  'matching.reason.matched_declared_skills': {
+    ja: '自己申告のみのスキルが{count}件一致',
+    vi: '{count} kỹ năng khớp nhưng chỉ tự khai báo',
+  },
+  'matching.reason.missing_required_skills': {ja: '必須スキルが{count}件不足', vi: 'Thiếu {count} kỹ năng bắt buộc'},
+  'matching.reason.missing_preferred_skills': {ja: '歓迎スキルが{count}件不足', vi: 'Thiếu {count} kỹ năng ưu tiên'},
+  'matching.reason.conditions_aligned': {ja: '希望条件が募集条件と一致', vi: 'Điều kiện mong muốn khớp với tin tuyển dụng'},
+  'matching.reason.unmet_conditions': {ja: '一致しない条件があります', vi: 'Có điều kiện chưa khớp'},
+  'matching.reason.below_min_level': {
+    ja: '{count}件のスキルが必要レベルに未達',
+    vi: '{count} kỹ năng chưa đạt mức yêu cầu',
+  },
+  'matching.reason.no_skill_requirements': {
+    ja: 'スキル要件が未設定のため、スコアは算出しません',
+    vi: 'Tin chưa đặt yêu cầu kỹ năng nên không tính điểm',
+  },
+  'matching.reason.industry_interest_match': {ja: '興味のある分野の募集です', vi: 'Thuộc lĩnh vực bạn quan tâm'},
+  'matching.reason.desired_role_match': {ja: '希望職種と一致します', vi: 'Khớp với vị trí bạn mong muốn'},
+
+  // Dashboard
+  'dashboard.nextActionsEmpty': {
+    ja: '現在、優先して対応する項目はありません。',
+    vi: 'Hiện chưa có việc cần ưu tiên xử lý.',
+  },
+  'dashboard.action.pendingScouts': {ja: '未回答のスカウトが{count}件あります', vi: 'Có {count} lời mời chưa phản hồi'},
+  'dashboard.action.waitingTasks': {ja: '未提出の実践課題が{count}件あります', vi: 'Có {count} bài thực hành chưa nộp'},
+  'dashboard.action.unreadMessages': {ja: '未読メッセージが{count}件あります', vi: 'Có {count} tin nhắn chưa đọc'},
+  'dashboard.action.completeItem': {ja: '「{item}」を入力しましょう', vi: 'Hãy bổ sung mục "{item}"'},
+  'dashboard.skillChart': {ja: 'スキルの可視化', vi: 'Biểu đồ kỹ năng'},
+  'dashboard.otherPositions': {ja: 'ほかのおすすめポジション', vi: 'Vị trí gợi ý khác'},
+
+  // Onboarding
+  'onboarding.cStep1Desc': {
+    ja: '事業内容・働く環境・カルチャーを登録し、学生に伝えます。',
+    vi: 'Giới thiệu lĩnh vực, môi trường làm việc và văn hóa doanh nghiệp.',
+  },
+  'onboarding.cStep2Desc': {
+    ja: '必須・歓迎スキルと条件を明確にした募集を公開します。',
+    vi: 'Đăng tin với kỹ năng bắt buộc/ưu tiên và điều kiện rõ ràng.',
+  },
+  'onboarding.cStep3Desc': {
+    ja: '実績根拠のある候補学生を確認し、スカウトを送ります。',
+    vi: 'Xem ứng viên có minh chứng và gửi lời mời phù hợp.',
+  },
+  'onboarding.hint.personal_info': {
+    ja: '名前と自己紹介を入力（プロフィール写真は任意）',
+    vi: 'Nhập họ tên và giới thiệu bản thân (ảnh đại diện không bắt buộc)',
+  },
+  'onboarding.hint.education': {ja: '大学・専攻・学年を入力', vi: 'Nhập trường, chuyên ngành và năm học'},
+  'onboarding.hint.career_direction': {
+    ja: '目標と、希望職種または興味のある分野を入力',
+    vi: 'Nhập mục tiêu và vị trí mong muốn hoặc lĩnh vực quan tâm',
+  },
+  'onboarding.hint.skills': {
+    ja: '共通リストからスキルを1件以上選び、自己評価を設定',
+    vi: 'Chọn ít nhất 1 kỹ năng từ danh mục và tự đánh giá mức độ',
+  },
+  'onboarding.hint.internship_conditions': {
+    ja: '勤務地・勤務形態・期間・週あたりの参加可能時間を選択',
+    vi: 'Chọn địa điểm, hình thức, thời gian thực tập và số giờ mỗi tuần',
+  },
+
+  // Profile
+  'profile.level1': {ja: '授業で学んだ', vi: 'Đã học trên lớp'},
+  'profile.level2': {ja: 'サポートがあれば作れる', vi: 'Làm được khi có hỗ trợ'},
+  'profile.level3': {ja: '小さな機能を一人で作れる', vi: 'Tự làm được chức năng nhỏ'},
+  'profile.level4': {ja: 'チーム開発で使った', vi: 'Đã dùng trong dự án nhóm'},
+  'profile.level5': {ja: '人に教えられる', vi: 'Có thể hướng dẫn người khác'},
+  'profile.skillNote': {ja: 'メモ（使った場面など・任意）', vi: 'Ghi chú (bối cảnh sử dụng, tùy chọn)'},
+  'profile.templateConfirm': {
+    ja: '入力中の専攻・目標・自己紹介・希望条件・スキル一覧がテンプレートの内容で置き換えられます。続行しますか？',
+    vi: 'Chuyên ngành, mục tiêu, giới thiệu, điều kiện và danh sách kỹ năng đang nhập sẽ bị thay bằng nội dung mẫu. Bạn có muốn tiếp tục?',
+  },
+  'profile.templateLanguageNote': {
+    ja: '※ テンプレートの文章は現在の表示言語で入力されます。保存前に自分の言葉に書き換えてください。',
+    vi: '※ Nội dung mẫu được chèn theo ngôn ngữ hiển thị hiện tại. Hãy sửa lại bằng lời của bạn trước khi lưu.',
+  },
+  'profile.templatePickLocation': {
+    ja: 'テンプレートを反映しました。希望勤務地と参加開始可能日も選択してから保存してください。',
+    vi: 'Đã áp dụng mẫu. Hãy chọn thêm địa điểm mong muốn và ngày có thể bắt đầu rồi nhấn Lưu.',
+  },
+  'profile.requiredMissing': {
+    ja: '名前と専攻は必須です。入力してから保存してください。',
+    vi: 'Họ tên và chuyên ngành là bắt buộc. Vui lòng nhập trước khi lưu.',
+  },
+  'profile.weeklyHoursInvalid': {
+    ja: '週あたりの参加可能時間は1〜60の整数で入力してください。',
+    vi: 'Số giờ có thể tham gia mỗi tuần phải là số nguyên từ 1 đến 60.',
+  },
+  'profile.completenessHint': {
+    ja: '未完了の項目を入力すると、適合度とおすすめの精度が上がります。',
+    vi: 'Hoàn thành các mục còn thiếu để tăng độ chính xác của phân tích và gợi ý.',
+  },
+
+  // Portfolio, projects, skills chart, gallery
+  'portfolio.editAchievement': {ja: '実績を編集', vi: 'Chỉnh sửa thành tích'},
+  'portfolio.demoUrl': {ja: 'デモ URL', vi: 'URL demo'},
+  'portfolio.gallery': {ja: 'ギャラリー画像 URL（最大6件）', vi: 'URL ảnh thư viện (tối đa 6)'},
+  'portfolio.galleryHelp': {
+    ja: '画面キャプチャなどの画像URL（https://...）を登録できます。',
+    vi: 'Có thể thêm URL ảnh chụp màn hình (https://...).',
+  },
+  'portfolio.galleryAdd': {ja: '画像URLを追加', vi: 'Thêm URL ảnh'},
+  'portfolio.galleryTitle': {ja: 'ギャラリー', vi: 'Thư viện ảnh'},
+  'portfolio.imageN': {ja: '画像 {n}', vi: 'Ảnh {n}'},
+  'portfolio.imageUnavailable': {ja: '画像を表示できません', vi: 'Không thể hiển thị ảnh'},
+  'portfolio.missingFields': {ja: '未入力の項目', vi: 'Mục còn thiếu'},
+  'portfolio.missing.links': {ja: 'GitHub またはデモURL', vi: 'GitHub hoặc URL demo'},
+  'portfolio.missing.image': {ja: '画像', vi: 'Hình ảnh'},
+  'portfolio.missing.skills': {ja: 'スキルの紐づけ', vi: 'Gắn kỹ năng'},
+  'portfolio.projectComplete': {ja: '主要な項目はすべて入力済みです', vi: 'Đã nhập đủ các mục chính'},
+  'portfolio.addEvidenceFor': {ja: '{skill} の実績を追加', vi: 'Thêm minh chứng cho {skill}'},
+  'portfolio.practiceMonthsShort': {ja: '{n}か月', vi: '{n} tháng'},
+  'portfolio.skillChart': {ja: 'スキルレベル（自己評価）', vi: 'Mức kỹ năng (tự đánh giá)'},
+  'portfolio.skillChartDesc': {
+    ja: 'バーの長さは自己評価（5段階）です。✓ は実績で証明済み、○ は自己申告のみのスキルです。',
+    vi: 'Độ dài thanh là mức tự đánh giá (thang 5). ✓ là có minh chứng, ○ là chỉ tự khai báo.',
+  },
+  'portfolio.levelOf': {ja: 'レベル {level} / 5', vi: 'Mức {level} / 5'},
+  'portfolio.noSkills': {ja: 'スキルはまだ登録されていません。', vi: 'Chưa có kỹ năng nào.'},
+  'portfolio.visibilityStatus': {ja: '公開範囲', vi: 'Phạm vi hiển thị'},
+
+  // Messages & notifications
+  'messages.emptyThread': {
+    ja: 'まだメッセージはありません。最初のメッセージを送りましょう。',
+    vi: 'Chưa có tin nhắn nào. Hãy gửi tin nhắn đầu tiên.',
+  },
+  'messages.unreadCount': {ja: '未読 {count}', vi: '{count} chưa đọc'},
+  'notifications.scoutsHeading': {ja: '届いたスカウト', vi: 'Lời mời đã nhận'},
+  'notif.application_withdrawn': {
+    ja: '{studentName} さんが応募を取り下げました（{internshipTitle}）',
+    vi: '{studentName} đã rút đơn ứng tuyển ({internshipTitle})',
+  },
+  'notif.scout_replied': {
+    ja: '{studentName} さんがスカウトに回答しました（{internshipTitle}）',
+    vi: '{studentName} đã phản hồi lời mời ({internshipTitle})',
+  },
+  'projects.deleteLosesEvidence': {
+    ja: '削除すると、次のスキルはプロジェクトによる証明がなくなります: {skills}。適合度スコアも再計算されます。',
+    vi: 'Nếu xóa, các kỹ năng sau sẽ không còn minh chứng dự án: {skills}. Điểm phù hợp sẽ được tính lại.',
+  },
+  'companyDash.tile.openListings': {ja: '募集中のポジション', vi: 'Vị trí đang tuyển'},
+  'companyDash.tile.inReview': {ja: '選考中の応募', vi: 'Hồ sơ đang xét tuyển'},
+  'companyDash.action.completeProfile': {
+    ja: '企業プロフィール（分野・紹介文）を入力して、学生に伝わる情報を整えましょう',
+    vi: 'Hoàn thiện hồ sơ doanh nghiệp (lĩnh vực, giới thiệu) để sinh viên hiểu rõ về công ty',
+  },
+  'companyDash.action.publish': {
+    ja: '募集中のポジションがありません。募集を公開して候補学生を探しましょう',
+    vi: 'Chưa có vị trí đang tuyển. Hãy đăng tin để bắt đầu tìm ứng viên',
+  },
+  'companyDash.action.newApplications': {ja: '未確認の新しい応募が{count}件あります', vi: 'Có {count} hồ sơ ứng tuyển mới chưa xem'},
+  'companyDash.action.interview': {ja: '面接予定: {name} さん（{title}）', vi: 'Lịch phỏng vấn: {name} ({title})'},
+  'companyDash.action.acceptedScouts': {
+    ja: '承諾されたスカウトが{count}件あります。メッセージで次のステップを伝えましょう',
+    vi: '{count} lời mời đã được chấp nhận. Hãy nhắn tin để trao đổi bước tiếp theo',
+  },
+  'companyDash.action.expired': {
+    ja: '締切を過ぎた公開中の募集が{count}件あります。締切を更新するか終了にしてください',
+    vi: '{count} tin đang đăng đã quá hạn nộp. Hãy gia hạn hoặc đóng tin',
+  },
+  'companyDash.action.drafts': {ja: '下書きの募集が{count}件あります', vi: 'Có {count} tin tuyển dụng ở dạng bản nháp'},
+  'companyDash.action.findCandidates': {
+    ja: '募集要件に合う学生を適合度順に確認し、スカウトを送りましょう',
+    vi: 'Xem ứng viên xếp hạng theo mức độ phù hợp và gửi lời mời',
+  },
+  'notifications.showAll': {ja: 'すべて表示（{count}件）', vi: 'Xem tất cả ({count})'},
+  'notifications.showLess': {ja: '最新のみ表示', vi: 'Chỉ hiện mới nhất'},
+  'notif.scout_replied.accepted': {
+    ja: '{studentName} さんがスカウトを承諾しました（{internshipTitle}）— メッセージを開始できます',
+    vi: '{studentName} đã chấp nhận lời mời ({internshipTitle}) — có thể bắt đầu nhắn tin',
+  },
+  'notif.scout_replied.declined': {
+    ja: '{studentName} さんがスカウトを辞退しました（{internshipTitle}）',
+    vi: '{studentName} đã từ chối lời mời ({internshipTitle})',
+  },
+
+  // Matching breakdown (Task 09 formula, Task 10 ②④⑦, Task 12 ⑧)
+  'matching.action.complete_project_details': {
+    ja: 'プロジェクトに「自分の貢献」と「成果」を記入して実績として証明する',
+    vi: 'Bổ sung "đóng góp cá nhân" và "kết quả" cho dự án để làm minh chứng',
+  },
+  'matching.insufficient.no_profile_skills': {
+    ja: 'スキル・プロジェクト情報が未登録のため、適合度スコアとアドバイスは表示しません。まずプロフィールでスキルを登録してください。',
+    vi: 'Bạn chưa khai báo kỹ năng hoặc dự án nên chưa hiển thị điểm và lời khuyên. Hãy thêm kỹ năng vào hồ sơ trước.',
+  },
+  'matching.insufficient.no_listing_skills': {
+    ja: 'この募集にはスキル要件が設定されていないため、適合度スコアは算出できません（情報不足）。条件の一致状況のみ確認できます。',
+    vi: 'Tin này chưa đặt yêu cầu kỹ năng nên chưa đủ dữ liệu tính điểm. Bạn chỉ có thể xem mức khớp điều kiện.',
+  },
+  'matching.addSkillsCta': {ja: 'スキルを登録する', vi: 'Thêm kỹ năng'},
+  'matching.skillStatus.evidenced': {ja: '実績あり', vi: 'Có minh chứng'},
+  'matching.skillStatus.declared': {ja: '自己申告のみ', vi: 'Chỉ tự khai báo'},
+  'matching.skillStatus.missing': {ja: '不足', vi: 'Còn thiếu'},
+  'matching.skillBreakdown': {
+    ja: 'スキル別の評価（必須 ×2・歓迎 ×1）',
+    vi: 'Đánh giá theo từng kỹ năng (bắt buộc ×2, ưu tiên ×1)',
+  },
+  'matching.colSkill': {ja: 'スキル', vi: 'Kỹ năng'},
+  'matching.colImportance': {ja: '区分', vi: 'Loại'},
+  'matching.colStatus': {ja: '状態・根拠', vi: 'Trạng thái & minh chứng'},
+  'matching.colPoints': {ja: '点数 × 重み', vi: 'Điểm × trọng số'},
+  'matching.earnedOf': {ja: '{earned} / {total} 点', vi: '{earned} / {total} điểm'},
+  'matching.formulaNote': {
+    ja: '実績あり＝1点、自己申告のみ＝0.5点、不足＝0点。希望条件はスコアに加算せず、別に表示します。',
+    vi: 'Có minh chứng = 1, chỉ tự khai báo = 0,5, còn thiếu = 0. Điều kiện thực tập không cộng vào điểm và được hiển thị riêng.',
+  },
+  'matching.referenceOnly': {
+    ja: '※ スコアは参考値です。スコアだけで応募可否や選考結果が決まることはありません。',
+    vi: '※ Điểm chỉ mang tính tham khảo, không tự động quyết định việc ứng tuyển hay kết quả xét tuyển.',
+  },
+  'matching.unmetRequirements': {ja: '満たしていない必須要件', vi: 'Yêu cầu bắt buộc chưa đáp ứng'},
+  'matching.listingSkills': {ja: '募集のスキル要件', vi: 'Yêu cầu kỹ năng của tin'},
+  'matching.needsProjectDetails': {ja: '貢献・成果が未入力', vi: 'Thiếu đóng góp/kết quả'},
+  'matching.viewAnalysis': {ja: '適合度の詳細', vi: 'Xem phân tích'},
+  'matching.noSkillData': {
+    ja: 'スキルやプロジェクトが未登録のため、スコアは表示されません。プロフィールにスキルを登録すると、各募集の適合度と不足スキルを確認できます。',
+    vi: 'Bạn chưa có kỹ năng hoặc dự án nên chưa hiển thị điểm. Hãy thêm kỹ năng vào hồ sơ để xem mức độ phù hợp và kỹ năng còn thiếu.',
+  },
+  'matching.notOpenSelected': {
+    ja: 'この募集は現在応募を受け付けていません（参考表示）。',
+    vi: 'Tin này hiện không nhận hồ sơ (chỉ để tham khảo).',
+  },
+
+  // Dashboard (Task 15 ①④⑥)
+  'dashboard.recommendedListings': {ja: 'あなたへのおすすめ募集', vi: 'Vị trí thực tập gợi ý cho bạn'},
+  'dashboard.recommendedListingsDesc': {
+    ja: '公開中・締切前の募集のみ。希望条件を満たす募集を優先し、適合度の高い順に表示します。',
+    vi: 'Chỉ gồm tin đang tuyển và còn hạn. Ưu tiên tin khớp điều kiện, sau đó theo điểm phù hợp giảm dần.',
+  },
+  'dashboard.noRecommendations': {
+    ja: '現在おすすめできる募集はありません。',
+    vi: 'Hiện chưa có vị trí phù hợp để gợi ý.',
+  },
+  'dashboard.action.interview': {ja: '面談予定: {title}', vi: 'Lịch phỏng vấn: {title}'},
+  'dashboard.forListing': {ja: '「{title}」に向けたアクション', vi: 'Gợi ý cho vị trí "{title}"'},
+
+  // Profile (Task 05)
+  'profile.avatarUrl': {ja: 'プロフィール写真 URL（任意）', vi: 'URL ảnh đại diện (tùy chọn)'},
+  'company.deadlineRequired': {
+    ja: '公開（募集中）にするには、今日以降の応募締切を設定してください。下書きまたは終了にする場合は不要です。',
+    vi: 'Để đăng tin (đang tuyển), hãy đặt hạn nộp hồ sơ từ hôm nay trở đi. Không bắt buộc với bản nháp hoặc tin đã đóng.',
+  },
+  'company.logoUrl': {ja: 'ロゴ画像 URL（任意）', vi: 'URL logo doanh nghiệp (tùy chọn)'},
+  'company.logoHelp': {
+    ja: 'http(s) の画像 URL を入力すると、企業一覧・募集詳細・スカウトに表示されます。空欄の場合は頭文字を表示します。',
+    vi: 'Nhập URL ảnh http(s) để hiển thị trong danh sách doanh nghiệp, chi tiết tin tuyển dụng và lời mời. Để trống sẽ hiển thị chữ cái đầu.',
+  },
+  'profile.avatarHelp': {
+    ja: 'https:// で始まる画像URLを入力できます。空欄の場合は頭文字を表示します。',
+    vi: 'Nhập URL ảnh bắt đầu bằng https://. Để trống sẽ hiển thị chữ cái đầu của tên.',
+  },
+  'errors.image_url_invalid': {
+    ja: '画像URLは https:// または http:// で始まる2000文字以内で入力してください。',
+    vi: 'URL ảnh phải bắt đầu bằng https:// hoặc http:// và tối đa 2000 ký tự.',
+  },
+
+  // Projects & portfolio evidence (Task 06 ②④⑤⑦)
+  'portfolio.evidenceRuleHelp': {
+    ja: '「自分の具体的な貢献」と「成果・学び」の両方を入力すると、このプロジェクトに紐づくスキルが「実績証明あり」になります（第三者による認証ではありません）。',
+    vi: 'Khi nhập cả "đóng góp cụ thể" và "kết quả", các kỹ năng gắn với dự án này được tính là "có minh chứng" (không phải xác thực độc lập).',
+  },
+  'portfolio.notEvidenceYet': {
+    ja: '貢献・成果が未入力のため、まだスキルの実績根拠になっていません',
+    vi: 'Chưa có đủ đóng góp và kết quả nên chưa là minh chứng kỹ năng',
+  },
+  'portfolio.isEvidence': {ja: 'スキルの実績根拠になっています', vi: 'Đang là minh chứng cho kỹ năng'},
+  'portfolio.completeProject': {ja: 'このプロジェクトを補完', vi: 'Bổ sung dự án này'},
+  'portfolio.relatedAchievements': {
+    ja: '関連する実績（自己申告として扱われます）',
+    vi: 'Thành tích liên quan (được tính là tự khai báo)',
+  },
+  'portfolio.galleryRemove': {ja: '画像 {n} を削除', vi: 'Xóa ảnh {n}'},
+
+  // Messages (Task 14 ①⑥)
+  'messages.readOnly': {
+    ja: 'この会話には応募または承諾済みスカウトのつながりがないため、閲覧のみ可能です。',
+    vi: 'Cuộc trò chuyện này không có kết nối qua đơn ứng tuyển hoặc lời mời đã chấp nhận nên chỉ có thể xem.',
+  },
+  'messages.noListing': {ja: '（募集未指定）', vi: '(Chưa gắn vị trí)'},
+  'messages.you': {ja: 'あなた', vi: 'Bạn'},
+
+  // Scouts (student side, Task 13 ⑥⑦)
+  'scouts.repliedAt': {ja: '回答日時', vi: 'Thời điểm phản hồi'},
+  'scouts.chatAfterAccept': {
+    ja: 'スカウトを承諾すると、この募集について企業とメッセージをやり取りできます。応募や採用の確定にはなりません。',
+    vi: 'Sau khi chấp nhận lời mời, bạn có thể nhắn tin với doanh nghiệp về vị trí này. Việc này không tạo đơn ứng tuyển hay xác nhận trúng tuyển.',
+  },
+};
+
 const dictionary: Record<string, string> = {
   ...VI_DICT,
   'ログイン': 'Đăng nhập',
@@ -16,11 +881,9 @@ const dictionary: Record<string, string> = {
   'ユーザー名': 'Tên đăng nhập',
   'パスワード': 'Mật khẩu',
   'あなたの経験を、未来のチャンスへ。': 'Biến trải nghiệm của bạn thành cơ hội tương lai.',
-  'プロフィールとプロジェクトをまとめ、企業からの招待や実践課題をひとつの場所で管理しましょう。': 'Xây dựng hồ sơ, giới thiệu dự án và quản lý lời mời từ doanh nghiệp cùng bài thực hành tại một nơi.',
   '企業からの招待とお知らせ': 'Lời mời và thông báo từ doanh nghiệp',
   '学生アカウントで始めましょう。': 'Bắt đầu với tài khoản sinh viên của bạn.',
   '閲覧用の共通アカウント': 'Tài khoản mock để trải nghiệm',
-  '誰でもこのアカウントでログインできます。実際の個人情報は入力しないでください。': 'Ai cũng có thể đăng nhập bằng tài khoản này. Không nhập thông tin cá nhân thật.',
   'ログインできませんでした。gakusei / 4444 を入力し、ブラウザの保存設定をご確認ください。': 'Không thể đăng nhập. Hãy nhập gakusei / 4444 và kiểm tra cài đặt lưu trữ của trình duyệt.',
   'このブラウザの変更を削除し、サンプルデータに戻します。': 'Xóa các thay đổi trên trình duyệt này và khôi phục dữ liệu mẫu.',
   'プロフィール、プロジェクト、招待への返信、課題の提出内容など、このブラウザで保存した変更を削除し、サンプルデータに戻します。元に戻せません。続行しますか？': 'Thao tác này sẽ xóa các thay đổi đã lưu trên trình duyệt này (hồ sơ, dự án, phản hồi lời mời, bài nộp...) và khôi phục dữ liệu mẫu ban đầu. Không thể hoàn tác. Bạn có muốn tiếp tục?',
@@ -28,16 +891,64 @@ const dictionary: Record<string, string> = {
   '保存されたデモデータを初期状態に戻しますか？': 'Bạn có muốn đặt lại toàn bộ dữ liệu demo về trạng thái ban đầu?',
   '保存できませんでした。ブラウザの保存設定をご確認ください。': 'Không thể lưu dữ liệu. Hãy kiểm tra cài đặt lưu trữ của trình duyệt.',
   '保存データを読み込めませんでした。元のデータは変更していません。初期化するか、保存データを確認してください。': 'Không đọc được dữ liệu đã lưu. Dữ liệu gốc chưa bị thay đổi. Hãy kiểm tra dữ liệu hoặc đặt lại demo.',
-  'このデバイスだけのデモデータです。共有・同期はされません。': 'Dữ liệu demo chỉ ở trình duyệt này, không được chia sẻ hoặc đồng bộ.',
   'プロフィール・プロジェクト・実践課題': 'Hồ sơ, dự án và bài thực hành',
+  '実績を削除しますか？': 'Bạn có muốn xóa thành tích này?',
+  '応募を送信しました。': 'Đã gửi đơn ứng tuyển thành công!',
+  '応募を取り下げました。': 'Đã rút đơn ứng tuyển.',
+  '選考状況を更新しました。': 'Đã cập nhật trạng thái ứng tuyển.',
+  '募集を削除しました。': 'Đã xóa tin tuyển dụng.',
+  '企業プロフィールを保存しました。': 'Đã lưu hồ sơ doanh nghiệp.',
+  'メッセージを送信しました。': 'Đã gửi tin nhắn.',
+  '実績を保存しました。': 'Đã lưu thành tích.',
+  '実績を削除しました。': 'Đã xóa thành tích.',
+  'この学生のポートフォリオは非公開、または見つかりません。': 'Không tìm thấy hoặc sinh viên này đặt Portfolio ở chế độ riêng tư.',
+  '大学・学校名': 'Trường đại học',
+  '必須': 'Bắt buộc',
+  '歓迎': 'Ưu tiên',
+  'なし': 'Không có',
+  'タイトル *': 'Tiêu đề *',
+  '説明': 'Mô tả chi tiết',
+  '一覧へ': 'Xem tất cả',
 };
 
-export function translate(raw: string, language: Language): string {
-  if (language === 'ja') return raw;
-  if (dictionary[raw]) return dictionary[raw];
-  const year = raw.match(/^(\d+)年$/);
-  if (year) return `Năm ${year[1]}`;
-  const greeting = raw.match(/^(.+) さん、こんにちは。$/);
-  if (greeting) return `Xin chào, ${greeting[1]}!`;
-  return raw;
+/**
+ * Notification titles may have a status-specific variant (e.g. notif.scout_replied.accepted);
+ * fall back to the generic key when there is none.
+ */
+export function notificationTitleKey(titleKey: string, params?: Record<string, string | number>): string {
+  const status = params?.status;
+  if (status != null) {
+    const variant = `${titleKey}.${status}`;
+    if (Object.prototype.hasOwnProperty.call(NAMESPACED_LOCALES, variant)) return variant;
+  }
+  return titleKey;
+}
+
+export function translate(raw: string, language: Language, params?: Record<string, string | number>): string {
+  let out: string;
+  if (Object.prototype.hasOwnProperty.call(NAMESPACED_LOCALES, raw)) {
+    out = NAMESPACED_LOCALES[raw][language];
+  } else if (language === 'ja') {
+    out = raw;
+  } else if (dictionary[raw]) {
+    out = dictionary[raw];
+  } else {
+    const year = raw.match(/^(\d+)年$/);
+    if (year) {
+      out = `Năm ${year[1]}`;
+    } else {
+      const greeting = raw.match(/^(.+) さん、こんにちは。$/);
+      if (greeting) {
+        out = `Xin chào, ${greeting[1]}!`;
+      } else {
+        out = raw;
+      }
+    }
+  }
+  if (params) {
+    for (const [k, v] of Object.entries(params)) {
+      out = out.replaceAll(`{${k}}`, String(v));
+    }
+  }
+  return out;
 }

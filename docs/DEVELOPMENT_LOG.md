@@ -26,6 +26,248 @@ No entries have been added by this handoff package. Add real issues below as the
 - History / follow-up: [Dated updates, remaining issues, decision approval if relevant]
 -->
 
+### ISSUE-001 — Deployment guide omitted the hardening migration
+- Related task IDs: 02, 03, 17
+- Date discovered: 2026-12-12
+- Problem: `docs/DEPLOYMENT_AND_USER_GUIDE.md` §2 listed only the two `20261209*` migrations. Following it on a new Supabase project would skip `20261212000100_phase2_hardening.sql` (spec-aligned scout/application/conversation rules, notification links, atomic RPCs, avatar/logo columns), which the frontend depends on.
+- Cause: Confirmed. The guide was not updated when the hardening migration was added.
+- Countermeasure: Actual. §2 now lists all four migrations in order, including the new `20261212000200_phase2_party_checks_local_date.sql`, and explains how to run `supabase/tests/rls_security.sql` and read its result.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Resolved (documentation)
+- Resolution date: 2026-12-12
+- Verification and results: The guide was checked against `supabase/migrations/`. The four migrations applied in this order without error to local PostgreSQL 16 with a Supabase shim (see ISSUE-004). Not verified on a real Supabase project.
+- History / follow-up: none.
+
+### ISSUE-002 — Applications, scouts and candidate list stale after a notification (Supabase mode)
+- Related task IDs: 12, 13, 14
+- Date discovered: 2026-12-12
+- Problem: The 20 s inbox poll refreshed only notifications and conversations. Applications and scouts refreshed only on window focus, and a company's visible-student list never refreshed after login. Opening a "new application", "status changed" or "scout replied" notification in the same tab could show the old status or miss the new application. A student who registered after the company logged in could appear as a raw ID.
+- Cause: Confirmed by code reading (`src/state/AppContext.tsx`, `refreshInbox` / `refreshActivity`). Not visible in demo mode, because switching accounts reloads all data.
+- Countermeasure: Actual.
+  - `refreshInbox` detects new notification IDs and then calls `refreshActivity`.
+  - In Supabase mode, `refreshActivity` also refetches `listVisibleStudents()` for company users.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Resolved in code; Supabase-mode behavior not verified
+- Resolution date: not yet verified
+- Verification and results: Demo-mode suites pass (see session summary). Not verified against a real Supabase project.
+- History / follow-up: Verify with two browsers (student and company) after deployment (ISSUE-011).
+
+### ISSUE-003 — Company candidate search did not meet Task 11 ①④⑤⑥
+- Related task IDs: 11, 09, 07
+- Date discovered: 2026-12-12
+- Problem: `src/pages/company/CompanyCandidates.tsx` had these gaps:
+  - The listing selector offered draft, closed and expired listings, and `?internship=` accepted any ID.
+  - There was no filter by internship conditions.
+  - Candidate cards showed no matching reasons and no unmet conditions.
+  - "Evidence" showed the student's first two projects, not the projects behind the matched skills.
+  - Candidates without a score were treated as 0% instead of being listed separately.
+  - There was no way to clear the filters.
+- Cause: Confirmed. Incomplete implementation.
+- Countermeasure: Actual. The page was rewritten:
+  - Only open listings are offered (`isListingOpen`).
+  - Search covers name, university, major, declared and project skills, and project titles.
+  - Filters: minimum score, evidenced skills only, conditions satisfied, plus a clear-filters button.
+  - `rankCandidates` lists candidates with insufficient data in a separate group.
+  - Each card shows:
+    - reasons;
+    - matched skills, missing required skills and missing preferred skills;
+    - evidence projects for the matched skills;
+    - unmet conditions;
+    - application and scout status;
+    - links to the portfolio and to scouting. The scout link is hidden while a non-declined scout exists.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Resolved
+- Resolution date: 2026-12-12
+- Verification and results: The Vitest company candidate flow passes. The Playwright E2E candidate step passes on desktop and mobile. Desktop and mobile screenshots were reviewed and showed no page errors.
+- History / follow-up: none.
+
+### ISSUE-004 — Validation trigger errors revealed other parties' activity
+- Related task IDs: 03, 12, 13, 14
+- Date discovered: 2026-12-12
+- Problem: The SECURITY DEFINER BEFORE INSERT validation triggers on `scouts`, `conversations`, `practical_tasks` and `evaluations` run before RLS WITH CHECK, and they returned specific errors. A member of another company could therefore probe whether a student had scouts or applications with company A.
+- Cause: Confirmed and reproduced locally. Company B's scout insert using company A's IDs returned `P0001: conflict: scout already exists for this student and internship` instead of a permission error.
+- Countermeasure: Actual.
+  - Migration `20261212000200_phase2_party_checks_local_date.sql` adds `trg_00_*` party-check triggers. They fire first because triggers run in name order, and they raise a generic `42501` error.
+  - The trigger functions cannot be executed by clients.
+  - `supabase/tests/rls_security.sql` section 15a now probes as a non-party and checks student isolation.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Resolved (local verification only)
+- Resolution date: 2026-12-12
+- Verification and results:
+  - With all migrations applied, `rls_security.sql` ended with `ALL RLS SECURITY ASSERTIONS PASSED`.
+  - Negative control (a database without 0200): the suite failed with `FAIL: non-member scout probe gets a generic error (expected SQLSTATE 42501, got P0001: conflict: scout already exists for this student and internship)`.
+  - Environment: Docker `postgres:16-alpine` with a local shim for the Supabase roles, `auth.users` and `auth.uid()`. This is not Supabase or GoTrue.
+- History / follow-up: Re-run `rls_security.sql` on the real Supabase project (ISSUE-011).
+
+### ISSUE-005 — Server deadline checks used the UTC date
+- Related task IDs: 07, 12, 13
+- Date discovered: 2026-12-12
+- Problem: `validate_application_insert` and `validate_scout_insert` compared the deadline with `current_date`, which is the UTC date on Supabase, while the UI uses the local date. Between 00:00 and 07:00 (UTC+07), the server still accepted applications and scouts for listings the UI already showed as expired.
+- Cause: Confirmed by code reading. The Supabase database timezone is UTC by default.
+- Countermeasure: Actual. The same migration sets `timezone = 'Asia/Ho_Chi_Minh'` on both functions.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Resolved (local verification only)
+- Resolution date: 2026-12-12
+- Verification and results: `rls_security.sql` asserts that `pg_proc.proconfig` contains `TimeZone=Asia/Ho_Chi_Minh` for both functions. It passed locally. Behaviour at the exact boundary time was not tested with a real clock.
+- History / follow-up: none.
+
+### ISSUE-006 — Scout form could send for a different listing than the one displayed
+- Related task IDs: 13, 07, 14, 04
+- Date discovered: 2026-12-12
+- Problem: Company side (`CompanyScouts.tsx`):
+  - A `?internship=` or `?student=` value that was not among the options stayed in state while the select showed the first option. The scout was then sent for a different listing, or rejected.
+  - The listing dropdown included expired listings.
+  - "Open chat" was shown for pending and declined scouts, where it always fails.
+  - The `?id=` from notification links was ignored.
+  - The default message and placeholder were hard-coded in Japanese.
+
+  Student side (`Notifications.tsx`):
+  - Accept and decline were not disabled while the request ran, so a double click showed an error after the success.
+  - The `notif.scout_replied` title did not say whether the scout was accepted or declined.
+- Cause: Confirmed by code review.
+- Countermeasure: Actual.
+  - Query values are accepted only if they are among the open options.
+  - Only open listings are offered.
+  - Added a match preview, plus duplicate and already-applied warnings that disable sending.
+  - History is sorted newest first and highlights the `?id=` row.
+  - Chat is offered only for accepted scouts.
+  - The default message is localized.
+  - Replies are guarded against double clicks.
+  - Notification titles state the reply status.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Resolved
+- Resolution date: 2026-12-12
+- Verification and results: Build, Vitest and E2E pass. Desktop and mobile screenshots of `/company/scouts` show the duplicate warning with the send button disabled, and no page errors.
+- History / follow-up: none.
+
+### ISSUE-007 — Company profile and listing management gaps
+- Related task IDs: 07, 04
+- Date discovered: 2026-12-12
+- Problem:
+  - There was no logo input (①).
+  - The company profile page was blank when the company was missing or failed to load (Task 04 ⑦).
+  - Published listings past their deadline had no expired marker (⑤).
+  - A listing could be published with an empty or past deadline (③⑤).
+  - Online listings still saved the hidden presentation date, which then produced a matching condition mismatch.
+  - The public company page did not show released contact details (①).
+- Cause: Confirmed by code review.
+- Countermeasure: Actual.
+  - Added a logo URL field with a preview and `isValidOptionalImageUrl` validation.
+  - Added a page state with retry and a no-membership message.
+  - Added a `DeadlineBadge`.
+  - Publishing requires a deadline of today or later. New listings default to today + 30 days.
+  - Online listings save empty presentation fields.
+  - The company detail page shows the contact person and email when present.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Resolved
+- Resolution date: 2026-12-12
+- Verification and results: Build, Vitest and E2E pass; the E2E creates a listing as company `sakura`. A mobile screenshot of `/company/internships` was reviewed.
+- History / follow-up: none.
+
+### ISSUE-008 — Sample data had no student without experience
+- Related task IDs: 02, 05, 15
+- Date discovered: 2026-12-12
+- Problem: Task 02 ⑤ requires sample data that includes a student without experience. All four sandbox students had at least one project. `supabase/seed.sql` only checks the skill catalogue, because Auth users must be created through Supabase Auth.
+- Cause: Confirmed.
+- Countermeasure: Actual.
+  - Added sandbox student `s5`: username `linh`, demo password `4444`. The student has declared skills only and no projects or achievements.
+  - Added `s5` to the login directory.
+  - Updated the guide's demo table.
+  - Existing browsers keep their stored sandbox until "Reset data" is used.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Resolved for demo mode. Sample accounts for Supabase mode remain a manual step (ISSUE-011).
+- Resolution date: 2026-12-12
+- Verification and results:
+  - A desktop screenshot of `linh`'s home page shows the onboarding progress at 1/3, recommendations marked "partially meets", and missing-skill advice, with no page errors.
+  - The Vitest, legacy and E2E results are unchanged (all pass).
+- History / follow-up: none.
+
+### ISSUE-009 — Smaller UX, i18n and notification gaps found in review
+- Related task IDs: 04, 06, 12, 14, 15
+- Date discovered: 2026-12-12
+- Problem:
+  - Company applications page (Task 04 ⑥, Task 14 ⑦, Task 12 ⑧):
+    - wrong filter labels and description (an "all industries" label, a bare "—", the student-facing subtitle);
+    - no `?id=` highlight;
+    - no "reference only" note on the score.
+  - Company notifications: only the 6 newest were reachable (Task 14 ⑥⑦).
+  - Student home: the unread tile added pending scouts to unread notifications, unlike the nav badge (Task 14 ⑥).
+  - Projects:
+    - deleting a project did not say which skills lose their evidence (Task 06 ⑦);
+    - applications silently hid attachments to deleted projects.
+  - Companies could not reopen onboarding (Task 04 ④).
+  - Recommendation cards did not show missing preferred skills (Task 15 ④).
+  - Outside the spec: the evaluation form kept the previous student/listing pair's scores when the pair changed.
+- Cause: Confirmed by code review.
+- Countermeasure: Actual. Each item above was fixed:
+  - Correct labels, `?id=` highlight and a reference note on the company applications page.
+  - "Show all / show less" for company notifications, sorted unread first.
+  - The home tile uses the same count as the nav badge.
+  - The delete confirmation lists the skills that lose evidence.
+  - Applications show "(deleted project)" for removed attachments.
+  - A reopen-guide button and a "next actions" list on the company dashboard.
+  - Missing preferred skills and an "Apply now" link on recommendation cards.
+  - The evaluation form resets per pair.
+  - Not changed: recommendation cards on the home page still show at most 3 reasons. The full list is on the matching detail page.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Resolved
+- Resolution date: 2026-12-12
+- Verification and results: Build, Vitest, legacy and E2E pass (see session summary). Visual check by screenshot.
+- History / follow-up: none.
+
+### ISSUE-010 — Vitest fails when started from a lowercase drive path on Windows
+- Related task IDs: 16
+- Date discovered: 2026-12-12
+- Problem: `npx vitest run` started in `d:\GitHub\its2` (lowercase drive letter, as opened by the editor) fails with "Vitest failed to find the runner". Started in `D:\GitHub\its2`, it passes.
+- Cause: Suspected drive-letter case mismatch in module path resolution on Windows. Not investigated further.
+- Countermeasure: Workaround only. Run tests after `Set-Location D:\GitHub\its2`. No code change.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Open (workaround)
+- Resolution date: not yet resolved
+- Verification and results: Reproduced in this session. The same suite passed 98/98 from `D:\`.
+- History / follow-up: none.
+
+### ISSUE-011 — Production deployment and real Supabase verification not done
+- Related task IDs: 16, 17
+- Date discovered: 2026-12-12
+- Problem: This workspace has no production Supabase project and no Vercel deployment. Real Auth (GoTrue), cross-device sync and RLS through the Data API have not been exercised. Verification so far is demo mode in the browser plus local PostgreSQL with a shim.
+- Cause: This needs the project owner's accounts and credentials. The coding agent is not authorized to provision services or deploy.
+- Countermeasure: Planned, by the owner or implementer:
+  1. Create the Supabase project.
+  2. Apply the four migrations in order.
+  3. Run `supabase/tests/rls_security.sql`.
+  4. Configure the Vercel environment variables (publishable key only).
+  5. Create synthetic demo Auth accounts.
+  6. Re-run the P0 student and company flows on the URL on desktop and mobile.
+- Responsible person/role: project owner / implementer (not formally assigned)
+- Target date: not agreed. The spec asks for the URL to be ready before the 16/12 class (Task 17 ⑤).
+- Status: Open (blocked on owner action)
+- Resolution date: not yet resolved
+- Verification and results: not verified
+- History / follow-up: none.
+
+### Decisions awaiting confirmation (recorded 2026-12-12, current behaviour kept)
+- DEC-001 (Tasks 03 ⑤, 06 ⑥): Any self-registered company account can view student portfolios whose visibility is `companies`. There is no company verification step. Should this be accepted for the MVP?
+- DEC-002 (Task 12 ③): A withdrawn application permanently blocks re-applying to the same listing, because of `unique(student_id, internship_id)`. Is that acceptable, or should re-applying after withdrawal be allowed?
+- DEC-003 (Tasks 13 ⑥, 14 ①): A practical task can be sent after any scout, including pending or declined ones. Only messaging requires an application or an accepted scout. Should tasks require an application or an accepted scout?
+- DEC-004 (Tasks 12, 13): The validation triggers raise errors in server or admin contexts (`auth.uid()` is null). An administrator therefore cannot correct application or scout rows directly. Is a dedicated admin procedure needed?
+- DEC-005 (Task 16): `supabase/tests/rls_security.sql` is a plain SQL assertion script run with `psql` or the SQL Editor, not pgTAP, and there is no `supabase/config.toml`. Keep this approach?
+- Design changes made on 2026-12-12 for review (Task 04 ①④⑤):
+  - The sidebar navigation is grouped, with icons, and replaces the S01/C01 codes.
+  - Below 850px the sidebar becomes an off-canvas drawer opened with ☰. Logout and data reset are inside the drawer.
+  - Toasts close automatically: 5 s for success, 9 s for errors.
+  - The mobile E2E now opens the drawer before logging out, and asserts that logout is hidden until it is opened.
+
 ## Session summaries
 
 Add one entry per meaningful work session. Update before ending or handing off the session. Do not create placeholder sessions as if work happened.
@@ -41,3 +283,65 @@ Add one entry per meaningful work session. Update before ending or handing off t
 - Remaining work / decisions needed:
 - Suggested spreadsheet notes: [Factual summary for columns N, O, P; no invented percentages]
 -->
+
+### 2026-12-12 — Phase 2 audit against MVP_SPEC, corrective fixes, UI polish
+- **Starting point:** On `main` (`2ae3646`, same as `origin/main`), the working tree already contained the Phase 2 implementation as uncommitted and untracked changes. This included `src/features/`, `src/lib/*Backend*`, the student and company pages, `supabase/` and the Phase 2 tests. These changes were made before this session. This session audited and modified them.
+- **Task IDs worked on:** 02, 03, 04, 05, 06, 07, 11, 12, 13, 14, 15, 16 and 17 (docs only). All 17 tasks were audited against `docs/MVP_SPEC.md`.
+- **Implementation and decisions:**
+  - Fixes for ISSUE-001 to ISSUE-009.
+  - A new corrective migration `20261212000200` (party checks, local deadline date) with new RLS assertions.
+  - App shell polish:
+    - grouped sidebar navigation with an SVG icon set;
+    - a mobile off-canvas drawer with backdrop, Escape to close and scroll lock;
+    - an account card and nav badges;
+    - auto-dismissing, closable toasts;
+    - a page fade-in and a scroll-to-top on route change;
+    - tables that become stacked cards on phones (≤640px);
+    - a 2-column summary grid on small screens;
+    - a reduced-motion fallback.
+  - Onboarding guide with a progress bar. Student and company dashboards reorganized around "next actions".
+  - Sandbox student `linh` with no experience.
+  - Every new string exists in both `ja` and `vi`.
+  - User-authored content is not translated.
+- **Changed files (this session):**
+  - `src/components/`: `Icon.tsx` (new), `Layout.tsx`, `OnboardingGuide.tsx`.
+  - `src/styles.css`.
+  - `src/state/AppContext.tsx`.
+  - `src/lib/`: `i18n.ts`, `localSandbox.ts`.
+  - `src/pages/`: `Home.tsx`, `Projects.tsx`, `Applications.tsx`, `Notifications.tsx`, `Messages.tsx`, `Companies.tsx`.
+  - `src/pages/company/`: `CompanyDashboard.tsx`, `CompanyProfile.tsx`, `CompanyInternships.tsx`, `CompanyCandidates.tsx`, `CompanyApplications.tsx`, `CompanyScouts.tsx`, `CompanyTasksAndEvals.tsx`.
+  - `supabase/`: `migrations/20261212000200_phase2_party_checks_local_date.sql` (new), `tests/rls_security.sql`.
+  - `tests/browser/phase2-flows.spec.ts`.
+  - `docs/`: `DEPLOYMENT_AND_USER_GUIDE.md`, `DEVELOPMENT_LOG.md`.
+  - Not touched: `src/generated/`, `migration/original.html`, `scripts/extract-legacy.mjs`, the workbook.
+- **Tests/verification** (final code, run sequentially):
+  - `npm run build`: extract, `tsc -b` and `vite build` succeeded. One Vite warning: the main JS chunk is about 597 kB, over the 500 kB advisory.
+  - `npx vitest run` (from `D:\GitHub\its2`): 6 files, 98/98 tests passed.
+  - `npm run test:legacy`: 6/6 passed.
+  - `npx playwright test`: 4/4 passed (2 specs × desktop Chrome and Pixel 7).
+  - `supabase/tests/rls_security.sql` on local `postgres:16-alpine` with a Supabase shim, after the shim, the four migrations and `seed.sql`: `ALL RLS SECURITY ASSERTIONS PASSED`. The negative control without 0200 fails as expected (ISSUE-004).
+  - Screenshots (desktop 1366px and Pixel 7, `vi`) of the student home, company dashboard, candidates, scouts, listings and the mobile drawer showed no page errors and no horizontal overflow.
+  - Not verified: a real Supabase project or GoTrue, Supabase-mode polling (ISSUE-002), multiple real devices, and evaluation with real users.
+- **Issues:** ISSUE-001 to ISSUE-011 (ISSUE-010 and ISSUE-011 are open). Decisions DEC-001 to DEC-005 await confirmation.
+- **Status by task:**
+
+  | Task | Status |
+  |---|---|
+  | 01 | Complete per handoff. Not re-audited beyond the build. |
+  | 02 | Implemented and verified locally: migrations, constraints, duplicate-application block, demo sample including a student without experience. Supabase sample accounts not created. |
+  | 03 | Implemented; RLS verified locally with the shim. Real Supabase Auth not verified. |
+  | 04 | Implemented. Verified in demo mode on desktop and mobile in both locales (E2E, screenshots, i18n key scan by the review). |
+  | 05, 06, 08, 09, 10, 15 | Implemented. Verified in demo mode by review and automated tests. |
+  | 07, 11, 12, 13, 14 | Implemented with this session's fixes. Verified in demo mode. Supabase-mode sync not verified. |
+  | 16 | In progress. Automated cross-role demo tests pass; multi-device runs, the real database and the UX evaluation are still open. |
+  | 17 | Blocked (ISSUE-011). The installation and user guide is updated. |
+
+- **Remaining work and decisions needed:**
+  - ISSUE-011 deployment steps.
+  - Two-browser check of Supabase mode.
+  - Answers to DEC-001 to DEC-005.
+  - Optional: code-split the main bundle to clear the size warning.
+- **Suggested spreadsheet notes:**
+  - N: Tasks 02–15 implemented and tested in demo mode. RLS verified on local PostgreSQL. Task 16 partial. Task 17 waiting for Supabase and Vercel setup.
+  - O: ISSUE-001 to ISSUE-009 fixed (deploy guide, stale data, candidate search, trigger leak, UTC deadline, scout form, company profile, sample data, minor UX). ISSUE-010 and ISSUE-011 open.
+  - P: DEC-001 to DEC-005 need the team's confirmation.
