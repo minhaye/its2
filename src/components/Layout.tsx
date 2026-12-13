@@ -2,6 +2,7 @@ import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {Link, Navigate, NavLink, Outlet, useLocation, useNavigate} from 'react-router-dom';
 import {corruptWarning, useApp} from '../state/AppContext';
 import Icon, {type IconName} from './Icon';
+import {PageState} from './ui';
 
 type NavItem = {path: string; label: string; icon: IconName};
 type NavGroup = {label: string; items: NavItem[]};
@@ -82,6 +83,7 @@ export default function Layout() {
     mode,
     loading,
     loadError,
+    dataReady,
     reloadAll,
     user,
     t,
@@ -331,9 +333,11 @@ export default function Layout() {
                 {t(corruptWarning)}
               </div>
             )}
-            {loadError && (
+            {loadError && dataReady && (
+              // A background refresh failed: the page keeps showing the last loaded data.
               <div className="info info-error" role="alert">
-                {t(loadError)}{' '}
+                {t('app.refreshFailed')}
+                {loadError !== 'app.loadError' ? ` ${t(loadError)}` : ''}{' '}
                 <button type="button" className="btn small" onClick={() => void reloadAll()}>
                   {t('app.retry')}
                 </button>
@@ -344,7 +348,20 @@ export default function Layout() {
                 {t('errors.noCompanyMembership')}
               </div>
             )}
-            <Outlet />
+            {loadError && !dataReady ? (
+              // Task 04 ⑦: the data never loaded, so lists are unknown, not empty. Show the error
+              // with Retry instead of each page's empty state.
+              <PageState message={loadError} onRetry={() => void reloadAll()} />
+            ) : !dataReady ? (
+              // Signed in, but this account's data has not arrived yet (e.g. right after login).
+              // Pages wait for it: a form rendered from empty data could overwrite saved data.
+              <div className="loading-shell" role="status">
+                <span className="spinner" aria-hidden="true" />
+                <p>{t('app.loading')}</p>
+              </div>
+            ) : (
+              <Outlet />
+            )}
           </div>
         </main>
       </div>

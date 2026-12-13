@@ -559,6 +559,12 @@ export function InternshipDetail() {
             <dd>{getIndustryLabel(company.industry, language)}</dd>
             <dt>{t('company.location')}</dt>
             <dd>{getLocationLabel(company.location, language)}</dd>
+            {company.address && (
+              <>
+                <dt>{t('company.address')}</dt>
+                <dd>{company.address}</dd>
+              </>
+            )}
             <dt>{t('company.sizeBand')}</dt>
             <dd>{company.sizeBand || t('未設定')}</dd>
             <dt>{t('company.description')}</dt>

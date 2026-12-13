@@ -1,10 +1,11 @@
 import {useEffect, useMemo, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
-import {ReasonList} from '../../components/MatchBreakdown';
+import {insufficientKey, ReasonList} from '../../components/MatchBreakdown';
 import {Avatar, ButtonLink, Heading, ScoreRing, SkillBadges, Status} from '../../components/ui';
 import {isListingOpen, rankCandidates, computeMatch, type MatchResult} from '../../features/matching/engine';
 import {getSkillLabel} from '../../features/skills/catalog';
 import type {StudentPortfolioBundle} from '../../features/types';
+import {isScoutableVisibility} from '../../lib/domainRules';
 import {useApp} from '../../state/AppContext';
 
 type Candidate = {bundle: StudentPortfolioBundle; match: MatchResult};
@@ -136,9 +137,9 @@ export default function CompanyCandidates() {
         {profile.careerGoal && <p className="tiny muted candidate-goal">{profile.careerGoal}</p>}
 
         {match.score === null ? (
-          <p className="tiny muted">{t(`matching.insufficient.${match.insufficientReason || 'no_profile_skills'}`)}</p>
+          <p className="tiny muted">{t(insufficientKey(match, 'company'))}</p>
         ) : (
-          <ReasonList reasons={match.reasons} limit={3} />
+          <ReasonList reasons={match.reasons} limit={3} audience="company" />
         )}
 
         <div>
@@ -191,7 +192,7 @@ export default function CompanyCandidates() {
           <ButtonLink to={portfolioPath} small>
             {t('candidates.viewPortfolio')}
           </ButtonLink>
-          {!activeScout && (
+          {!activeScout && isScoutableVisibility(profile.portfolioVisibility) && (
             <ButtonLink
               to={`/company/scouts?student=${encodeURIComponent(profile.userId)}&internship=${encodeURIComponent(listingId)}`}
               primary
@@ -199,6 +200,9 @@ export default function CompanyCandidates() {
             >
               {t('candidates.sendScout')}
             </ButtonLink>
+          )}
+          {!activeScout && !isScoutableVisibility(profile.portfolioVisibility) && (
+            <span className="tiny muted">{t('candidates.scoutUnavailablePrivate')}</span>
           )}
         </div>
       </article>
@@ -296,7 +300,17 @@ export default function CompanyCandidates() {
               <h2 className="section-title">
                 {t('candidates.insufficientGroup')} ({insufficientData.length})
               </h2>
-              <p className="tiny muted">{t('candidates.insufficientGroupDesc')}</p>
+              {activeListing && activeListing.skills.length === 0 ? (
+                // Task 10 ⑦: the listing, not the students, is missing the data; point to the fix.
+                <p className="tiny muted">
+                  {t('candidates.noListingSkillsDesc')}{' '}
+                  <Link to={`/company/internships?edit=${encodeURIComponent(activeListing.id)}`}>
+                    {t('matching.addListingSkillsCta')}
+                  </Link>
+                </p>
+              ) : (
+                <p className="tiny muted">{t('candidates.insufficientGroupDesc')}</p>
+              )}
               <div className="cards-grid">{insufficientData.map(renderCard)}</div>
             </section>
           )}

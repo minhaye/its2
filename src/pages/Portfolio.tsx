@@ -25,6 +25,7 @@ import {
 import {getDurationLabel, getLocationLabel, getSkillLabel} from '../features/skills/catalog';
 import type {DbAchievementCategory, DbPortfolioVisibility} from '../lib/database.types';
 import type {ProjectModel, StudentPortfolioBundle} from '../features/types';
+import {isScoutableVisibility} from '../lib/domainRules';
 import {useApp} from '../state/AppContext';
 
 const VISIBILITY_KEYS: Record<DbPortfolioVisibility, string> = {
@@ -68,6 +69,12 @@ function ProjectDetail({project, highlight}: {project: ProjectModel; highlight: 
         <dd className="text-pre">{project.personalContribution || t('未入力')}</dd>
         <dt>{t('portfolio.outcome')}</dt>
         <dd className="text-pre">{project.impactOrOutcome || t('未入力')}</dd>
+        {project.technologies && (
+          <>
+            <dt>{t('portfolio.technologies')}</dt>
+            <dd>{project.technologies}</dd>
+          </>
+        )}
         <dt>{t('技術・スキル')}</dt>
         <dd>
           <SkillBadges skillIds={project.skillIds} evidencedSet={new Set(isEvidence ? project.skillIds : [])} />
@@ -475,15 +482,21 @@ export default function Portfolio() {
               achievements={achievements}
               studentId={profile.userId}
               showActions={false}
+              audience="company"
+              internshipId={selectedInternshipId}
             />
           )}
           <div className="button-row" style={{marginTop: '12px'}}>
-            <ButtonLink
-              to={`/company/scouts?student=${encodeURIComponent(profile.userId)}&internship=${encodeURIComponent(selectedInternshipId)}`}
-              primary
-            >
-              {t('スカウトを送る')}
-            </ButtonLink>
+            {isScoutableVisibility(profile.portfolioVisibility) ? (
+              <ButtonLink
+                to={`/company/scouts?student=${encodeURIComponent(profile.userId)}&internship=${encodeURIComponent(selectedInternshipId)}`}
+                primary
+              >
+                {t('スカウトを送る')}
+              </ButtonLink>
+            ) : (
+              <span className="tiny muted">{t('candidates.scoutUnavailablePrivate')}</span>
+            )}
             <ButtonLink to={`/company/tasks?student=${encodeURIComponent(profile.userId)}`}>{t('nav.cTasks')}</ButtonLink>
             <ButtonLink to="/company/candidates">{t('一覧に戻る')}</ButtonLink>
           </div>

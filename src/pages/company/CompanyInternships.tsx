@@ -16,6 +16,7 @@ import type {
   DbWorkMode,
 } from '../../lib/database.types';
 import {useApp} from '../../state/AppContext';
+import {isoToLocalInput, localInputToIso} from '../../lib/formUtils';
 
 export default function CompanyInternships() {
   const {user, language, internships, deleteInternship, t} = useApp();
@@ -135,9 +136,8 @@ function InternshipForm({listing}: {listing?: InternshipModel}) {
   const [applicationDeadline, setApplicationDeadline] = useState(
     listing ? listing.applicationDeadline || '' : localDateString(new Date(Date.now() + 30 * 86_400_000)),
   );
-  const [presentationDate, setPresentationDate] = useState(
-    listing?.presentationDate ? listing.presentationDate.slice(0, 16) : '',
-  );
+  // datetime-local holds local wall-clock time; convert to/from the stored UTC ISO value.
+  const [presentationDate, setPresentationDate] = useState(isoToLocalInput(listing?.presentationDate));
   const [presentationLocation, setPresentationLocation] = useState(
     listing?.presentationLocation || '',
   );
@@ -200,7 +200,7 @@ function InternshipForm({listing}: {listing?: InternshipModel}) {
           benefits: benefits.trim(),
           allowanceInfo: allowanceInfo.trim(),
           applicationDeadline,
-          presentationDate: workMode === 'online' ? '' : presentationDate,
+          presentationDate: workMode === 'online' ? '' : localInputToIso(presentationDate),
           presentationLocation: workMode === 'online' ? '' : presentationLocation.trim(),
           status,
           skills: skillsReq,

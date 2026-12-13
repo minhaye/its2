@@ -9,7 +9,9 @@ import {
   computeMatch,
   isDeadlinePassed,
   isListingOpen,
+  hasConditionPreferences,
   isProjectEvidence,
+  localDatePart,
   localDateString,
   rankCandidates,
   summarizeStudentSkillEvidence,
@@ -87,6 +89,7 @@ function makeProject(id: string, skillIds: string[], overrides: Partial<ProjectM
     periodLabel: '',
     personalContribution: 'Implemented the UI and API client',
     impactOrOutcome: 'Used by 30 classmates; page load reduced by 40%',
+    technologies: '',
     githubUrl: '',
     demoUrl: '',
     videoUrl: '',
@@ -512,8 +515,10 @@ describe('ordering helpers', () => {
     expect(fitButMismatch.conditionsSatisfied).toBe(false);
     expect(lowerButAligned.score).toBe(50);
     expect(lowerButAligned.conditionsSatisfied).toBe(true);
+    expect(noScore.score).toBeNull();
+    expect(noScore.conditionsSatisfied).toBe(true);
     const ordered = [noScore, fitButMismatch, lowerButAligned].sort(compareRecommendedMatches);
-    expect(ordered.map(m => m.internshipId)).toEqual(['int-b', 'int-a', 'int-0']);
+    expect(ordered.map(m => m.internshipId)).toEqual(['int-b', 'int-0', 'int-a']);
   });
 
   it('rankCandidates: score desc, insufficient-data candidates returned separately (Task 11)', () => {
@@ -543,5 +548,59 @@ describe('date helpers', () => {
     expect(isListingOpen({status: 'published', applicationDeadline: '2026-12-30'}, REF)).toBe(true);
     expect(isListingOpen({status: 'draft', applicationDeadline: '2026-12-30'}, REF)).toBe(false);
     expect(isListingOpen({status: 'published', applicationDeadline: '2026-12-01'}, REF)).toBe(false);
+  });
+});
+
+describe('condition data and presentation dates (Task 09 ⑤, Task 10 ⑦)', () => {
+  const noConditions: StudentProfileModel = {
+    ...baseStudent,
+    preferredLocations: [],
+    preferredWorkModes: [],
+    availableFrom: '',
+    durationPreference: '' as StudentProfileModel['durationPreference'],
+    weeklyHours: null,
+  };
+
+  it('says the conditions were not compared when a student without skill data entered none', () => {
+    const internship = {...baseInternship, experienceRequirement: 'none' as const};
+    const result = match({student: noConditions, internship});
+    expect(result.score).toBeNull();
+    expect(result.reasons).toEqual([{code: 'insufficient_profile_data'}, {code: 'conditions_not_set'}]);
+  });
+
+  it('does not claim the conditions match when the student entered none', () => {
+    const projects = [makeProject('p1', [A, B, C])];
+    const result = match({projects, student: noConditions});
+    const codes = result.reasons.map(r => r.code);
+    expect(hasConditionPreferences(noConditions)).toBe(false);
+    expect(codes).toContain('conditions_not_set');
+    expect(codes).not.toContain('conditions_aligned');
+    // Reporting only: the score and the condition result are unchanged.
+    expect(result.score).toBe(match({projects}).score);
+    expect(result.conditionsSatisfied).toBe(true);
+  });
+
+  it('any single entered condition counts as condition data', () => {
+    expect(hasConditionPreferences({...noConditions, weeklyHours: 20})).toBe(true);
+    expect(hasConditionPreferences({...noConditions, availableFrom: '2027-01-10'})).toBe(true);
+    expect(hasConditionPreferences({...noConditions, preferredWorkModes: ['online']})).toBe(true);
+  });
+
+  it('compares availability with the local calendar date of a stored presentation time', () => {
+    expect(localDatePart('2027-02-01')).toBe('2027-02-01');
+    expect(localDatePart('')).toBe('');
+    // A local time on 1 Feb 2027 whose UTC date is another day (at UTC+07, 00:30 local is
+    // 17:30 UTC on 31 Jan), so the old `slice(0, 10)` would compare the wrong day.
+    const offsetMinutes = new Date(2027, 1, 1).getTimezoneOffset();
+    const stored = (offsetMinutes < 0 ? new Date(2027, 1, 1, 0, 30) : new Date(2027, 1, 1, 23, 30)).toISOString();
+    // The UTC and local dates can only differ when the test runs outside UTC.
+    if (offsetMinutes !== 0) expect(stored.slice(0, 10)).not.toBe('2027-02-01');
+    expect(localDatePart(stored)).toBe('2027-02-01');
+    const projects = [makeProject('p1', [A, B, C])];
+    const internship = {...baseInternship, presentationDate: stored};
+    const sameDay = match({projects, internship, student: {...baseStudent, availableFrom: '2027-02-01'}});
+    const dayAfter = match({projects, internship, student: {...baseStudent, availableFrom: '2027-02-02'}});
+    expect(sameDay.unmetConditions).not.toContain('availability_mismatch');
+    expect(dayAfter.unmetConditions).toContain('availability_mismatch');
   });
 });

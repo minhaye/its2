@@ -17,6 +17,7 @@ import {
   WEEKLY_HOURS_MAX,
   WEEKLY_HOURS_MIN,
 } from '../lib/domainRules';
+import {useFormDraft} from '../lib/formUtils';
 import {useApp} from '../state/AppContext';
 
 /** Empty profile used when the account has no student_profiles row yet (saving creates it). */
@@ -75,30 +76,73 @@ function ProfileForm({
   const {t, language, skills: skillCatalog, saveStudentProfile, setNotice} = useApp();
   const navigate = useNavigate();
 
-  const [fullName, setFullName] = useState(initialProfile.fullName);
-  const [avatarUrl, setAvatarUrl] = useState(initialProfile.avatarUrl || '');
-  const [university, setUniversity] = useState(initialProfile.university);
-  const [major, setMajor] = useState(initialProfile.major);
-  const [academicYear, setAcademicYear] = useState(initialProfile.academicYear);
-  const [careerGoal, setCareerGoal] = useState(initialProfile.careerGoal);
-  const [bio, setBio] = useState(initialProfile.bio);
-  const [desiredRolesText, setDesiredRolesText] = useState(initialProfile.desiredRoles.join(', '));
-  const [desiredIndustries, setDesiredIndustries] = useState<string[]>(initialProfile.desiredIndustries);
-  const [preferredLocations, setPreferredLocations] = useState<string[]>(initialProfile.preferredLocations);
-  const [preferredWorkModes, setPreferredWorkModes] = useState<DbWorkMode[]>(initialProfile.preferredWorkModes);
-  const [availableFrom, setAvailableFrom] = useState(initialProfile.availableFrom);
-  const [durationPreference, setDurationPreference] = useState<DbDurationPreference>(
-    initialProfile.durationPreference,
-  );
-  const [weeklyHours, setWeeklyHours] = useState<string>(
-    initialProfile.weeklyHours != null ? String(initialProfile.weeklyHours) : '',
-  );
-  const [scheduleNotes, setScheduleNotes] = useState(initialProfile.scheduleNotes);
-  const [portfolioVisibility, setPortfolioVisibility] = useState<DbPortfolioVisibility>(
-    initialProfile.portfolioVisibility,
-  );
-  const [templateUsed, setTemplateUsed] = useState(initialProfile.templateUsed);
-  const [studentSkills, setStudentSkills] = useState<StudentSkillItem[]>(initialSkills);
+  // AGENTS.md: unsaved input survives navigation and reloads (sessionStorage draft per account;
+  // cleared on save, on "discard" and on logout).
+  const [draftBase] = useState(() => ({
+    fullName: initialProfile.fullName,
+    avatarUrl: initialProfile.avatarUrl || '',
+    university: initialProfile.university,
+    major: initialProfile.major,
+    academicYear: initialProfile.academicYear,
+    careerGoal: initialProfile.careerGoal,
+    bio: initialProfile.bio,
+    desiredRolesText: initialProfile.desiredRoles.join(', '),
+    desiredIndustries: initialProfile.desiredIndustries as string[],
+    preferredLocations: initialProfile.preferredLocations as string[],
+    preferredWorkModes: initialProfile.preferredWorkModes as DbWorkMode[],
+    availableFrom: initialProfile.availableFrom,
+    durationPreference: initialProfile.durationPreference as DbDurationPreference,
+    weeklyHours: initialProfile.weeklyHours != null ? String(initialProfile.weeklyHours) : '',
+    scheduleNotes: initialProfile.scheduleNotes,
+    portfolioVisibility: initialProfile.portfolioVisibility as DbPortfolioVisibility,
+    templateUsed: initialProfile.templateUsed,
+    studentSkills: initialSkills,
+  }));
+  const draft = useFormDraft(`student-profile:${initialProfile.userId}`, draftBase);
+  const {
+    fullName,
+    avatarUrl,
+    university,
+    major,
+    academicYear,
+    careerGoal,
+    bio,
+    desiredRolesText,
+    desiredIndustries,
+    preferredLocations,
+    preferredWorkModes,
+    availableFrom,
+    durationPreference,
+    weeklyHours,
+    scheduleNotes,
+    portfolioVisibility,
+    templateUsed,
+    studentSkills,
+  } = draft.values;
+  type DraftValues = typeof draftBase;
+  const setter =
+    <K extends keyof DraftValues>(field: K) =>
+    (value: DraftValues[K]) =>
+      draft.set(field, value);
+  const setFullName = setter('fullName');
+  const setAvatarUrl = setter('avatarUrl');
+  const setUniversity = setter('university');
+  const setMajor = setter('major');
+  const setAcademicYear = setter('academicYear');
+  const setCareerGoal = setter('careerGoal');
+  const setBio = setter('bio');
+  const setDesiredRolesText = setter('desiredRolesText');
+  const setDesiredIndustries = setter('desiredIndustries');
+  const setPreferredLocations = setter('preferredLocations');
+  const setPreferredWorkModes = setter('preferredWorkModes');
+  const setAvailableFrom = setter('availableFrom');
+  const setDurationPreference = setter('durationPreference');
+  const setWeeklyHours = setter('weeklyHours');
+  const setScheduleNotes = setter('scheduleNotes');
+  const setPortfolioVisibility = setter('portfolioVisibility');
+  const setTemplateUsed = setter('templateUsed');
+  const setStudentSkills = (next: StudentSkillItem[] | ((prev: StudentSkillItem[]) => StudentSkillItem[])) =>
+    draft.update(prev => ({...prev, studentSkills: typeof next === 'function' ? next(prev.studentSkills) : next}));
   const [skillFilter, setSkillFilter] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -259,6 +303,7 @@ function ProfileForm({
         studentSkills,
       );
       if (ok) {
+        draft.commit();
         navigate(`/portfolio?student=${encodeURIComponent(initialProfile.userId)}`);
       }
     } finally {
@@ -290,6 +335,14 @@ function ProfileForm({
       </Heading>
 
       {isNew && <div className="info">{t('app.profileMissing')}</div>}
+      {draft.restored && (
+        <div className="info" role="status">
+          {t('form.draftRestored')}{' '}
+          <button type="button" className="btn small" onClick={draft.discard}>
+            {t('form.discardDraft')}
+          </button>
+        </div>
+      )}
 
       <section className="panel">
         <h2>{t('dashboard.completeness')}</h2>

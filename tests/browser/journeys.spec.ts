@@ -60,6 +60,20 @@ test('new student and company complete the apply, interview, scout and messaging
   await page.getByRole('button', {name: 'Lưu', exact: true}).click();
   await expect(page.getByRole('heading', {name: 'Journey portfolio site', exact: true})).toBeVisible();
 
+  // Task 16 ① / Task 15 ①④: with the profile and a project saved, the dashboard recommends
+  // listings with a score and reasons based on that data (not the "add more data" fallback).
+  await page.goto('/');
+  const recommended = page.locator('section.panel', {
+    has: page.getByRole('heading', {name: 'Vị trí thực tập gợi ý cho bạn'}),
+  });
+  await expect(recommended.locator('.card-item').first()).toBeVisible();
+  await expect(recommended.locator('.card-item').first().locator('.reason-list li').first()).toBeVisible();
+  await expect(recommended.locator('.score-ring[aria-label$="%"]').first()).toBeVisible();
+  await expect(recommended.getByText('Hồ sơ còn thiếu thông tin nên chưa thể tính')).toHaveCount(0);
+  await expect(
+    page.getByText('Hãy bổ sung hồ sơ, kỹ năng và dự án minh chứng để nhận gợi ý doanh nghiệp chính xác hơn.'),
+  ).toHaveCount(0);
+
   // 3. Search → matching analysis → apply with the project attached.
   await page.goto('/internships');
   await page.getByLabel('Tìm kiếm (tên công ty, vị trí, kỹ năng)').fill('Web開発');

@@ -2,6 +2,7 @@ import {useEffect, useMemo, useRef, useState, type FormEvent} from 'react';
 import {Link, useNavigate, useSearchParams} from 'react-router-dom';
 import {ButtonLink, DateTime, Heading, ScoreRing, SkillBadges, Status} from '../../components/ui';
 import {computeMatch, isListingOpen} from '../../features/matching/engine';
+import {isScoutableVisibility} from '../../lib/domainRules';
 import {useApp} from '../../state/AppContext';
 
 /**
@@ -14,6 +15,11 @@ export default function CompanyScouts() {
     useApp();
   const [query] = useSearchParams();
   const navigate = useNavigate();
+  // Private students stay visible as applicants but cannot be scouted (isScoutableVisibility).
+  const scoutableStudents = useMemo(
+    () => visibleStudents.filter(s => isScoutableVisibility(s.profile.portfolioVisibility)),
+    [visibleStudents],
+  );
 
   const openListings = useMemo(
     () => internships.filter(j => j.companyId === user?.companyId && isListingOpen(j)),
@@ -23,9 +29,9 @@ export default function CompanyScouts() {
   // otherwise the form would show one listing and send another.
   const [studentId, setStudentId] = useState(() => {
     const requested = query.get('student') || '';
-    return visibleStudents.some(s => s.profile.userId === requested)
+    return scoutableStudents.some(s => s.profile.userId === requested)
       ? requested
-      : visibleStudents[0]?.profile.userId || '';
+      : scoutableStudents[0]?.profile.userId || '';
   });
   const [internshipId, setInternshipId] = useState(() => {
     const requested = query.get('internship') || '';
@@ -38,11 +44,11 @@ export default function CompanyScouts() {
   const highlightId = query.get('id');
 
   useEffect(() => {
-    if (!visibleStudents.some(s => s.profile.userId === studentId) && visibleStudents[0]) {
-      setStudentId(visibleStudents[0].profile.userId);
+    if (!scoutableStudents.some(s => s.profile.userId === studentId) && scoutableStudents[0]) {
+      setStudentId(scoutableStudents[0].profile.userId);
     }
     if (!openListings.some(j => j.id === internshipId) && openListings[0]) setInternshipId(openListings[0].id);
-  }, [internshipId, openListings, studentId, visibleStudents]);
+  }, [internshipId, openListings, studentId, scoutableStudents]);
 
   // The untouched default message follows the UI language; a typed draft is never replaced.
   useEffect(() => {
@@ -53,7 +59,7 @@ export default function CompanyScouts() {
     if (highlightId) document.getElementById(`scout-${highlightId}`)?.scrollIntoView?.({block: 'center'});
   }, [highlightId]);
 
-  const selectedBundle = visibleStudents.find(s => s.profile.userId === studentId);
+  const selectedBundle = scoutableStudents.find(s => s.profile.userId === studentId);
   const selectedListing = openListings.find(j => j.id === internshipId);
   const preview = useMemo(
     () =>
@@ -123,7 +129,7 @@ export default function CompanyScouts() {
             {t('nav.cInternships')}
           </ButtonLink>
         </div>
-      ) : !visibleStudents.length ? (
+      ) : !scoutableStudents.length ? (
         <div className="empty">
           <p>{t('学生が見つかりません。')}</p>
         </div>
@@ -134,7 +140,7 @@ export default function CompanyScouts() {
             <div className="field">
               <label htmlFor="scout-student">{t('送信先の学生 *')}</label>
               <select id="scout-student" value={studentId} onChange={e => setStudentId(e.target.value)}>
-                {visibleStudents.map(s => (
+                {scoutableStudents.map(s => (
                   <option key={s.profile.userId} value={s.profile.userId}>
                     {s.profile.fullName}
                     {s.profile.major ? ` (${s.profile.major})` : ''}

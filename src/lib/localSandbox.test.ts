@@ -515,8 +515,40 @@ describe('LocalSandboxBackend MVP spec alignment', () => {
       backend.sendScout('c1', {studentId: 's4', internshipId: expired.id, selectionReason: '', message: 'Hi'}),
     ).rejects.toMatchObject({code: 'forbidden', message: 'errors.deadline_passed'});
     await expect(
-      backend.sendScout('c1', {studentId: 's4', internshipId: today.id, selectionReason: '', message: 'Hi'}),
+      backend.sendScout('c1', {studentId: 's4', internshipId: today.id, selectionReason: 'Figma portfolio', message: 'Hi'}),
     ).resolves.toMatchObject({status: 'pending'});
+  });
+
+  it('Task 07 ①: releases company contact to a student only after an accepted scout (or interview/accepted)', async () => {
+    await login('huy');
+    expect((await backend.getCompany('c1'))?.contactEmail).toBeUndefined();
+    await login('sakura');
+    const scout = await backend.sendScout('c1', {
+      studentId: 's4',
+      internshipId: 'j1',
+      selectionReason: 'Figma portfolio',
+      message: 'Hi',
+    });
+    await login('huy');
+    // A pending scout releases nothing.
+    expect((await backend.getCompany('c1'))?.contactEmail).toBeUndefined();
+    await backend.replyScout('s4', scout.id, 'accepted');
+    const released = await backend.getCompany('c1');
+    expect(released?.contactEmail).toBe('hr@sakura-demo.local');
+    expect(released?.contactPerson).toBe('鈴木 健太');
+    // Only for that company.
+    expect((await backend.getCompany('c2'))?.contactEmail).toBeUndefined();
+    expect((await backend.listCompanies()).find(c => c.id === 'c1')?.contactEmail).toBe('hr@sakura-demo.local');
+  });
+
+  it('Task 13 ②: a scout needs a selection reason; checked after the authorization rules, as in SQL', async () => {
+    const company = await login('sakura');
+    for (const selectionReason of ['', '   ']) {
+      await expect(
+        backend.sendScout('c1', {studentId: 's4', internshipId: 'j1', selectionReason, message: 'Hi'}),
+      ).rejects.toMatchObject({code: 'validation', message: 'errors.required_fields'});
+    }
+    expect((await backend.listScouts(company)).some(s => s.studentId === 's4' && s.internshipId === 'j1')).toBe(false);
   });
 
   it('Task 13 ⑥ / 14 ①: a pending scout opens no conversation; accepting opens one for that listing', async () => {

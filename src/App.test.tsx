@@ -4,7 +4,7 @@ import {MemoryRouter} from 'react-router-dom';
 import {describe, expect, it, vi} from 'vitest';
 import App from './App';
 import {legacyDestination} from './lib/routes';
-import {createSandboxSeed, SANDBOX_AUTH, SANDBOX_STORE} from './lib/localSandbox';
+import {createSandboxSeed, LocalSandboxBackend, SANDBOX_AUTH, SANDBOX_STORE} from './lib/localSandbox';
 import {AUTH_STORE, LANG_STORE, SESSION} from './lib/storage';
 import {AppProvider} from './state/AppContext';
 
@@ -242,6 +242,109 @@ describe('Phase 2 Student & Company Platform', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Không đọc được dữ liệu');
     await user.click(screen.getByRole('button', {name: 'Lưu'}));
     expect(localStorage.getItem(SANDBOX_STORE)).toBe('{corrupt');
+  });
+
+  it('never shows an empty profile form while the data of a fresh login is still loading', async () => {
+    // Login from the login page commits the user before the data arrives. The profile form must
+    // wait for the data: an empty form, if saved, would overwrite the real profile.
+    const {user} = await mount('/profile', null);
+    expect(await screen.findByRole('heading', {name: 'Đăng nhập'})).toBeInTheDocument();
+    // Simulate network latency (Supabase mode): the student's data arrives after the login.
+    const original = LocalSandboxBackend.prototype.getStudentBundle;
+    vi.spyOn(LocalSandboxBackend.prototype, 'getStudentBundle').mockImplementation(function (
+      this: LocalSandboxBackend,
+      ...args: Parameters<LocalSandboxBackend['getStudentBundle']>
+    ) {
+      return new Promise(resolve => setTimeout(resolve, 50)).then(() => original.apply(this, args));
+    });
+    await user.type(screen.getByLabelText('Email / Tên đăng nhập'), 'gakusei');
+    await user.type(screen.getByLabelText('Mật khẩu'), '4444');
+    await user.click(screen.getByRole('button', {name: 'Đăng nhập'}));
+    expect(await screen.findByRole('heading', {name: 'Chỉnh sửa hồ sơ'})).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Đang tải dữ liệu...')).not.toBeInTheDocument());
+    // The empty fallback form reuses the display name, so check fields only the saved profile has.
+    expect(screen.getByLabelText('Chuyên ngành *')).toHaveValue('ベトナム日本IT');
+  });
+
+  it('restores an unsaved profile draft, and drops it when the account signs out in another tab', async () => {
+    const draftKeys = () =>
+      Array.from({length: sessionStorage.length}, (_, i) => sessionStorage.key(i) || '').filter(k =>
+        k.startsWith('its2_form_draft_v1:'),
+      );
+    const first = await mount('/profile');
+    const major = screen.getByLabelText('Chuyên ngành *');
+    await first.user.clear(major);
+    await first.user.type(major, 'Draft major');
+    await waitFor(() => expect(draftKeys()).toHaveLength(1));
+    first.unmount();
+
+    // Coming back (navigation or reload in the same tab) restores the unsaved input.
+    const second = await mount('/profile');
+    expect(screen.getByLabelText('Chuyên ngành *')).toHaveValue('Draft major');
+    expect(screen.getByText(/Đã khôi phục nội dung bạn nhập/)).toBeInTheDocument();
+
+    // Another tab logs out (demo mode shares localStorage): this tab's drafts are dropped too.
+    localStorage.removeItem(SANDBOX_AUTH);
+    localStorage.removeItem(AUTH_STORE);
+    window.dispatchEvent(new StorageEvent('storage', {key: SANDBOX_AUTH}));
+    expect(await screen.findByRole('heading', {name: 'Đăng nhập'})).toBeInTheDocument();
+    expect(draftKeys()).toEqual([]);
+    second.unmount();
+  });
+
+  it('tells students when company contact is not released yet versus not provided (Task 07 ①)', async () => {
+    // s1's application to c1 (app1) is only "reviewing": contact stays hidden.
+    const first = await mount('/companies/c1');
+    expect(screen.getByText(/Thông tin liên hệ được hiển thị sau khi/)).toBeInTheDocument();
+    expect(screen.queryByText('hr@sakura-demo.local')).not.toBeInTheDocument();
+    expect(screen.queryByText('鈴木 健太')).not.toBeInTheDocument();
+    first.unmount();
+
+    // At interview stage the backend releases the contact person and email.
+    const mountAtInterview = async (contact: {contactPerson: string; contactEmail: string} | null) => {
+      const seed = createSandboxSeed();
+      seed.applications.find(item => item.id === 'app1')!.status = 'interview';
+      if (contact) Object.assign(seed.companies.find(item => item.id === 'c1')!, contact);
+      localStorage.setItem(SANDBOX_STORE, JSON.stringify(seed));
+      return mount('/companies/c1');
+    };
+    const released = await mountAtInterview(null);
+    expect(screen.getByText('hr@sakura-demo.local')).toBeInTheDocument();
+    expect(screen.getByText('鈴木 健太')).toBeInTheDocument();
+    expect(screen.queryByText(/Thông tin liên hệ được hiển thị sau khi/)).not.toBeInTheDocument();
+    released.unmount();
+
+    // Released, but the company entered only a contact person: show the person, note the missing email.
+    const personOnly = await mountAtInterview({contactPerson: '鈴木 健太', contactEmail: ''});
+    expect(screen.getByText('鈴木 健太')).toBeInTheDocument();
+    expect(screen.getByText('Doanh nghiệp chưa cung cấp email liên hệ.')).toBeInTheDocument();
+    personOnly.unmount();
+
+    // Released, but the company entered no contact details at all.
+    await mountAtInterview({contactPerson: '', contactEmail: ''});
+    expect(screen.getByText('Doanh nghiệp chưa cung cấp thông tin liên hệ.')).toBeInTheDocument();
+    expect(screen.queryByText(/Thông tin liên hệ được hiển thị sau khi/)).not.toBeInTheDocument();
+  });
+
+  it('shows a load error with Retry instead of empty lists when the data never loaded (Task 04 ⑦)', async () => {
+    const {user} = await mount('/applications', null);
+    expect(await screen.findByRole('heading', {name: 'Đăng nhập'})).toBeInTheDocument();
+    const failing = vi.spyOn(LocalSandboxBackend.prototype, 'listInternships').mockRejectedValue(new Error('offline'));
+    await user.type(screen.getByLabelText('Email / Tên đăng nhập'), 'gakusei');
+    await user.type(screen.getByLabelText('Mật khẩu'), '4444');
+    await user.click(screen.getByRole('button', {name: 'Đăng nhập'}));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Không thể tải dữ liệu.');
+    // Unknown data must not be presented as "you have no applications".
+    expect(screen.queryByText(/Chưa có đơn ứng tuyển nào/)).not.toBeInTheDocument();
+
+    failing.mockRestore();
+    await user.click(within(alert).getByRole('button', {name: 'Thử lại'}));
+    await waitFor(() => {
+      expect(screen.queryByText('Không thể tải dữ liệu.')).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('heading', {name: 'Lịch sử ứng tuyển & Tiến độ xét tuyển'})).toBeInTheDocument();
   });
 
   it('confirms before resetting demo data', async () => {

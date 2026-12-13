@@ -31,6 +31,7 @@ import {
 } from './backend';
 import {
   DOMAIN_ERROR_KEYS,
+  isContactReleasedToStudent,
   normalizeAchievementInput,
   normalizeCompanyInput,
   normalizeEvaluationScores,
@@ -280,6 +281,7 @@ export function createSandboxSeed(): SandboxDatabase {
         periodLabel: '2026-09 〜 2026-11',
         personalContribution: 'トップページ、検索フィルター、参加フォームのUIとJavaScript処理を100%担当。',
         impactOrOutcome: '学内テストで30名の学生が利用し、登録時間を従来の半分に短縮。',
+        technologies: 'React, TypeScript, Firebase Authentication',
         githubUrl: 'https://github.com/example/campus-event-portal',
         demoUrl: 'https://campus-event-demo.example.com',
         videoUrl: '',
@@ -301,6 +303,7 @@ export function createSandboxSeed(): SandboxDatabase {
         periodLabel: '2026-10',
         personalContribution: 'SQLによる集計クエリ設計とPythonによる可視化レポート作成。',
         impactOrOutcome: '在庫回転率の改善ポイントを3点提案。',
+        technologies: 'Python, pandas, Matplotlib',
         githubUrl: 'https://github.com/example/sales-insights',
         demoUrl: '',
         videoUrl: '',
@@ -322,6 +325,7 @@ export function createSandboxSeed(): SandboxDatabase {
         periodLabel: '2026-08 〜 2026-10',
         personalContribution: 'テーブル設計、トランザクション制御、REST APIエンドポイント実装。',
         impactOrOutcome: '単体テスト網羅率85%を達成。',
+        technologies: 'Java, JUnit 5, GitHub Actions',
         githubUrl: 'https://github.com/example/library-api',
         demoUrl: '',
         videoUrl: '',
@@ -343,6 +347,7 @@ export function createSandboxSeed(): SandboxDatabase {
         periodLabel: '2026-11',
         personalContribution: 'ユーザーインタビュー5件をもとにFigmaで画面遷移を設計。',
         impactOrOutcome: '学内デザイン発表会で好評を獲得。',
+        technologies: 'Figma, HTML, CSS',
         githubUrl: '',
         demoUrl: 'https://figma-proto.example.com/study-ui',
         videoUrl: '',
@@ -390,6 +395,7 @@ export function createSandboxSeed(): SandboxDatabase {
         industry: 'web_software',
         sizeBand: '50–150名 / 50–150 nhân sự',
         location: 'hanoi',
+        address: 'ハノイ市カウザイ区ズイタン通り（サンプル住所）',
         websiteUrl: 'https://sakura-tech.example.com',
         description: '日越の企業向けにWebアプリや業務改善ツールを開発するプロダクトチームです。学生の学習成果を重視しています。',
         workEnvironment: 'メンター制度あり・週1回のコードレビュー・日本語とベトナム語のバイリンガル環境',
@@ -405,6 +411,7 @@ export function createSandboxSeed(): SandboxDatabase {
         industry: 'data_ai',
         sizeBand: '100–300名 / 100–300 nhân sự',
         location: 'hanoi',
+        address: 'ハノイ市ドンダー区（サンプル住所）',
         websiteUrl: 'https://mirai-systems.example.com',
         description: 'データ活用基盤とエンタープライズシステムの設計・開発を手掛ける企業です。',
         workEnvironment: '実践データを使ったペア分析・丁寧なドキュメント文化',
@@ -420,6 +427,7 @@ export function createSandboxSeed(): SandboxDatabase {
         industry: 'ui_ux_design',
         sizeBand: '20–50名 / 20–50 nhân sự',
         location: 'remote',
+        address: '',
         websiteUrl: 'https://vietbridge.example.com',
         description: 'フルリモートでモダンWebサービスとUI/UXデザインを提供する開発スタジオです。',
         workEnvironment: 'フルリモート・非同期コミュニケーション重視・柔軟なシフト',
@@ -756,12 +764,14 @@ function upgradeSandboxDb(db: SandboxDatabase): SandboxDatabase {
   if (!Array.isArray(db.savedInternships)) db.savedInternships = [];
   for (const p of db.projects) {
     if (!Array.isArray(p.galleryUrls)) p.galleryUrls = [];
+    if (typeof p.technologies !== 'string') p.technologies = '';
   }
   for (const s of db.students) {
     if (typeof s.avatarUrl !== 'string') s.avatarUrl = '';
   }
   for (const c of db.companies) {
     if (typeof c.logoUrl !== 'string') c.logoUrl = '';
+    if (typeof c.address !== 'string') c.address = '';
   }
   for (const c of db.conversations as Array<StoredConversation & {unreadCount?: number}>) {
     delete c.unreadCount;
@@ -1059,6 +1069,7 @@ export class LocalSandboxBackend implements BackendClient {
         industry: 'web_software',
         sizeBand: '10–50',
         location: 'hanoi',
+        address: '',
         websiteUrl: '',
         description: '',
         workEnvironment: '',
@@ -1329,9 +1340,7 @@ export class LocalSandboxBackend implements BackendClient {
       return company;
     }
     const connected =
-      actor?.role === 'student' &&
-      (db.applications.some(a => a.companyId === company.id && a.studentId === actor.id && (a.status === 'interview' || a.status === 'accepted')) ||
-        db.scouts.some(s => s.companyId === company.id && s.studentId === actor.id && s.status === 'accepted'));
+      actor?.role === 'student' && isContactReleasedToStudent(company.id, actor.id, db.applications, db.scouts);
     if (connected) return company;
     const {contactEmail: _e, contactPerson: _p, ...publicProjection} = company;
     return publicProjection;
@@ -1710,6 +1719,8 @@ export class LocalSandboxBackend implements BackendClient {
     ) {
       throw new ServiceError('conflict', DOMAIN_ERROR_KEYS.scoutAlreadyApplied);
     }
+    // Task 13 ②: every scout states why the student was selected (trg_scouts_after_insert_require_reason).
+    if (!(input.selectionReason || '').trim()) throw new ServiceError('validation', DOMAIN_ERROR_KEYS.requiredFields);
     if (!input.message.trim()) throw new ServiceError('validation', DOMAIN_ERROR_KEYS.requiredFields);
 
     const now = new Date().toISOString();

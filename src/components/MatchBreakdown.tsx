@@ -44,15 +44,42 @@ export function SkillStatusTag({status}: {status: SkillEvidenceStatus}) {
   );
 }
 
+/** Who reads a match result: the student it describes, or a company looking at that student. */
+export type MatchAudience = 'student' | 'company';
+
+/** Reasons whose student wording addresses the student directly ("your interest"). */
+const COMPANY_REASON_CODES = new Set<MatchReason['code']>([
+  'industry_interest_match',
+  'desired_role_match',
+  'conditions_not_set',
+]);
+
 /** Translates an engine reason code (with its count) to a short localized sentence. */
-export function useReasonText() {
+export function useReasonText(audience: MatchAudience = 'student') {
   const {t} = useApp();
-  return (reason: MatchReason) => t(`matching.reason.${reason.code}`, {count: reason.count ?? 0});
+  return (reason: MatchReason) => {
+    const prefix = audience === 'company' && COMPANY_REASON_CODES.has(reason.code) ? 'matching.reasonCompany' : 'matching.reason';
+    return t(`${prefix}.${reason.code}`, {count: reason.count ?? 0});
+  };
+}
+
+/** Task 10 ⑦: "not enough data" notice worded for the reader (students are told what to add). */
+export function insufficientKey(match: MatchResult, audience: MatchAudience = 'student'): string {
+  const reason = match.insufficientReason || 'no_profile_skills';
+  return audience === 'company' ? `matching.insufficientCompany.${reason}` : `matching.insufficient.${reason}`;
 }
 
 /** Reasons for a match result (Task 10 ⑤ / Task 15 ④) as compact chips. */
-export function ReasonList({reasons, limit}: {reasons: MatchReason[]; limit?: number}) {
-  const reasonText = useReasonText();
+export function ReasonList({
+  reasons,
+  limit,
+  audience = 'student',
+}: {
+  reasons: MatchReason[];
+  limit?: number;
+  audience?: MatchAudience;
+}) {
+  const reasonText = useReasonText(audience);
   const shown = limit ? reasons.slice(0, limit) : reasons;
   if (!shown.length) return null;
   return (
@@ -142,6 +169,7 @@ export default function MatchBreakdown({
   studentId,
   showActions = true,
   internshipId,
+  audience = 'student',
 }: {
   match: MatchResult;
   projects: ProjectModel[];
@@ -149,8 +177,10 @@ export default function MatchBreakdown({
   studentId: string;
   /** Student view: next actions and edit links. Company view passes false. */
   showActions?: boolean;
-  /** Listing id used by "apply" next-action links. */
+  /** Listing id used by "apply" next-action links (student) or the "add skill requirements" link (company). */
   internshipId?: string;
+  /** Company viewers get company wording for reasons and the no-data notice. */
+  audience?: MatchAudience;
 }) {
   const {language, skills, t} = useApp();
   const projectMap = new Map(projects.map(p => [p.id, p]));
@@ -161,6 +191,12 @@ export default function MatchBreakdown({
   const noProfileData = match.insufficientReason === 'no_profile_skills';
   // 'insufficient_profile_data' is not a listing condition; the no-score notice covers it.
   const conditions = match.unmetConditions.filter(c => c !== 'insufficient_profile_data');
+  const reasonText = useReasonText(audience);
+  // With no unmet condition, say whether the conditions were compared at all (the engine reports
+  // 'conditions_not_set' when the student entered no internship conditions).
+  const conditionsReason: MatchReason = {
+    code: match.reasons.some(r => r.code === 'conditions_not_set') ? 'conditions_not_set' : 'conditions_aligned',
+  };
   const number = new Intl.NumberFormat(language === 'vi' ? 'vi-VN' : 'ja-JP', {maximumFractionDigits: 1});
   const skillLabel = (id: string) => getSkillLabel(id, language, skills);
 
@@ -181,8 +217,15 @@ export default function MatchBreakdown({
       {match.score === null ? (
         // Task 10 ⑦: no score or advice without data; guide the user to add information.
         <div className="info">
-          {t(`matching.insufficient.${match.insufficientReason || 'no_profile_skills'}`)}
-          {noProfileData && showActions && (
+          {t(insufficientKey(match, audience))}
+          {audience === 'company' && match.insufficientReason === 'no_listing_skills' && internshipId && (
+            <div style={{marginTop: '8px'}}>
+              <Link className="btn small" to={`/company/internships?edit=${encodeURIComponent(internshipId)}`}>
+                {t('matching.addListingSkillsCta')}
+              </Link>
+            </div>
+          )}
+          {noProfileData && showActions && audience === 'student' && (
             <div style={{marginTop: '8px'}}>
               <Link className="btn small primary" to="/profile">
                 {t('matching.addSkillsCta')}
@@ -210,7 +253,7 @@ export default function MatchBreakdown({
       {!noProfileData && match.reasons.length > 0 && (
         <div>
           <strong className="tiny">{t('matching.reasons')}</strong>
-          <ReasonList reasons={match.reasons} />
+          <ReasonList reasons={match.reasons} audience={audience} />
         </div>
       )}
 
@@ -329,7 +372,7 @@ export default function MatchBreakdown({
               ))}
             </ul>
           ) : (
-            <p className="tiny muted">{t('matching.reason.conditions_aligned')}</p>
+            <p className="tiny muted">{reasonText(conditionsReason)}</p>
           )}
         </div>
       </div>

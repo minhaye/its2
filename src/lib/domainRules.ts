@@ -12,12 +12,41 @@ import {SKILL_BY_ID, INDUSTRY_OPTIONS, LOCATION_OPTIONS} from '../features/skill
 import {
   ServiceError,
   type AchievementModel,
+  type ApplicationModel,
   type CompanyModel,
   type InternshipModel,
   type ProjectModel,
+  type ScoutModel,
   type StudentProfileModel,
   type StudentSkillItem,
 } from '../features/types';
+
+/**
+ * Task 13: a company may scout only students whose portfolio is visible to companies
+ * ('companies' or 'public'). Mirrors validate_scout_insert and localSandbox.sendScout, so the
+ * UI does not offer a scout that both backends would reject (e.g. a private applicant).
+ */
+export function isScoutableVisibility(visibility: string | null | undefined): boolean {
+  return visibility === 'companies' || visibility === 'public';
+}
+
+/**
+ * Task 07 ①: a company's contact details are released to a student once one of the student's
+ * applications to that company is at 'interview' or 'accepted', or the student accepted one of
+ * its scouts. Mirrors RLS company_contacts_select_authorized (20261209000200).
+ */
+export function isContactReleasedToStudent(
+  companyId: string,
+  studentId: string,
+  applications: ReadonlyArray<Pick<ApplicationModel, 'companyId' | 'studentId' | 'status'>>,
+  scouts: ReadonlyArray<Pick<ScoutModel, 'companyId' | 'studentId' | 'status'>>,
+): boolean {
+  return (
+    applications.some(
+      a => a.companyId === companyId && a.studentId === studentId && (a.status === 'interview' || a.status === 'accepted'),
+    ) || scouts.some(s => s.companyId === companyId && s.studentId === studentId && s.status === 'accepted')
+  );
+}
 
 /** Stable i18n keys carried in ServiceError.message for domain rule violations. */
 export const DOMAIN_ERROR_KEYS = {
@@ -44,6 +73,9 @@ export const GALLERY_MAX_ITEMS = 6;
 export const GALLERY_URL_MAX_LENGTH = 2000;
 /** Avatar (student) and logo (company) URLs: '' or an http(s) URL of at most this length. */
 export const IMAGE_URL_MAX_LENGTH = 2000;
+/** Task 07 ① companies.address and Task 06 ② projects.technologies (CHECK in 20261213000100). */
+export const COMPANY_ADDRESS_MAX_LENGTH = 300;
+export const PROJECT_TECHNOLOGIES_MAX_LENGTH = 300;
 export const TEAM_SIZE_MAX = 100;
 export const PRACTICE_MONTHS_MAX = 240;
 export const DESIRED_ROLES_MAX = 20;
@@ -195,6 +227,7 @@ export function normalizeProjectInput<T extends Omit<ProjectModel, 'id' | 'stude
     periodLabel: input.periodLabel.trim(),
     personalContribution: input.personalContribution.trim(),
     impactOrOutcome: input.impactOrOutcome.trim(),
+    technologies: (input.technologies || '').trim(),
     githubUrl: input.githubUrl.trim(),
     demoUrl: input.demoUrl.trim(),
     videoUrl: input.videoUrl.trim(),
@@ -205,6 +238,7 @@ export function normalizeProjectInput<T extends Omit<ProjectModel, 'id' | 'stude
   if (isBlank(next.description)) fail(DOMAIN_ERROR_KEYS.requiredFields, 'description');
   if (isBlank(next.role)) fail(DOMAIN_ERROR_KEYS.requiredFields, 'role');
   if (!isIntInRange(next.teamSize, 1, TEAM_SIZE_MAX)) fail(DOMAIN_ERROR_KEYS.invalidOption, 'teamSize');
+  maxLength(next.technologies, PROJECT_TECHNOLOGIES_MAX_LENGTH, 'technologies');
   if (!isValidGallery(next.galleryUrls)) fail(DOMAIN_ERROR_KEYS.galleryInvalid, 'galleryUrls');
   next.skillIds = normalizeSkillIds(next.skillIds, opts);
   return next;
@@ -232,6 +266,7 @@ export function normalizeCompanyInput<T extends Omit<CompanyModel, 'id' | 'updat
     ...input,
     name: input.name.trim(),
     logoUrl: (input.logoUrl || '').trim(),
+    address: (input.address || '').trim(),
     websiteUrl: input.websiteUrl.trim(),
     description: input.description.trim(),
     workEnvironment: input.workEnvironment.trim(),
@@ -240,6 +275,7 @@ export function normalizeCompanyInput<T extends Omit<CompanyModel, 'id' | 'updat
   };
   if (isBlank(next.name)) fail(DOMAIN_ERROR_KEYS.requiredFields, 'name');
   if (!isValidOptionalImageUrl(next.logoUrl)) fail(DOMAIN_ERROR_KEYS.imageUrlInvalid, 'logoUrl');
+  maxLength(next.address, COMPANY_ADDRESS_MAX_LENGTH, 'address');
   return next;
 }
 

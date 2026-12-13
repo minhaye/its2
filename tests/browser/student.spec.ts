@@ -48,7 +48,8 @@ test('student routes, persistence, tasks, legacy redirects, and responsive layou
   // Legacy route redirect and no company controls on student side
   await page.evaluate(() => localStorage.setItem('ichichi_phase2_sandbox_auth_v1', 's1'));
   await page.goto('/#E01');
-  await expect(page).toHaveURL('http://127.0.0.1:4173/');
+  // The site root without the legacy hash, wherever the suite runs (local preview or PLAYWRIGHT_BASE_URL).
+  await expect(page).toHaveURL(new URL('/', testInfo.project.use.baseURL).href);
   await expect(page.getByRole('heading', {name: 'Trang chủ sinh viên'})).toBeVisible();
   await expect(page.getByText('Menu doanh nghiệp', {exact: true})).toHaveCount(0);
 

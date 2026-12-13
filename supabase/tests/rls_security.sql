@@ -11,6 +11,7 @@
 -- Also covers the MVP_SPEC alignment: expired-listing scouts, one conversation per listing
 -- opened only by an application or an ACCEPTED scout, the message gate, notification
 -- targets (link_path / params ids) and avatar / logo URL checks.
+-- 20261213000100: company address / project technologies limits and the scout selection reason.
 -- Every assertion raises 'FAIL: ...' on failure; success ends with the notice
 -- 'ALL RLS SECURITY ASSERTIONS PASSED'.
 
@@ -350,6 +351,14 @@ begin
     format('insert into public.scouts (company_id, student_id, internship_id, message) values (%L, %L, %L, %L)',
       v_company_a, v_student_a, v_int_a1, 'Join us'), 'conflict:%');
 
+  -- Task 13 ② (20261213000100): a scout that passes every other check still needs a reason.
+  perform pg_temp.expect_fail('scout without a selection reason',
+    format('insert into public.scouts (company_id, student_id, internship_id, message) values (%L, %L, %L, %L)',
+      v_company_a, v_student_a, v_int_a2, 'Let us talk'), 'validation: scout selection reason%');
+  perform pg_temp.expect_fail('scout with a blank selection reason',
+    format('insert into public.scouts (company_id, student_id, internship_id, selection_reason, message) values (%L, %L, %L, %L, %L)',
+      v_company_a, v_student_a, v_int_a2, '   ', 'Let us talk'), 'validation: scout selection reason%');
+
   insert into public.scouts (id, company_id, student_id, internship_id, selection_reason, message)
   values (v_scout_id, v_company_a, v_student_a, v_int_a2, 'Strong project evidence', 'Let us talk');
   perform pg_temp.expect_count('pending scout opens no conversation (Task 13 ⑥)',
@@ -629,6 +638,14 @@ begin
     format('update public.companies set logo_url = %L where id = %L', 'data:image/png;base64,AAAA', v_company_a), null, '23514');
   perform pg_temp.expect_rows('valid logo url',
     format('update public.companies set logo_url = %L where id = %L', 'https://example.test/logo.png', v_company_a), 1);
+  perform pg_temp.expect_rows('company address can be set (Task 07 ①)',
+    format('update public.companies set address = %L where id = %L', 'Synthetic Street 1, Hanoi', v_company_a), 1);
+  perform pg_temp.expect_fail('company address over 300 characters',
+    format('update public.companies set address = repeat(%L, 301) where id = %L', 'a', v_company_a), null, '23514');
+  perform pg_temp.act_as(v_company_user_b);
+  perform pg_temp.expect_rows('company B edits company A address',
+    format('update public.companies set address = %L where id = %L', 'Hijacked', v_company_a), 0);
+  perform pg_temp.act_as(v_company_user_a);
   perform pg_temp.expect_fail('weekly hours min > max',
     format('insert into public.internships (company_id, title, description, weekly_hours_min, weekly_hours_max) values (%L, %L, %L, 20, 10)',
       v_company_a, 'Bad hours', 'X'), null, '23514');
@@ -648,6 +665,10 @@ begin
   perform pg_temp.expect_rows('valid gallery',
     format('update public.projects set gallery_urls = array[%L, %L] where id = %L',
       'https://example.test/a.png', 'http://example.test/b.png', v_project_a), 1);
+  perform pg_temp.expect_rows('project technologies can be set (Task 06 ②)',
+    format('update public.projects set technologies = %L where id = %L', 'React, Node.js, PostgreSQL', v_project_a), 1);
+  perform pg_temp.expect_fail('project technologies over 300 characters',
+    format('update public.projects set technologies = repeat(%L, 301) where id = %L', 'a', v_project_a), null, '23514');
   perform pg_temp.expect_fail('avatar with non-http url (Task 05 ②)',
     format('update public.student_profiles set avatar_url = %L where user_id = %L', 'javascript:alert(1)', v_student_a), null, '23514');
   perform pg_temp.expect_rows('valid avatar url',

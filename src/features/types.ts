@@ -94,6 +94,11 @@ export interface ProjectModel {
   personalContribution: string;
   /** Task 06 ②: result of the project. Contribution + result make the project skill evidence (Task 06 ④). */
   impactOrOutcome: string;
+  /**
+   * Task 06 ②: technologies used, as free text ('' = none). Skill evidence and matching still use
+   * the shared skill catalog (skillIds); this field only describes tools outside or beyond it.
+   */
+  technologies: string;
   githubUrl: string;
   demoUrl: string;
   videoUrl: string;
@@ -135,6 +140,8 @@ export interface CompanyModel {
   industry: string;
   sizeBand: string;
   location: string;
+  /** Task 07 ①: office address shown on the company profile ('' = not entered). */
+  address: string;
   websiteUrl: string;
   description: string;
   workEnvironment: string;

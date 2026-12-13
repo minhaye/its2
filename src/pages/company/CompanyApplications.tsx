@@ -6,6 +6,7 @@ import type {ApplicationModel} from '../../features/types';
 import {ALLOWED_COMPANY_TRANSITIONS} from '../../lib/backend';
 import type {DbApplicationStatus} from '../../lib/database.types';
 import {useApp} from '../../state/AppContext';
+import {isoToLocalInput, localInputToIso} from '../../lib/formUtils';
 
 export default function CompanyApplications() {
   const {user, applications, visibleStudents, internships, ensureConversation, t} = useApp();
@@ -191,9 +192,8 @@ function ApplicationStatusForm({application}: {application: ApplicationModel}) {
   const isTerminal = allowedNext.length === 0;
 
   const [status, setStatus] = useState<DbApplicationStatus>(application.status);
-  const [interviewAt, setInterviewAt] = useState(
-    application.interviewAt ? application.interviewAt.slice(0, 16) : '',
-  );
+  // datetime-local holds local wall-clock time; convert to/from the stored UTC ISO value.
+  const [interviewAt, setInterviewAt] = useState(isoToLocalInput(application.interviewAt));
   const [interviewLocation, setInterviewLocation] = useState(application.interviewLocation);
   const [nextStepNote, setNextStepNote] = useState(application.nextStepNote);
   const [companyFeedback, setCompanyFeedback] = useState(application.companyFeedback);
@@ -208,7 +208,7 @@ function ApplicationStatusForm({application}: {application: ApplicationModel}) {
     try {
       await updateApplicationStatus(application.id, {
         status,
-        interviewAt: interviewAt ? new Date(interviewAt).toISOString() : '',
+        interviewAt: localInputToIso(interviewAt),
         interviewLocation,
         nextStepNote,
         companyFeedback,

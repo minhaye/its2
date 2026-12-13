@@ -28,8 +28,8 @@ const student: StudentProfileModel = {
 };
 
 const companies: CompanyModel[] = [
-  {id: 'c1', name: 'Alpha Tech', logoUrl: '', industry: 'web_software', sizeBand: '50-100', location: 'hanoi', websiteUrl: '', description: '', workEnvironment: '', cultureTags: [], updatedAt: ''},
-  {id: 'c2', name: 'Beta Data', logoUrl: '', industry: 'data_ai', sizeBand: '10-50', location: 'hanoi', websiteUrl: '', description: '', workEnvironment: '', cultureTags: [], updatedAt: ''},
+  {id: 'c1', name: 'Alpha Tech', logoUrl: '', industry: 'web_software', sizeBand: '50-100', location: 'hanoi', address: '', websiteUrl: '', description: '', workEnvironment: '', cultureTags: [], updatedAt: ''},
+  {id: 'c2', name: 'Beta Data', logoUrl: '', industry: 'data_ai', sizeBand: '10-50', location: 'hanoi', address: '', websiteUrl: '', description: '', workEnvironment: '', cultureTags: [], updatedAt: ''},
 ];
 
 const internships: InternshipModel[] = [
@@ -62,7 +62,7 @@ const internships: InternshipModel[] = [
 /** A project that qualifies as evidence (contribution AND result filled in). */
 const reactProject: ProjectModel = {
   id: 'p1', studentId: 'stu-1', title: 'React Site', summary: '', description: 'React app', role: 'Frontend',
-  teamSize: 1, periodLabel: '', personalContribution: 'Built the UI', impactOrOutcome: 'Shipped to 50 users',
+  teamSize: 1, periodLabel: '', personalContribution: 'Built the UI', impactOrOutcome: 'Shipped to 50 users', technologies: '',
   githubUrl: '', demoUrl: '', videoUrl: '', coverImageUrl: '', galleryUrls: [], isFeatured: true,
   skillIds: [SKILL_IDS.REACT], createdAt: '', updatedAt: '',
 };
@@ -211,12 +211,38 @@ describe('computeInternshipRecommendations (Task 15 ②③)', () => {
       ],
     });
     expect(recs.map(r => [r.internship.id, r.match.score, r.match.conditionsSatisfied])).toEqual([
+      // Task 15 ③: condition-satisfying listings first (no score last within that group),
+      // then the listing with an unmet condition.
       ['c-aligned-100', 100, true],
       ['b-aligned-50', 50, true],
-      ['a-offline-100', 100, false],
       ['d-no-skills', null, true],
+      ['a-offline-100', 100, false],
     ]);
     expect(recs.every(r => r.company.id === 'c1')).toBe(true);
+  });
+
+  it('company card keeps the score and advice of a scored listing when its top listing has no score', () => {
+    const recs = computeCompanyRecommendations({
+      student, studentSkills: [], projects: [reactProject], achievements: [], companies, referenceDate: REF,
+      internships: [
+        // Ranked first (conditions satisfied) but has no skill requirements, so no score.
+        reactListing('d-no-skills', {skills: []}),
+        // 50% with TypeScript missing; the work mode does not fit, so it ranks second.
+        reactListing('b-offline-50', {
+          workMode: 'offline',
+          skills: [
+            {skillId: SKILL_IDS.REACT, importance: 'required', minLevel: 1},
+            {skillId: SKILL_IDS.TYPESCRIPT, importance: 'required', minLevel: 1},
+          ],
+        }),
+      ],
+    });
+    expect(recs).toHaveLength(1);
+    expect(recs[0].recommendedInternships.map(r => r.internship.id)).toEqual(['d-no-skills', 'b-offline-50']);
+    expect(recs[0].bestMatch.score).toBeNull();
+    expect(recs[0].companyScore).toBe(50);
+    expect(recs[0].skillsToStrengthen).toContain(SKILL_IDS.TYPESCRIPT);
+    expect(recs[0].matchedSkillIds).toContain(SKILL_IDS.REACT);
   });
 
   it('is deterministic for equal keys (internship id)', () => {

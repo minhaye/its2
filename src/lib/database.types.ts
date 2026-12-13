@@ -184,6 +184,7 @@ export interface Database {
           period_label: string;
           personal_contribution: string;
           impact_or_outcome: string;
+          technologies: string;
           github_url: string;
           demo_url: string;
           video_url: string;
@@ -204,6 +205,7 @@ export interface Database {
           period_label?: string;
           personal_contribution?: string;
           impact_or_outcome?: string;
+          technologies?: string;
           github_url?: string;
           demo_url?: string;
           video_url?: string;
@@ -222,6 +224,7 @@ export interface Database {
           period_label?: string;
           personal_contribution?: string;
           impact_or_outcome?: string;
+          technologies?: string;
           github_url?: string;
           demo_url?: string;
           video_url?: string;
@@ -304,6 +307,7 @@ export interface Database {
           industry: string;
           size_band: string;
           location: string;
+          address: string;
           website_url: string;
           description: string;
           work_environment: string;
@@ -318,6 +322,7 @@ export interface Database {
           industry?: string;
           size_band?: string;
           location?: string;
+          address?: string;
           website_url?: string;
           description?: string;
           work_environment?: string;
@@ -331,6 +336,7 @@ export interface Database {
           industry?: string;
           size_band?: string;
           location?: string;
+          address?: string;
           website_url?: string;
           description?: string;
           work_environment?: string;

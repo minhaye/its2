@@ -10,6 +10,7 @@ import {
   getLocationLabel,
 } from '../features/skills/catalog';
 import type {CompanyModel} from '../features/types';
+import {isContactReleasedToStudent} from '../lib/domainRules';
 import {useApp} from '../state/AppContext';
 
 function CultureTags({tags}: {tags: string[]}) {
@@ -172,7 +173,7 @@ function CompanyCard({company, openCount}: {company: CompanyModel; openCount: nu
 
 export function CompanyPublicDetail() {
   const {id} = useParams();
-  const {companies, internships, language, t} = useApp();
+  const {companies, internships, applications, scouts, user, language, t} = useApp();
   const company = companies.find(item => item.id === id);
   const openListings = useMemo(
     () =>
@@ -183,6 +184,8 @@ export function CompanyPublicDetail() {
   );
 
   if (!company) return <NotFound message="companies.notFound" to="/companies" />;
+  // Without an email, tell "not released to you yet" apart from "the company has not entered one".
+  const contactReleased = user ? isContactReleasedToStudent(company.id, user.id, applications, scouts) : false;
 
   return (
     <>
@@ -202,6 +205,12 @@ export function CompanyPublicDetail() {
           <dd>{getIndustryLabel(company.industry, language)}</dd>
           <dt>{t('company.location')}</dt>
           <dd>{getLocationLabel(company.location, language)}</dd>
+          {company.address && (
+            <>
+              <dt>{t('company.address')}</dt>
+              <dd>{company.address}</dd>
+            </>
+          )}
           <dt>{t('company.sizeBand')}</dt>
           <dd>{company.sizeBand || t('未設定')}</dd>
           <dt>{t('company.description')}</dt>
@@ -219,12 +228,25 @@ export function CompanyPublicDetail() {
             </>
           )}
           {/* Task 07 ①: contact details, only present when the backend released them to this student. */}
-          {company.contactEmail && (
+          {company.contactPerson || company.contactEmail ? (
+            <>
+              {company.contactPerson && (
+                <>
+                  <dt>{t('company.contactPerson')}</dt>
+                  <dd>{company.contactPerson}</dd>
+                </>
+              )}
+              <dt>{t('company.contactEmail')}</dt>
+              {company.contactEmail ? (
+                <dd>{company.contactEmail}</dd>
+              ) : (
+                <dd className="tiny muted">{t('company.contactEmailNotProvided')}</dd>
+              )}
+            </>
+          ) : (
             <>
               <dt>{t('company.contactEmail')}</dt>
-              <dd>
-                {company.contactPerson ? `${company.contactPerson} (${company.contactEmail})` : company.contactEmail}
-              </dd>
+              <dd className="tiny muted">{t(contactReleased ? 'company.contactNotProvided' : 'company.contactHidden')}</dd>
             </>
           )}
         </dl>

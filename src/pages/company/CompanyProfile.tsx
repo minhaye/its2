@@ -2,7 +2,7 @@ import {useState, type FormEvent} from 'react';
 import {Avatar, ButtonLink, Field, Heading, PageState} from '../../components/ui';
 import {INDUSTRY_OPTIONS, LOCATION_OPTIONS} from '../../features/skills/catalog';
 import type {CompanyModel} from '../../features/types';
-import {isValidOptionalImageUrl} from '../../lib/domainRules';
+import {COMPANY_ADDRESS_MAX_LENGTH, isValidOptionalImageUrl} from '../../lib/domainRules';
 import {useApp} from '../../state/AppContext';
 
 export default function CompanyProfile() {
@@ -27,6 +27,7 @@ function CompanyProfileForm({company}: {company: CompanyModel}) {
   const [industry, setIndustry] = useState(company.industry);
   const [sizeBand, setSizeBand] = useState(company.sizeBand);
   const [location, setLocation] = useState(company.location);
+  const [address, setAddress] = useState(company.address || '');
   const [websiteUrl, setWebsiteUrl] = useState(company.websiteUrl);
   const [description, setDescription] = useState(company.description);
   const [workEnvironment, setWorkEnvironment] = useState(company.workEnvironment);
@@ -52,6 +53,8 @@ function CompanyProfileForm({company}: {company: CompanyModel}) {
         industry,
         sizeBand: sizeBand.trim(),
         location,
+        // Task 07 ①: office address (free text).
+        address: address.trim(),
         websiteUrl: websiteUrl.trim(),
         description: description.trim(),
         workEnvironment: workEnvironment.trim(),
@@ -136,6 +139,14 @@ function CompanyProfileForm({company}: {company: CompanyModel}) {
               ))}
             </select>
           </div>
+          <Field
+            name="address"
+            label="company.address"
+            value={address}
+            onChange={setAddress}
+            maxLength={COMPANY_ADDRESS_MAX_LENGTH}
+            placeholder="company.addressPlaceholder"
+          />
           <Field
             name="websiteUrl"
             label="company.website"

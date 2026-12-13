@@ -11,6 +11,15 @@ const NAMESPACED_LOCALES: Record<string, LocalePair> = {
   'app.supabaseBadge': {ja: 'Supabase 接続中', vi: 'Đã kết nối Supabase'},
   'app.loading': {ja: 'データを読み込んでいます...', vi: 'Đang tải dữ liệu...'},
   'app.loadError': {ja: 'データの読み込みに失敗しました。', vi: 'Không thể tải dữ liệu.'},
+  'form.draftRestored': {
+    ja: '前回保存されなかった入力内容を復元しました。内容を確認して保存してください。',
+    vi: 'Đã khôi phục nội dung bạn nhập nhưng chưa lưu lần trước. Hãy kiểm tra và lưu lại.',
+  },
+  'form.discardDraft': {ja: '復元した内容を破棄', vi: 'Bỏ nội dung đã khôi phục'},
+  'app.refreshFailed': {
+    ja: '最新データの更新に失敗しました。前回読み込んだ内容を表示しています。',
+    vi: 'Không cập nhật được dữ liệu mới nhất; đang hiển thị dữ liệu đã tải trước đó.',
+  },
   'app.retry': {ja: '再試行', vi: 'Thử lại'},
   'app.refresh': {ja: '最新に更新', vi: 'Làm mới'},
   'app.save': {ja: '保存する', vi: 'Lưu'},
@@ -209,8 +218,8 @@ const NAMESPACED_LOCALES: Record<string, LocalePair> = {
   'portfolio.evidencedSkill': {ja: '実績証明あり', vi: 'Có minh chứng dự án'},
   'portfolio.declaredOnlySkill': {ja: '自己申告のみ（未証明）', vi: 'Tự khai báo (chưa có minh chứng)'},
   'portfolio.evidencePrompt': {
-    ja: '下のプロジェクトまたは実績に紐づけると、企業への信頼度が大きく上がります。',
-    vi: 'Hãy gắn kỹ năng này vào một dự án hoặc thành tích để tăng độ tin cậy với doanh nghiệp.',
+    ja: '「自分の貢献」と「成果」を記入したプロジェクトにスキルを紐づけると「実績あり」になり、企業への信頼度が上がります。',
+    vi: 'Gắn kỹ năng vào một dự án có ghi rõ đóng góp cá nhân và kết quả để được tính là "có minh chứng" và tăng độ tin cậy với doanh nghiệp.',
   },
   'portfolio.verifiedSummary': {ja: 'スキル証明ステータス', vi: 'Trạng thái minh chứng kỹ năng'},
   'portfolio.linkedEvidence': {ja: '紐づく実績', vi: 'Minh chứng liên kết'},
@@ -222,6 +231,10 @@ const NAMESPACED_LOCALES: Record<string, LocalePair> = {
   'portfolio.outcome': {ja: '成果・学び', vi: 'Kết quả & Bài học đạt được'},
   'portfolio.coverImage': {ja: 'カバー画像 URL（任意）', vi: 'URL ảnh minh họa (tùy chọn)'},
   'portfolio.linkedSkills': {ja: 'このプロジェクトで証明するスキル', vi: 'Kỹ năng được minh chứng bởi dự án này'},
+  'portfolio.achievementSkills': {
+    ja: '関連するスキル（参考情報。スキルの証明にはプロジェクトへの紐づけが必要です）',
+    vi: 'Kỹ năng liên quan (tham khảo; để có minh chứng kỹ năng cần gắn vào dự án)',
+  },
   'portfolio.achievementsTitle': {ja: '実績・資格・受賞・活動', vi: 'Thành tích, chứng chỉ & hoạt động'},
   'portfolio.addAchievement': {ja: '実績を追加', vi: 'Thêm thành tích'},
   'portfolio.achievementCategory': {ja: '種別', vi: 'Loại thành tích'},
@@ -294,8 +307,8 @@ const NAMESPACED_LOCALES: Record<string, LocalePair> = {
     vi: 'Trực quan hóa kỹ năng đã đáp ứng, dự án minh chứng, điều kiện chưa khớp và hành động cụ thể tiếp theo.',
   },
   'matching.disclaimer': {
-    ja: '※ 適合度スコアはスキルと希望条件の一致度を示す指標であり、採用確率ではありません。',
-    vi: '※ Điểm phù hợp thể hiện mức độ khớp kỹ năng & điều kiện thực tập, KHÔNG phải xác suất trúng tuyển.',
+    ja: '※ 適合度スコアはスキル要件の充足度を示す指標であり、採用確率ではありません。希望条件の一致状況は別に表示します。',
+    vi: '※ Điểm phù hợp thể hiện mức độ đáp ứng yêu cầu kỹ năng, KHÔNG phải xác suất trúng tuyển. Điều kiện thực tập được đối chiếu và hiển thị riêng.',
   },
   'matching.scoreLabel': {ja: '適合度スコア', vi: 'Mức độ phù hợp'},
   'matching.skillScore': {ja: 'スキル一致度', vi: 'Khớp kỹ năng'},
@@ -317,7 +330,7 @@ const NAMESPACED_LOCALES: Record<string, LocalePair> = {
   'matching.cond.insufficient_profile_data': {ja: 'スキル・プロジェクト・希望条件が未入力です', vi: 'Chưa nhập kỹ năng, dự án hoặc điều kiện'},
   'matching.action.complete_profile': {ja: 'プロフィール・スキル・希望条件を登録して適合度を算出する', vi: 'Hoàn thiện hồ sơ, kỹ năng và điều kiện để tính mức độ phù hợp'},
   'matching.action.build_missing_skills': {ja: '不足している必須スキルを学習・プロジェクトで補う', vi: 'Học và thực hành dự án nhỏ cho kỹ năng bắt buộc còn thiếu'},
-  'matching.action.add_project_evidence': {ja: '自己申告スキルをプロジェクト／実績に紐づけて証明する', vi: 'Gắn kỹ năng đã khai báo vào dự án/thành tích để làm minh chứng'},
+  'matching.action.add_project_evidence': {ja: '自己申告スキルを、貢献と成果を記入したプロジェクトに紐づけて証明する', vi: 'Gắn kỹ năng đã khai báo vào dự án có đóng góp và kết quả để làm minh chứng'},
   'matching.action.review_conditions': {ja: '勤務形態・場所・週あたりの参加可能時間を見直す', vi: 'Kiểm tra lại hình thức, địa điểm hoặc thời gian rảnh mỗi tuần'},
   'matching.action.ready_to_apply': {ja: '要件をよく満たしています。ポートフォリオを添えてすぐ応募できます！', vi: 'Bạn đáp ứng tốt yêu cầu! Có thể ứng tuyển ngay bằng Portfolio.'},
   'matching.action.apply_with_learning_plan': {ja: '学習意欲を自己PRに添えて応募またはカジュアル相談を検討しましょう', vi: 'Bạn có thể ứng tuyển kèm kế hoạch học tập kỹ năng còn thiếu.'},
@@ -342,8 +355,16 @@ const NAMESPACED_LOCALES: Record<string, LocalePair> = {
   },
   'candidates.insufficientGroup': {ja: 'スコア算出に必要なデータが不足している学生', vi: 'Ứng viên chưa đủ dữ liệu tính điểm'},
   'candidates.insufficientGroupDesc': {
-    ja: 'スキルやプロジェクトが未登録のためスコアを表示していません。ポートフォリオを直接確認できます。',
-    vi: 'Chưa có kỹ năng hoặc dự án nên chưa hiển thị điểm. Bạn vẫn có thể xem Portfolio trực tiếp.',
+    ja: 'これらの学生はスキル・プロジェクトが未登録のため、スコアを表示していません。ポートフォリオを直接確認できます。',
+    vi: 'Các sinh viên này chưa khai báo kỹ năng hoặc dự án nên chưa hiển thị điểm. Bạn vẫn có thể xem Portfolio trực tiếp.',
+  },
+  'candidates.scoutUnavailablePrivate': {
+    ja: 'この学生はポートフォリオを非公開にしているため、スカウトは送れません（応募者として閲覧しています）。',
+    vi: 'Sinh viên này để Portfolio ở chế độ riêng tư nên không thể gửi Scout (bạn đang xem vì họ đã ứng tuyển).',
+  },
+  'candidates.noListingSkillsDesc': {
+    ja: 'この募集にはスキル要件が設定されていないため、どの学生にも適合度スコアを算出できません（情報不足）。スキル要件を追加すると順位付けされます。',
+    vi: 'Tin này chưa đặt yêu cầu kỹ năng nên chưa thể tính điểm cho sinh viên nào. Hãy thêm yêu cầu kỹ năng để xếp hạng ứng viên.',
   },
   'candidates.applied': {ja: '応募:', vi: 'Ứng tuyển:'},
   'candidates.scouted': {ja: 'スカウト:', vi: 'Lời mời:'},
@@ -598,6 +619,26 @@ const NAMESPACED_LOCALES: Record<string, LocalePair> = {
   },
   'matching.reason.industry_interest_match': {ja: '興味のある分野の募集です', vi: 'Thuộc lĩnh vực bạn quan tâm'},
   'matching.reason.desired_role_match': {ja: '希望職種と一致します', vi: 'Khớp với vị trí bạn mong muốn'},
+  'matching.reason.conditions_not_set': {
+    ja: '希望条件が未入力のため、条件の一致は確認できていません',
+    vi: 'Bạn chưa nhập điều kiện thực tập nên chưa đối chiếu được điều kiện',
+  },
+  // Company-side wording for reasons that address the student directly.
+  'matching.reasonCompany.industry_interest_match': {ja: '学生の興味分野に合う募集です', vi: 'Thuộc lĩnh vực sinh viên quan tâm'},
+  'matching.reasonCompany.desired_role_match': {ja: '学生の希望職種と一致します', vi: 'Khớp với vị trí sinh viên mong muốn'},
+  'matching.reasonCompany.conditions_not_set': {
+    ja: '学生が希望条件を未入力のため、条件の一致は確認できていません',
+    vi: 'Sinh viên chưa nhập điều kiện thực tập nên chưa đối chiếu được điều kiện',
+  },
+  'matching.insufficientCompany.no_profile_skills': {
+    ja: 'この学生はスキル・プロジェクトが未登録のため、適合度スコアは算出できません（情報不足）。ポートフォリオを直接確認してください。',
+    vi: 'Sinh viên này chưa khai báo kỹ năng hoặc dự án nên chưa đủ dữ liệu tính điểm. Hãy xem Portfolio trực tiếp.',
+  },
+  'matching.insufficientCompany.no_listing_skills': {
+    ja: 'この募集にはスキル要件が設定されていないため、適合度スコアは算出できません（情報不足）。募集管理でスキル要件を追加してください。',
+    vi: 'Tin này chưa đặt yêu cầu kỹ năng nên chưa đủ dữ liệu tính điểm. Hãy thêm yêu cầu kỹ năng trong Quản lý tin tuyển dụng.',
+  },
+  'matching.addListingSkillsCta': {ja: 'スキル要件を追加する', vi: 'Thêm yêu cầu kỹ năng'},
 
   // Dashboard
   'dashboard.nextActionsEmpty': {
@@ -691,7 +732,7 @@ const NAMESPACED_LOCALES: Record<string, LocalePair> = {
   'portfolio.missing.image': {ja: '画像', vi: 'Hình ảnh'},
   'portfolio.missing.skills': {ja: 'スキルの紐づけ', vi: 'Gắn kỹ năng'},
   'portfolio.projectComplete': {ja: '主要な項目はすべて入力済みです', vi: 'Đã nhập đủ các mục chính'},
-  'portfolio.addEvidenceFor': {ja: '{skill} の実績を追加', vi: 'Thêm minh chứng cho {skill}'},
+  'portfolio.addEvidenceFor': {ja: '{skill} をプロジェクトで証明する', vi: 'Thêm minh chứng cho {skill}'},
   'portfolio.practiceMonthsShort': {ja: '{n}か月', vi: '{n} tháng'},
   'portfolio.skillChart': {ja: 'スキルレベル（自己評価）', vi: 'Mức kỹ năng (tự đánh giá)'},
   'portfolio.skillChartDesc': {
@@ -824,6 +865,22 @@ const NAMESPACED_LOCALES: Record<string, LocalePair> = {
     vi: 'Để đăng tin (đang tuyển), hãy đặt hạn nộp hồ sơ từ hôm nay trở đi. Không bắt buộc với bản nháp hoặc tin đã đóng.',
   },
   'company.logoUrl': {ja: 'ロゴ画像 URL（任意）', vi: 'URL logo doanh nghiệp (tùy chọn)'},
+  'company.address': {ja: '所在地（住所）', vi: 'Địa chỉ'},
+  'company.addressPlaceholder': {ja: '例: ハノイ市カウザイ区〇〇通り 12番', vi: 'VD: Số 12 phố ..., quận Cầu Giấy, Hà Nội'},
+  'company.contactHidden': {
+    ja: '連絡先は、面接の案内・採用の連絡を受けた後、またはスカウトを承諾した後に表示されます。',
+    vi: 'Thông tin liên hệ được hiển thị sau khi bạn được mời phỏng vấn hoặc trúng tuyển, hoặc sau khi bạn chấp nhận Scout.',
+  },
+  'company.contactEmailNotProvided': {ja: 'メールアドレスは未登録です。', vi: 'Doanh nghiệp chưa cung cấp email liên hệ.'},
+  'company.contactNotProvided': {
+    ja: 'この企業は連絡先をまだ登録していません。',
+    vi: 'Doanh nghiệp chưa cung cấp thông tin liên hệ.',
+  },
+  'portfolio.technologies': {ja: '使用技術', vi: 'Công nghệ sử dụng'},
+  'portfolio.technologiesPlaceholder': {
+    ja: '例: React, Node.js, PostgreSQL（スキル一覧にない技術も自由に記入できます）',
+    vi: 'VD: React, Node.js, PostgreSQL (có thể ghi cả công nghệ không có trong danh mục kỹ năng)',
+  },
   'company.logoHelp': {
     ja: 'http(s) の画像 URL を入力すると、企業一覧・募集詳細・スカウトに表示されます。空欄の場合は頭文字を表示します。',
     vi: 'Nhập URL ảnh http(s) để hiển thị trong danh sách doanh nghiệp, chi tiết tin tuyển dụng và lời mời. Để trống sẽ hiển thị chữ cái đầu.',

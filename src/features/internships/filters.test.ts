@@ -21,6 +21,7 @@ function company(id: string, name: string): CompanyModel {
     industry: 'web_software',
     sizeBand: '',
     location: 'hanoi',
+    address: '',
     websiteUrl: '',
     description: '',
     workEnvironment: '',

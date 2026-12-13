@@ -70,6 +70,8 @@ const DB_MESSAGE_KEYS: Array<[RegExp, string]> = [
   [/weekly_hours/i, DOMAIN_ERROR_KEYS.weeklyHours],
   [/gallery_urls/i, DOMAIN_ERROR_KEYS.galleryInvalid],
   [/avatar_url|logo_url/i, DOMAIN_ERROR_KEYS.imageUrlInvalid],
+  [/companies_address_length|projects_technologies_length/i, DOMAIN_ERROR_KEYS.fieldTooLong],
+  [/^validation: scout selection reason is required/i, DOMAIN_ERROR_KEYS.requiredFields],
 ];
 
 function domainKeyFor(error: PgErrorLike): string | null {
@@ -256,6 +258,7 @@ function mapProjectRow(
     periodLabel: row.period_label,
     personalContribution: row.personal_contribution,
     impactOrOutcome: row.impact_or_outcome,
+    technologies: row.technologies || '',
     githubUrl: row.github_url,
     demoUrl: row.demo_url,
     videoUrl: row.video_url,
@@ -298,6 +301,7 @@ function mapCompanyRow(
     industry: row.industry,
     sizeBand: row.size_band,
     location: row.location,
+    address: row.address || '',
     websiteUrl: row.website_url,
     description: row.description,
     workEnvironment: row.work_environment,
@@ -762,6 +766,7 @@ export class SupabaseBackend implements BackendClient {
       period_label: clean.periodLabel,
       personal_contribution: clean.personalContribution,
       impact_or_outcome: clean.impactOrOutcome,
+      technologies: clean.technologies,
       github_url: clean.githubUrl,
       demo_url: clean.demoUrl,
       video_url: clean.videoUrl,
@@ -903,6 +908,7 @@ export class SupabaseBackend implements BackendClient {
         industry: clean.industry,
         size_band: clean.sizeBand,
         location: clean.location,
+        address: clean.address,
         website_url: clean.websiteUrl,
         description: clean.description,
         work_environment: clean.workEnvironment,
@@ -1173,6 +1179,8 @@ export class SupabaseBackend implements BackendClient {
     input: {studentId: string; internshipId: string; selectionReason: string; message: string},
   ): Promise<ScoutModel> {
     const client = mustClient();
+    // Task 13 ②: fail fast like the sandbox; the DB trigger require_scout_selection_reason is the backstop.
+    if (!(input.selectionReason || '').trim()) throw new ServiceError('validation', DOMAIN_ERROR_KEYS.requiredFields);
     const {data, error} = await client
       .from('scouts')
       .insert({

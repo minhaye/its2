@@ -69,6 +69,8 @@ npm run test:legacy  # Kiểm thử archive Phase 1
 npm run test:e2e     # Build + Playwright Desktop & Mobile Chromium
 ```
 
+> Kiểm tra lại một bản đã deploy ở **chế độ demo** (không cấu hình biến Supabase): `$env:PLAYWRIGHT_BASE_URL="https://<url>"; npx playwright test --workers=1`. Khi đặt biến này, Playwright không khởi động server cục bộ. Không chạy với bản dùng Supabase thật: bài test đăng nhập bằng tài khoản mẫu và đăng ký tài khoản mới.
+
 > Trên Windows, hãy chạy `npm test` từ đường dẫn có ký tự ổ đĩa viết hoa (ví dụ `cd D:\GitHub\its2`). Nếu terminal đang ở `d:\...` (chữ thường), Vitest có thể báo "failed to find the runner" (ISSUE-010 trong `docs/DEVELOPMENT_LOG.md`).
 
 Để kết nối Supabase thật, sao chép `.env.example` thành `.env.local` và điền `VITE_SUPABASE_URL` cùng `VITE_SUPABASE_PUBLISHABLE_KEY` sau khi chạy các migration trong `supabase/migrations/`. Tuyệt đối không đặt `service_role` key vào biến `VITE_*`.

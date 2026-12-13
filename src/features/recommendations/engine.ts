@@ -18,7 +18,8 @@ import type {
  * unchanged (no extra scoring):
  *  ② only published, not-expired listings (local date) are considered;
  *  ③ listings whose internship conditions are all satisfied come first, then score desc;
- *    results without a score (insufficient data) come last; ties are deterministic.
+ *    within each condition group, results without a score (insufficient data) come last;
+ *    ties are deterministic.
  */
 
 export interface InternshipRecommendation {
@@ -29,8 +30,12 @@ export interface InternshipRecommendation {
 
 export interface CompanyRecommendation {
   company: CompanyModel;
-  /** Score of the company's best-ranked open listing (the Task 09 score, or null). */
+  /**
+   * Task 09 score of the company's best-ranked open listing that has a score (null when none
+   * has one). It can differ from bestMatch.score when the top listing has no skill requirements.
+   */
   companyScore: number | null;
+  /** Match of the company's best-ranked open listing; it decides the company's rank. */
   bestMatch: MatchResult;
   /** The company's open listings in recommendation order. */
   recommendedInternships: Array<{
@@ -61,15 +66,16 @@ function compareStrings(a: string, b: string): number {
 }
 
 /**
- * Task 15 ③ ordering for listing recommendations: results with a score first, then
- * listings whose conditions are all satisfied, then score desc. Further keys only break
+ * Task 15 ③ ordering for listing recommendations: listings whose internship conditions are
+ * all satisfied first, then score desc (a listing without a score — no skill requirements —
+ * comes last within its condition group). Further keys only break
  * ties (more evidenced skills, fewer missing required skills, desired industry, id).
  */
 export function compareInternshipRecommendations(a: InternshipRecommendation, b: InternshipRecommendation): number {
   const ma = a.match;
   const mb = b.match;
-  if ((ma.score === null) !== (mb.score === null)) return ma.score === null ? 1 : -1;
   if (ma.conditionsSatisfied !== mb.conditionsSatisfied) return ma.conditionsSatisfied ? -1 : 1;
+  if ((ma.score === null) !== (mb.score === null)) return ma.score === null ? 1 : -1;
   // Without scores (insufficient data) skill-based keys have no basis; skip to the tie-breaks.
   if (ma.score !== null && mb.score !== null) {
     if (ma.score !== mb.score) return mb.score - ma.score;
@@ -103,8 +109,10 @@ export function computeInternshipRecommendations(input: ComputeRecommendationsIn
 }
 
 /**
- * Company-level view of computeInternshipRecommendations: each company is represented by
- * its best-ranked open listing and companies are ordered by that listing (same keys).
+ * Company-level view of computeInternshipRecommendations: each company is ranked by its
+ * best-ranked open listing (same keys). The card's score and skill advice come from the company's
+ * best-ranked listings that have a score, so a top listing without skill requirements (no score)
+ * does not hide the score and advice of the company's other listings.
  */
 export function computeCompanyRecommendations(input: ComputeRecommendationsInput): CompanyRecommendation[] {
   const ranked = computeInternshipRecommendations(input);
@@ -126,36 +134,37 @@ export function computeCompanyRecommendations(input: ComputeRecommendationsInput
       Boolean(company.industry && input.student.desiredIndustries.includes(company.industry)) ||
       entries.some(e => e.match.industryInterest);
 
+    // Skill score and advice need a score (Task 10 ⑦): use the best-ranked scored listings.
+    const scoredEntries = entries.filter(e => e.match.score !== null);
     const matchedSet = new Set<string>();
     const strengthenSet = new Set<string>();
-    for (const entry of entries.slice(0, 2)) {
+    for (const entry of scoredEntries.slice(0, 2)) {
       for (const m of entry.match.matchedSkills) matchedSet.add(m.skillId);
       for (const id of entry.match.missingRequiredSkillIds) strengthenSet.add(id);
       for (const id of entry.match.unverifiedMatchedSkills) strengthenSet.add(id);
       for (const below of entry.match.belowMinLevelSkills) strengthenSet.add(below.skillId);
     }
-    // Without a score there is no basis for skill advice (Task 10 ⑦).
-    const noScore = best.match.score === null;
 
     recommendations.push({
       company,
-      companyScore: best.match.score,
+      companyScore: scoredEntries.length ? scoredEntries[0].match.score : null,
       bestMatch: best.match,
       recommendedInternships: entries.map(e => ({internship: e.internship, match: e.match})),
       matchedSkillIds: Array.from(matchedSet),
-      skillsToStrengthen: noScore ? [] : Array.from(strengthenSet),
+      skillsToStrengthen: Array.from(strengthenSet),
       sparseProfileFallback: best.match.insufficientReason === 'no_profile_skills',
       industryInterest,
     });
   }
 
   recommendations.sort((a, b) => {
-    const nullA = a.bestMatch.score === null;
-    const nullB = b.bestMatch.score === null;
-    if (nullA !== nullB) return nullA ? 1 : -1;
+    // Task 15 ③: condition-satisfying first, then score desc (no score last within the group).
     if (a.bestMatch.conditionsSatisfied !== b.bestMatch.conditionsSatisfied) {
       return a.bestMatch.conditionsSatisfied ? -1 : 1;
     }
+    const nullA = a.bestMatch.score === null;
+    const nullB = b.bestMatch.score === null;
+    if (nullA !== nullB) return nullA ? 1 : -1;
     const ma = a.bestMatch;
     const mb = b.bestMatch;
     if (ma.score !== null && mb.score !== null) {

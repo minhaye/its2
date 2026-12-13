@@ -14,7 +14,13 @@ import {isProjectEvidence, summarizeStudentSkillEvidence} from '../features/matc
 import {getSkillLabel} from '../features/skills/catalog';
 import type {AchievementModel, ProjectModel} from '../features/types';
 import type {DbAchievementCategory} from '../lib/database.types';
-import {GALLERY_MAX_ITEMS, GALLERY_URL_MAX_LENGTH, isValidGallery, TEAM_SIZE_MAX} from '../lib/domainRules';
+import {
+  GALLERY_MAX_ITEMS,
+  GALLERY_URL_MAX_LENGTH,
+  isValidGallery,
+  PROJECT_TECHNOLOGIES_MAX_LENGTH,
+  TEAM_SIZE_MAX,
+} from '../lib/domainRules';
 import {useApp} from '../state/AppContext';
 
 /** i18n keys of the project fields that are still empty (Task 06 ② / ⑦ guidance). */
@@ -270,6 +276,7 @@ function ProjectForm({project, preselectSkill}: {project?: ProjectModel; presele
   const [periodLabel, setPeriodLabel] = useState(project?.periodLabel || '');
   const [personalContribution, setPersonalContribution] = useState(project?.personalContribution || '');
   const [impactOrOutcome, setImpactOrOutcome] = useState(project?.impactOrOutcome || '');
+  const [technologies, setTechnologies] = useState(project?.technologies || '');
   const [githubUrl, setGithubUrl] = useState(project?.githubUrl || '');
   const [demoUrl, setDemoUrl] = useState(project?.demoUrl || '');
   const [videoUrl, setVideoUrl] = useState(project?.videoUrl || '');
@@ -319,6 +326,7 @@ function ProjectForm({project, preselectSkill}: {project?: ProjectModel; presele
           periodLabel: periodLabel.trim(),
           personalContribution: personalContribution.trim(),
           impactOrOutcome: impactOrOutcome.trim(),
+          technologies: technologies.trim(),
           githubUrl: githubUrl.trim(),
           demoUrl: demoUrl.trim(),
           videoUrl: videoUrl.trim(),
@@ -409,6 +417,15 @@ function ProjectForm({project, preselectSkill}: {project?: ProjectModel; presele
           multiline
           full
           maxLength={1000}
+        />
+        <Field
+          name="technologies"
+          label="portfolio.technologies"
+          value={technologies}
+          onChange={setTechnologies}
+          full
+          maxLength={PROJECT_TECHNOLOGIES_MAX_LENGTH}
+          placeholder="portfolio.technologiesPlaceholder"
         />
 
         <div className="field full">
@@ -603,7 +620,7 @@ function AchievementForm({achievement}: {achievement?: AchievementModel}) {
           maxLength={1000}
         />
         <div className="field full">
-          <label>{t('portfolio.linkedSkills')}</label>
+          <label>{t('portfolio.achievementSkills')}</label>
           <div className="chip-grid">
             {skills.map(sk => {
               const selected = skillIds.includes(sk.id);

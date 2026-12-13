@@ -56,6 +56,7 @@ export type MatchReasonCode =
   | 'missing_required_skills'
   | 'missing_preferred_skills'
   | 'conditions_aligned'
+  | 'conditions_not_set'
   | 'unmet_conditions'
   | 'below_min_level'
   | 'no_skill_requirements'
@@ -184,6 +185,15 @@ export const SKILL_POINTS: Record<SkillEvidenceStatus, number> = {evidenced: 1, 
 export const SKILL_WEIGHTS: Record<'required' | 'preferred', number> = {required: 2, preferred: 1};
 
 /** Formats a date as YYYY-MM-DD using the LOCAL calendar date (not UTC). */
+/** Local calendar date of a stored value: date-only strings as-is, timestamps converted to local time. */
+export function localDatePart(value: string | null | undefined): string {
+  const raw = (value || '').trim();
+  if (!raw) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const date = new Date(raw);
+  return Number.isNaN(date.getTime()) ? raw.slice(0, 10) : localDateString(date);
+}
+
 export function localDateString(date: Date = new Date()): string {
   const y = String(date.getFullYear()).padStart(4, '0');
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -362,6 +372,26 @@ interface ConditionCheck {
   passes: number;
 }
 
+/** True when the student entered at least one internship condition that Task 09 ⑤ compares. */
+export function hasConditionPreferences(student: StudentProfileModel): boolean {
+  return (
+    student.preferredWorkModes.length > 0 ||
+    student.preferredLocations.length > 0 ||
+    Boolean(student.durationPreference) ||
+    student.weeklyHours != null ||
+    Boolean((student.availableFrom || '').trim())
+  );
+}
+
+/**
+ * Task 10 ⑦: the reason shown when no listing condition is unmet. With no internship conditions
+ * entered there is nothing to compare, so say so instead of claiming the conditions match.
+ * conditionsSatisfied and the score do not depend on it.
+ */
+function conditionsCheckedReason(student: StudentProfileModel): MatchReason {
+  return {code: hasConditionPreferences(student) ? 'conditions_aligned' : 'conditions_not_set'};
+}
+
 /** Task 09 ⑤: compares conditions; the result is reported separately and never changes the score. */
 function checkConditions(
   student: StudentProfileModel,
@@ -412,7 +442,7 @@ function checkConditions(
   // Availability: only when both dates are known. A student who becomes available after
   // the final presentation date cannot take part.
   const availableFrom = (student.availableFrom || '').slice(0, 10);
-  const presentationDate = (internship.presentationDate || '').slice(0, 10);
+  const presentationDate = localDatePart(internship.presentationDate);
   if (availableFrom && presentationDate) {
     check(availableFrom <= presentationDate, 'availability_mismatch');
   }
@@ -480,7 +510,11 @@ export function computeMatch(input: ComputeMatchInput): MatchResult {
       unmetConditions: unmet,
       conditionsSatisfied: realUnmetConditions(unmet).length === 0,
       belowMinLevelSkills: [],
-      reasons: [{code: 'insufficient_profile_data'}],
+      // Conditions are compared even without skill data (same rule as below).
+      reasons: [
+        {code: 'insufficient_profile_data'},
+        ...(realUnmetConditions(unmet).length === 0 ? [conditionsCheckedReason(student)] : []),
+      ],
       nextActions: [{code: 'complete_profile', priority: 'high'}],
     };
   }
@@ -596,7 +630,7 @@ export function computeMatch(input: ComputeMatchInput): MatchResult {
   if (industryInterest) reasons.push({code: 'industry_interest_match'});
   if (desiredRoleMatch) reasons.push({code: 'desired_role_match'});
   if (unmetConditions.length === 0) {
-    reasons.push({code: 'conditions_aligned'});
+    reasons.push(conditionsCheckedReason(student));
   } else {
     reasons.push({code: 'unmet_conditions', conditions: unmetConditions});
   }
@@ -698,13 +732,12 @@ export function compareMatchesDescending(a: MatchResult, b: MatchResult): number
 }
 
 /**
- * Recommendation ordering (Task 15 ③): results with a score first (no-score last), then
- * listings whose conditions are all satisfied, then score desc (compareMatchesDescending).
+ * Recommendation ordering (Task 15 ③): listings whose conditions are all satisfied first, then
+ * score desc with no-score last within each group, then the compareMatchesDescending
+ * tie-breaks. The primary keys are the same as recommendations/engine.ts
+ * compareInternshipRecommendations; its later tie-breaks (industry interest, then id) differ.
  */
 export function compareRecommendedMatches(a: MatchResult, b: MatchResult): number {
-  const nullA = a.score === null;
-  const nullB = b.score === null;
-  if (nullA !== nullB) return nullA ? 1 : -1;
   if (a.conditionsSatisfied !== b.conditionsSatisfied) return a.conditionsSatisfied ? -1 : 1;
   return compareMatchesDescending(a, b);
 }

@@ -288,12 +288,155 @@ No entries have been added by this handoff package. Add real issues below as the
 - Verification and results: Re-runs above; exact results in the 2026-12-12 design refresh session summary.
 - History / follow-up: none.
 
-### Decisions awaiting confirmation (recorded 2026-12-12, current behaviour kept)
+### ISSUE-014 — Spec fields and ERD missing (company address, project technologies)
+- Related task IDs: 02, 06, 07
+- Date discovered: 2026-12-13
+- Problem: The 2026-12-13 audit against `docs/MVP_SPEC.md` found three missing items:
+  - Task 07 ① lists "địa chỉ" (address) for the company profile. There was only a city-level `location` (5 values, one of them `remote`).
+  - Task 06 ② lists "công nghệ sử dụng" (technologies used). A project could only link skills from the 26-entry catalog; other technologies fit only in the free-text description.
+  - Task 02 ① asks for an ERD. The repo had none.
+- Cause: Confirmed. These were not implemented in earlier sessions.
+- Countermeasure (actual):
+  - New migration `20261213000100_phase2_spec_fields.sql`: `companies.address` and `projects.technologies`, both `text not null default ''` with a 300-character check. Both are mapped in both backends, `database.types.ts` and `domainRules.ts`.
+  - The new fields are on the company profile form, the company list and detail, the listing's company panel, the project form and the portfolio, with `ja`/`vi` labels.
+  - `technologies` is descriptive only. Skill evidence and matching still use the shared skill catalog (`project_skills`).
+  - New `docs/ERD.md` (Mermaid, 21 tables plus `auth.users`), linked from the deployment guide.
+- Responsible person/role: implementer (coding agent)
+- Target date: not set
+- Status: Resolved (demo mode and local SQL). Not verified on a real Supabase project (ISSUE-011).
+- Resolution date: 2026-12-13
+- Verification and results:
+  - The RLS suite has new assertions: a company sets its own address; a 301-character address or technologies value fails with `23514`; company B updating company A's address changes 0 rows. The suite passed on PGlite.
+  - `supabaseBackend.test.ts` checks the address and technologies payloads. Removing `address` from the payload made that test fail (mutation check).
+- History / follow-up: Stored as one free-text string, not `text[]`. This is a simple, reversible MVP choice.
+
+### ISSUE-015 — Interview and presentation times shifted by the UTC offset on every re-save
+- Related task IDs: 07, 12
+- Date discovered: 2026-12-13
+- Problem: The company edit forms loaded the stored UTC timestamp into `datetime-local` inputs as if it were local time. Saving the form again, even for a status-only or feedback-only change, moved the interview time (Task 12 ⑤) or the presentation time (Task 07) by the browser's offset (−7 h at UTC+07). In demo mode this also happened to seed data. `presentationDate` was saved without a time-zone offset.
+- Cause: Confirmed. `CompanyApplications.tsx` and `CompanyInternships.tsx` did not use the conversion helpers in `formUtils.ts`; that module was unused.
+- Countermeasure (actual):
+  - Both forms use `isoToLocalInput` for the initial value and `localInputToIso` when saving.
+  - `formUtils.ts` moved to `src/lib/` (it is now shared).
+  - The matching engine's presentation-date availability check uses `localDatePart` (local calendar date) for timestamps.
+- Responsible person/role: implementer (coding agent)
+- Target date: not set
+- Status: Resolved
+- Resolution date: 2026-12-13
+- Verification and results:
+  - `formUtils.test.ts` round-trips a local datetime through ISO and back.
+  - A matching test uses 00:30 local on 1 Feb 2027, whose UTC date is 31 Jan. With the old `slice(0, 10)` put back, the test fails (mutation check).
+  - The journey E2E (interview time entered by the company, shown to the student) passed on desktop and mobile.
+- History / follow-up: When the tests run in UTC the boundary case cannot occur, so that one check is skipped there.
+
+### ISSUE-016 — Scout selection reason not enforced; scout offered for private students
+- Related task IDs: 11, 13
+- Date discovered: 2026-12-13
+- Problem:
+  - Task 13 ② requires a selection reason. Only the form checked it. A direct Data API insert, or the sandbox backend, accepted an empty reason, and the student then saw no reason.
+  - The candidate card and the portfolio page showed the scout button for a student with a private portfolio who was visible only because they had applied. The server rejected the scout, so this was a UI problem, not an authorization hole.
+- Cause: Confirmed. No server-side check existed, and the buttons did not check portfolio visibility.
+- Countermeasure (actual):
+  - Migration `20261213000100` adds `require_scout_selection_reason()` as an AFTER INSERT trigger. It runs after the BEFORE validation triggers, RLS and constraints, so unauthorized callers still get the permission error. A check constraint would also have blocked accepting or declining older scouts.
+  - The sandbox runs the same check in the same order (after the authorization rules). `supabaseBackend.sendScout` fails fast before calling the API.
+  - `isScoutableVisibility` hides the scout action for private students: candidate card, portfolio, scout form student list. An explanation is shown instead.
+- Responsible person/role: implementer (coding agent)
+- Target date: not set
+- Status: Resolved (demo mode and local SQL); not verified on real Supabase (ISSUE-011).
+- Resolution date: 2026-12-13
+- Verification and results:
+  - RLS suite: empty and blank reasons are rejected with `validation: scout selection reason%`. Run on PGlite:
+    - Without `20261213000100`, the suite fails at that assertion.
+    - Without `20261212000200`, it still fails at the ISSUE-004 non-member probe. This shows the new trigger does not mask the permission error.
+    - With all migrations, it passes.
+  - The sandbox and Supabase backend unit tests cover the empty-reason case.
+  - An existing sandbox test (Task 07 ⑥ deadline day) sent a scout with an empty reason as setup. It now sends a reason, so it still tests only the deadline. The expired-listing case still sends an empty reason and still gets `deadline_passed`, which shows the deadline check runs first.
+- History / follow-up: none.
+
+### ISSUE-017 — Recommendation order contradicted Task 15 ③
+- Related task IDs: 15
+- Date discovered: 2026-12-13
+- Problem: Task 15 ③: "ưu tiên vị trí đáp ứng điều kiện thực tập, sau đó sắp xếp theo điểm Matching giảm dần". The listing and company sorts checked "has a score" before "conditions satisfied". A condition-satisfying listing without skill requirements (no score) therefore ranked below a scored listing with unmet conditions. The unit test asserted that order.
+- Cause: Confirmed. The sort keys were in the wrong order in `recommendations/engine.ts` and in the unused `compareRecommendedMatches` in `matching/engine.ts`.
+- Countermeasure (actual):
+  - Sort by conditions satisfied first, then by score descending, with no-score listings last within each condition group.
+  - The test expectations were changed to the order the spec requires; no assertion was removed.
+  - Review follow-up: the company card's score and skill advice now come from the company's best-ranked listing that has a score. A top listing without skill requirements no longer hides them. The ranking itself is unchanged.
+- Responsible person/role: implementer (coding agent)
+- Target date: not set
+- Status: Resolved
+- Resolution date: 2026-12-13
+- Verification and results: Recommendation and matching engine tests pass with the corrected order, plus a new test for the company card case. Full Vitest 129/129.
+- History / follow-up: none.
+
+### ISSUE-018 — Matching texts contradicted the evidence rule or addressed the wrong role
+- Related task IDs: 06, 09, 10, 11
+- Date discovered: 2026-12-13
+- Problem:
+  - Several texts told students that linking an achievement proves a skill, which contradicts Task 06 ④ (only projects with contribution and outcome count): `matching.action.add_project_evidence`, `portfolio.evidencePrompt`, the achievement form's skill label, and the `ja` `portfolio.addEvidenceFor`.
+  - `matching.disclaimer` said the score includes internship conditions. It does not; conditions are shown separately (Task 09 ⑤).
+  - Companies saw student-addressed instructions ("add skills to your profile") in candidate cards and the portfolio match panel. For a listing without skill requirements, the candidate page wrongly said the students had no skills.
+  - "Conditions match" was shown when the student had entered no conditions at all.
+- Cause: Confirmed. These were wording and audience gaps; the score formula itself was correct.
+- Countermeasure (actual):
+  - Texts corrected in `ja` and `vi`; the achievement form has its own label key.
+  - `MatchBreakdown`/`ReasonList` take an `audience` prop and use company wording for company viewers.
+  - When a listing has no skill requirements, company viewers get a link to add requirements.
+  - A new reason, `conditions_not_set`, is shown when the student has no condition preferences. Review follow-up: it is also used in the no-skill-data case and in the "unmet conditions" box.
+  - The score formula is unchanged.
+- Responsible person/role: implementer (coding agent)
+- Target date: not set
+- Status: Resolved
+- Resolution date: 2026-12-13
+- Verification and results: Matching engine tests for `conditions_not_set`/`conditions_aligned`, with and without skill data. Full Vitest and E2E passed.
+- History / follow-up: Task 09 ⑤ "Đã từng đi thực tập" is still approximated (DEC-006).
+
+### ISSUE-019 — Failed first load shown as empty lists; unsaved profile edits lost
+- Related task IDs: 04, 05
+- Date discovered: 2026-12-13
+- Problem:
+  - Task 04 ⑦: when the first data load failed, about 12 pages showed their empty state ("no applications yet") next to the error banner. A failed load looked like having no data.
+  - The student profile form had no draft persistence. Leaving the page, reloading or a demo-mode reload discarded unsaved edits. The `useFormDraft` hook existed but nothing used it.
+- Cause: Confirmed. Layout always rendered the page, and the context did not track whether data had loaded for the current user.
+- Countermeasure (actual):
+  - `AppContext` exposes `dataReady`: data loaded for the current user.
+  - When the first load fails, `Layout` shows the error with a Retry button instead of the page. A failed background refresh shows a banner that says older data is being shown.
+  - The profile form uses `useFormDraft` (sessionStorage, per user) with a "restored draft" notice and a discard button.
+  - Review follow-up:
+    - A draft stores only the edited fields and the saved value each edit started from. On restore, untouched fields keep the current saved values, and an edit is dropped if that field was saved elsewhere since.
+    - Drafts are cleared whenever the signed-in account changes: logout, sign-out in another tab, or an expired session.
+- Responsible person/role: implementer (coding agent)
+- Target date: not set
+- Status: Resolved
+- Resolution date: 2026-12-13
+- Verification and results:
+  - New `App.test.tsx` case: login while the listing load fails shows "Không thể tải dữ liệu." with Retry and no empty-state text; Retry then loads the page. With the Layout change reverted, the test fails (mutation check).
+  - Another `App.test.tsx` case: an unsaved profile edit is restored after remount, then removed when another tab signs out. With the clearing removed, the test fails (mutation check).
+  - `formUtils.test.ts` covers restore, commit, discard, edited-fields-only storage, stale edits and `clearAllFormDrafts`.
+- History / follow-up: Drafts are kept for the browser tab session only (sessionStorage).
+
+### ISSUE-020 — Profile form could open empty right after login and stay empty
+- Related task IDs: 03, 04, 05
+- Date discovered: 2026-12-13
+- Problem: After logging in from the login page, the app committed the user first and loaded the student's data afterwards. During that gap, `/profile` rendered the form from an empty profile. The form keeps its first values, so it stayed empty after the data arrived. Saving it would overwrite the saved profile with blanks. With the Supabase backend, network latency makes this gap visible; in demo mode the data arrives in the same tick, so it did not show.
+- Cause: Confirmed. `enterSession` commits the user before `loadDomainData` resolves, and Layout rendered the page without checking that the data belonged to the signed-in account. The behaviour predates this session; review round 2 found it.
+- Countermeasure (actual): Layout shows the loading state until `dataReady` (data loaded for the current account), or the error with Retry if the load fails. Pages therefore never render with another account's data or with no data.
+- Responsible person/role: implementer (coding agent)
+- Target date: not set
+- Status: Resolved (demo mode with simulated latency); not verified against real Supabase (ISSUE-011).
+- Resolution date: 2026-12-13
+- Verification and results: New `App.test.tsx` case. It delays `getStudentBundle` by 50 ms, logs in with `/profile` as the target, and checks that the major field shows the saved value. Before the fix the field was empty (test failed); after the fix it passes.
+- History / follow-up: none.
+
+### Decisions awaiting confirmation (recorded 2026-12-12 and later, current behaviour kept)
 - DEC-001 (Tasks 03 ⑤, 06 ⑥): Any self-registered company account can view student portfolios whose visibility is `companies`. There is no company verification step. Should this be accepted for the MVP?
 - DEC-002 (Task 12 ③): A withdrawn application permanently blocks re-applying to the same listing, because of `unique(student_id, internship_id)`. Is that acceptable, or should re-applying after withdrawal be allowed?
 - DEC-003 (Tasks 13 ⑥, 14 ①): A practical task can be sent after any scout, including pending or declined ones. Only messaging requires an application or an accepted scout. Should tasks require an application or an accepted scout?
 - DEC-004 (Tasks 12, 13): The validation triggers raise errors in server or admin contexts (`auth.uid()` is null). An administrator therefore cannot correct application or scout rows directly. Is a dedicated admin procedure needed?
 - DEC-005 (Task 16): `supabase/tests/rls_security.sql` is a plain SQL assertion script run with `psql` or the SQL Editor, not pgTAP, and there is no `supabase/config.toml`. Keep this approach?
+- DEC-006 (Tasks 08 ③, 09 ⑤), recorded 2026-12-13: The "Đã từng đi thực tập" (`prior_intern`) experience requirement is approximated. There is no student field for internship or work history. The engine counts 2 or more projects, or an `activity`/`hackathon` achievement, as meeting it. A student with real internship experience recorded nowhere is reported as not meeting it. Options: accept the approximation; or add an internship/work-experience field (migration, profile form, matching). Current behaviour is kept until the team decides.
+- DEC-007 (Task 12 ④), recorded 2026-12-13: The spec lists five application states (submitted, reviewing, interview, accepted, rejected). The app also has `withdrawn`: a student can withdraw their own application, including from `interview`. Accept this extra state, or remove it (DB check, both backends, Applications and CompanyApplications pages, triggers)?
+- DEC-008 (Task 07 ①), recorded 2026-12-13: The spec lists contact information on the company profile. The app shows a company's contact person and email to a student only after one of their applications to that company reaches `interview` or `accepted`, or after they accept its scout (RLS `company_contacts_select_authorized`). Before that, students see a note saying when contact details appear. Keep this privacy rule, or show contact details to every signed-in student?
 - Design changes made on 2026-12-12 for review (Task 04 ①④⑤):
   - The sidebar navigation is grouped, with icons, and replaces the S01/C01 codes.
   - Below 850px the sidebar becomes an off-canvas drawer opened with ☰. Logout and data reset are inside the drawer.
@@ -430,3 +573,94 @@ Add one entry per meaningful work session. Update before ending or handing off t
   - N: Task 04 UI refreshed (theme layer, login hero, dashboard tiles), tested on desktop and mobile in demo mode.
   - O: ISSUE-012 mobile layout regression from the new CSS layer, fixed the same day. ISSUE-013 local memory shortage caused one build crash and one aborted browser test; re-runs passed.
   - P: Inter font loads from Google Fonts; can be self-hosted if preferred.
+
+### 2026-12-13 — Requirement-level audit, spec gap fixes, review rounds
+- **Starting point:** `main` = `origin/main` = `4f089df`, clean working tree.
+- **Audit:** Every numbered requirement of Tasks 01–17 in `docs/MVP_SPEC.md`, plus cross-cutting rules from `AGENTS.md`, was checked against the code: 141 items.
+  - Result before this session's fixes: 108 done, 26 partial, 7 depend on outside action (accounts, deployment, real users).
+  - The audit was a multi-agent review; each partial item was checked again by a second agent.
+  - One item was reclassified by that check: Task 15 ③ moved from done to partial (ISSUE-017).
+- **Task IDs worked on:** 02, 04, 05, 06, 07, 09, 10, 11, 12, 13, 15, 16, 17.
+- **Implementation and decisions:**
+  - ISSUE-014 to ISSUE-019 (see the register).
+  - Supabase-mode unit tests with a mocked client (`src/lib/supabaseBackend.test.ts`): error mapping, sign-up with email confirmation, sign-in errors, new field payloads, scout reason.
+  - Deployment guide (Task 17 ④):
+    - The 5 migrations; the ERD link.
+    - Email confirmation and SMTP choice (step 2.7).
+    - Steps to create Supabase demo data by registering through the app (section 4b).
+  - `seed.sql` now also checks that RLS is enabled on every `public` table and that the `20261212000200` objects exist. The guide says it is an install check; `rls_security.sql` is the permission test.
+  - Task 16 ①: the journey E2E checks that the dashboard recommends listings with reasons after the profile and a project are saved.
+  - Task 17 ③: `PLAYWRIGHT_BASE_URL` runs the browser suite against a deployed demo-mode URL (README note). It must not be used against a Supabase-backed deployment.
+  - New decisions for the team: DEC-006 to DEC-008.
+  - Two review rounds ran over the uncommitted diff, with independent reviewers and a separate verifier for each finding. Round 1 confirmed 15 findings; after duplicates, 8 distinct problems:
+    1. The log entries were missing; this update fixes that.
+    2. Drafts were not cleared on sign-out from another tab.
+    3. A restored draft could revert fields saved elsewhere.
+    4. The conditions box contradicted `conditions_not_set`.
+    5. The "contact hidden" note appeared when a company had simply entered no email.
+    6. The company card lost its score when its top listing had no skill requirements.
+    7. The time-zone test did not cover the date boundary.
+    8. The guide over-stated what `seed.sql` checks.
+
+    All 8 were fixed before commit. The 2 refuted findings were wording-only; one of them (the unused comparator `compareRecommendedMatches`) was aligned anyway.
+
+    Round 2 reviewed only those fixes. It confirmed 6 findings:
+    1. `tests/browser/student.spec.ts` asserted a hard-coded `http://127.0.0.1:4173/`, so a `PLAYWRIGHT_BASE_URL` run could never pass.
+    2. The contact test did not prove that the sandbox releases the contact.
+    3. A released contact person was hidden when the email was empty.
+    4. The journey recommendation check did not depend on the saved data.
+    5. and 6. Two outdated code comments.
+
+    All 6 were fixed. One finding refuted as "not caused by the fixes" described a real older bug; it was fixed as ISSUE-020.
+- **Changed files:**
+  - `README.md`, `playwright.config.ts`.
+  - `docs/`: `ERD.md` (new), `DEPLOYMENT_AND_USER_GUIDE.md`, `DEVELOPMENT_LOG.md`.
+  - `supabase/`: `migrations/20261213000100_phase2_spec_fields.sql` (new), `seed.sql`, `tests/rls_security.sql`.
+  - `src/features/`: `types.ts`, `matching/engine.ts` (+ test), `recommendations/engine.ts` (+ test), `internships/filters.test.ts` (fixture field).
+  - `src/lib/`: `formUtils.ts` (moved from `src/pages/company/`) + `formUtils.test.ts` (new), `domainRules.ts`, `i18n.ts`, `database.types.ts`, `localSandbox.ts` (+ test), `supabaseBackend.ts` + `supabaseBackend.test.ts` (new).
+  - `src/components/`: `Layout.tsx`, `MatchBreakdown.tsx`.
+  - `src/state/AppContext.tsx`.
+  - `src/pages/`: `Companies.tsx`, `Internships.tsx`, `Portfolio.tsx`, `Profile.tsx`, `Projects.tsx`, and `company/` `CompanyApplications.tsx`, `CompanyCandidates.tsx`, `CompanyInternships.tsx`, `CompanyProfile.tsx`, `CompanyScouts.tsx`.
+  - `src/App.test.tsx`, `src/test/setup.ts`, `tests/browser/journeys.spec.ts`, `tests/browser/student.spec.ts`.
+  - Not touched: `src/generated/`, `migration/original.html`, `scripts/extract-legacy.mjs`, the workbook.
+- **Tests/verification** (final code, run sequentially):
+  - `npm run build`: passed. Chunks: index 400.66 kB, react 221.70 kB, supabase 228.59 kB, router 39.13 kB, CSS 52.02 kB; no size warning.
+  - `npx vitest run` (from `D:\GitHub\its2`): 8 files, 129/129 passed.
+  - `npm run test:legacy`: 6/6 passed.
+  - `npx playwright test --workers=1`: 6/6 passed (3 specs × desktop and mobile).
+  - SQL: Docker was not used this session. The shim, the 5 migrations, `seed.sql` and `tests/rls_security.sql` ran on PGlite 0.3.16 (PostgreSQL 17.5 in WASM, with pgcrypto): seed ok, suite passed. Negative controls:
+    - Without `20261213000100`: seed and the scout-reason assertion fail.
+    - Without `20261209000200`: seed fails on the RLS check, and the suite fails.
+    - Without `20261212000200`: seed fails, and the suite fails at the ISSUE-004 probe.
+  - Mutation checks (change reverted after each): Layout load-error state, draft clearing on sign-out, the presentation-date boundary, the address payload, and swapped arguments in the sandbox contact release. Each made its test fail. The ISSUE-020 test failed before its fix.
+  - One existing test needed a fixture change: the sandbox deadline-day scout now sends a selection reason (ISSUE-016). No assertion was weakened.
+  - Not verified: a real Supabase project or GoTrue, multiple real devices, evaluation with real users, browsers other than Chromium, the `ja` locale by screenshot.
+- **Issues:** ISSUE-014 to ISSUE-020 (found and resolved this session). ISSUE-010, ISSUE-011 and ISSUE-013 remain open.
+- **Status by task** (changes this session; others as in the 2026-12-12 summaries):
+
+  | Task | Status |
+  |---|---|
+  | 02 | ① ERD added. ⑤ demo data: sandbox done; Supabase demo data is a documented manual step. ③ still needs the real project (ISSUE-011). |
+  | 04 | ⑦ load, empty and error states now distinct; drafts preserved; pages wait for the account's data (ISSUE-020). |
+  | 06 | ② technologies added; ⑦ evidence wording corrected. |
+  | 07 | ① address added; contact rule awaits DEC-008. Presentation time fixed. |
+  | 09, 10 | Wording and audience fixed; `prior_intern` awaits DEC-006. |
+  | 11, 13 | Scout reason enforced on the server; no scout button for private students. |
+  | 12 | ⑤ interview time fixed; `withdrawn` state awaits DEC-007. |
+  | 15 | ③ order fixed. |
+  | 16 | ① journey covers recommendations in demo mode. ①②③⑤ on the real database and with real users are still open. ② a single company test using the newly posted listing end to end is not written. ④ a human usability review is open. |
+  | 17 | ④ guide updated. ①②③⑤ blocked on deployment (ISSUE-011). |
+
+- **Remaining work and decisions needed:**
+  - ISSUE-011 steps by the owner. Target in the spec: the URL is ready before the 16/12 class (Task 17 ⑤).
+  - Answers to DEC-001 to DEC-008.
+  - Task 01 ③: the owner confirms on GitHub that teammates accepted their invitations.
+  - Process note: Phase 2 commits, including this one, went to `main` by fast-forward without a teammate PR review, at the owner's explicit request. Teammates can review the commits afterwards (for example on GitHub's commit view) and record the result.
+- **Suggested spreadsheet notes:**
+  - N: Spec gaps from the requirement-level audit fixed for Tasks 02, 04, 06, 07, 10, 12, 13, 15. Tasks 16 and 17 still need the real Supabase/Vercel setup and user evaluation.
+  - O: ISSUE-014 to ISSUE-020 (missing fields/ERD, time-zone shift, scout reason, recommendation order, matching texts, load-error/draft handling, empty profile form after login) found and fixed the same day, with tests.
+  - P: DEC-006 (`prior_intern` approximation), DEC-007 (`withdrawn` state), DEC-008 (contact visibility) need the team's confirmation.
+- **Git:**
+  - Committed on `feat/phase2-audit-gap-fixes`.
+  - Meanwhile `origin/main` had moved to `8fea501`, a one-line README edit pushed by a teammate. The branch was rebased onto it and that edit was kept unchanged; it only touches README line 3.
+  - Then `main` was fast-forward merged and pushed to `origin` at the owner's explicit request.

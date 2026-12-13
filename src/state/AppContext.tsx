@@ -21,6 +21,7 @@ import {
 } from '../features/types';
 import type {LoginInput, RegisterInput, RegisterResult, SaveApplicationInput, UpdateApplicationStatusInput} from '../lib/backend';
 import {getBackendClient} from '../lib/backendFactory';
+import {clearAllFormDrafts} from '../lib/formUtils';
 import {translate} from '../lib/i18n';
 import {LocalSandboxBackend, SANDBOX_AUTH, SANDBOX_STORE} from '../lib/localSandbox';
 import {AUTH_STORE, LANG_STORE, readStorage, STORE, writeStorage} from '../lib/storage';
@@ -64,6 +65,11 @@ interface AppState {
   mode: 'supabase' | 'demo';
   loading: boolean;
   loadError: string | null;
+  /**
+   * True once domain data for the current user has loaded successfully. With loadError set and
+   * dataReady false, lists are not "empty" but unknown, so pages must show the error, not an empty state.
+   */
+  dataReady: boolean;
   user: AuthSessionUser | null;
   authenticated: boolean;
   language: AppLanguage;
@@ -178,6 +184,8 @@ export function AppProvider({children}: {children: ReactNode}) {
   const backend = getBackendClient();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // Id of the account whose domain data was last applied successfully ('' = signed-out data).
+  const [dataOwnerId, setDataOwnerId] = useState<string | null>(null);
   const [user, setUser] = useState<AuthSessionUser | null>(null);
   const [language, updateLanguage] = useState<AppLanguage>(() =>
     readStorage(LANG_STORE) === 'vi' ? 'vi' : 'ja',
@@ -208,6 +216,9 @@ export function AppProvider({children}: {children: ReactNode}) {
   const savingBookmarksRef = useRef(new Set<string>());
 
   const commitUser = useCallback((next: AuthSessionUser | null) => {
+    // Unsaved form drafts belong to the signed-in account. Every way the account changes (logout in
+    // this or another tab, an expired session, switching accounts) drops them.
+    if (userRef.current && userRef.current.id !== next?.id) clearAllFormDrafts();
     userRef.current = next;
     setUser(next);
   }, []);
@@ -327,6 +338,7 @@ export function AppProvider({children}: {children: ReactNode}) {
       const snapshot = await fetchDomainData(activeUser);
       if (requestId !== undefined && requestId !== requestIdRef.current) return;
       applyDomainData(snapshot);
+      setDataOwnerId(activeUser?.id ?? '');
     },
     [applyDomainData, fetchDomainData],
   );
@@ -358,6 +370,7 @@ export function AppProvider({children}: {children: ReactNode}) {
         commitUser(sameJson(userRef.current, sessionUser) ? userRef.current : sessionUser);
         applyPreferredLanguage(sessionUser);
         applyDomainData(snapshot);
+        setDataOwnerId(sessionUser?.id ?? '');
         setLoadError(null);
       } catch (err) {
         if (requestId === requestIdRef.current) setLoadError(errorKey(err));
@@ -1067,6 +1080,7 @@ export function AppProvider({children}: {children: ReactNode}) {
     mode: backend.mode,
     loading,
     loadError,
+    dataReady: Boolean(user) && dataOwnerId === user?.id,
     user,
     authenticated: Boolean(user),
     language,
