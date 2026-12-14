@@ -1,6 +1,5 @@
 import {Link} from 'react-router-dom';
 import type {
-  EligibilityStatus,
   MatchNextAction,
   MatchReason,
   MatchResult,
@@ -9,19 +8,38 @@ import type {
 import {getSkillLabel} from '../features/skills/catalog';
 import type {AchievementModel, ProjectModel} from '../features/types';
 import {useApp} from '../state/AppContext';
-import {ProgressBar, ScoreRing, SkillBadges} from './ui';
+import {ButtonLink, ProgressBar, ScoreRing, SkillBadges} from './ui';
 
-const ELIGIBILITY_VIEW: Record<EligibilityStatus, {css: string; key: string}> = {
-  eligible: {css: 'accepted', key: 'matching.eligible'},
-  partial: {css: 'pending', key: 'matching.partial'},
-  insufficient_data: {css: 'pending', key: 'matching.insufficientData'},
-  ineligible: {css: 'declined', key: 'matching.ineligible'},
-};
-
-export function EligibilityBadge({eligibility}: {eligibility: EligibilityStatus}) {
+export function MatchFitBadges({match}: {match: MatchResult}) {
   const {t} = useApp();
-  const view = ELIGIBILITY_VIEW[eligibility] || ELIGIBILITY_VIEW.ineligible;
-  return <span className={`status ${view.css}`}>{t(view.key)}</span>;
+  const open = match.eligibility !== 'ineligible';
+  const unchecked = match.reasons.some(reason => reason.code === 'conditions_not_set');
+  const conditionKey = !match.conditionsSatisfied ? 'warning' : unchecked ? 'unchecked' : 'aligned';
+  return (
+    <>
+      <span className={`status ${open ? 'accepted' : 'declined'}`}>
+        {t(open ? 'applications.open' : 'applications.closed')}
+      </span>
+      <span className={`status ${conditionKey === 'aligned' ? 'accepted' : 'pending'}`}>
+        {t(`matching.fit.${conditionKey}`)}
+      </span>
+    </>
+  );
+}
+
+export function ApplicationActionLink({match, small = false}: {match: MatchResult; small?: boolean}) {
+  const {applications, t} = useApp();
+  const existing = applications.find(app => app.internshipId === match.internshipId);
+  if (!existing && match.eligibility === 'ineligible') return null;
+  return (
+    <ButtonLink
+      to={existing ? `/applications?id=${encodeURIComponent(existing.id)}` : `/internships/${encodeURIComponent(match.internshipId)}#apply`}
+      primary={!small}
+      small={small}
+    >
+      {t(existing ? 'applications.viewProgress' : 'dashboard.applyNow')}
+    </ButtonLink>
+  );
 }
 
 const SKILL_STATUS_VIEW: Record<SkillEvidenceStatus, {css: string; mark: string}> = {
@@ -119,11 +137,16 @@ export function NextActionList({
   internshipId?: string;
   projects?: ProjectModel[];
 }) {
-  const {language, skills, t} = useApp();
+  const {applications, language, skills, t} = useApp();
+  const alreadyApplied = applications.some(app => app.internshipId === internshipId);
+  const visibleActions = alreadyApplied
+    ? actions.filter(action => action.code !== 'ready_to_apply' && action.code !== 'apply_with_learning_plan')
+    : actions;
+  if (!visibleActions.length) return null;
   const projectMap = new Map(projects.map(p => [p.id, p]));
   return (
     <ul className="action-list">
-      {actions.map((act, idx) => (
+      {visibleActions.map((act, idx) => (
         <li key={`${act.code}-${idx}`} className={act.priority === 'high' ? 'high' : undefined}>
           <Link to={nextActionPath(act, internshipId)}>{t(`matching.action.${act.code}`)}</Link>
           {act.code === 'complete_project_details' && act.projectIds?.length ? (
@@ -182,7 +205,12 @@ export default function MatchBreakdown({
   /** Company viewers get company wording for reasons and the no-data notice. */
   audience?: MatchAudience;
 }) {
-  const {language, skills, t} = useApp();
+  const {applications, language, skills, t} = useApp();
+  const listingId = internshipId || match.internshipId;
+  const alreadyApplied = applications.some(app => app.internshipId === listingId);
+  const nextActions = alreadyApplied
+    ? match.nextActions.filter(action => action.code !== 'ready_to_apply' && action.code !== 'apply_with_learning_plan')
+    : match.nextActions;
   const projectMap = new Map(projects.map(p => [p.id, p]));
   const achievementMap = new Map(achievements.map(a => [a.id, a]));
   const matchedById = new Map(match.matchedSkills.map(m => [m.skillId, m]));
@@ -207,7 +235,7 @@ export default function MatchBreakdown({
         <div className="match-summary-meta">
           <div className="match-title-row">
             <strong>{t('matching.scoreLabel')}</strong>
-            <EligibilityBadge eligibility={match.eligibility} />
+            <MatchFitBadges match={match} />
           </div>
           <p className="tiny muted">{t('matching.disclaimer')}</p>
           <p className="tiny muted">{t('matching.referenceOnly')}</p>
@@ -377,12 +405,12 @@ export default function MatchBreakdown({
         </div>
       </div>
 
-      {showActions && match.nextActions.length > 0 && (
+      {showActions && nextActions.length > 0 && (
         <div className="match-actions">
           <strong>{t('dashboard.nextActions')}</strong>
           <NextActionList
-            actions={match.nextActions}
-            internshipId={internshipId || match.internshipId}
+            actions={nextActions}
+            internshipId={listingId}
             projects={projects}
           />
         </div>

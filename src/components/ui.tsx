@@ -4,6 +4,16 @@ import {isDeadlinePassed, localDateString} from '../features/matching/engine';
 import {getSkillLabel} from '../features/skills/catalog';
 import type {StudentSkillItem} from '../features/types';
 import {useApp} from '../state/AppContext';
+import Icon from './Icon';
+
+export function FieldError({id, children}: {id: string; children: ReactNode}) {
+  return (
+    <span id={id} className="field-error tiny" role="alert">
+      <Icon name="close" size={14} />
+      {children}
+    </span>
+  );
+}
 
 export function Heading({
   title,

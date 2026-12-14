@@ -122,7 +122,7 @@ test('new student and company complete the apply, interview, scout and messaging
   await scoutRow.getByRole('link', {name: 'Chi tiết'}).click();
   await expect(page.getByText('Your HTML/CSS project fits our QA team.')).toBeVisible();
   await page.getByRole('button', {name: 'Chấp nhận', exact: true}).click();
-  await expect(page.locator('.status.accepted')).toBeVisible();
+  await expect(page.getByText('Đã chấp nhận', {exact: true})).toBeVisible();
   await page.getByRole('button', {name: 'Nhắn tin'}).click();
   await page.getByPlaceholder('Nhập tin nhắn...').fill(MESSAGE_FROM_STUDENT);
   await page.getByRole('button', {name: 'Gửi', exact: true}).click();

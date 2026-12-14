@@ -1,3 +1,4 @@
+import {interviewDateError, interviewLocationError} from '../features/applications/interview';
 import {CANONICAL_SKILLS, SKILL_IDS, type CanonicalSkill} from '../features/skills/catalog';
 import {
   ServiceError,
@@ -1618,6 +1619,12 @@ export class LocalSandboxBackend implements BackendClient {
     const allowed = ALLOWED_COMPANY_TRANSITIONS[app.status];
     if (!allowed.includes(input.status)) {
       throw new ServiceError('validation', `Invalid transition from ${app.status} to ${input.status}`);
+    }
+    const dateError = interviewDateError(app, input.status, input.interviewAt);
+    if (dateError) throw new ServiceError('validation', dateError);
+    if (input.interviewLocation !== undefined) {
+      const locationError = interviewLocationError(input.interviewLocation);
+      if (locationError) throw new ServiceError('validation', locationError);
     }
     const before = {
       status: app.status,

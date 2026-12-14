@@ -720,4 +720,58 @@ describe('LocalSandboxBackend MVP spec alignment', () => {
       backend.saveCompanyProfile('c1', {...companyInput, logoUrl: 'https://logo.example.com/a.png'}),
     ).resolves.toMatchObject({logoUrl: 'https://logo.example.com/a.png'});
   });
+
+  it('Task 12 ⑤: validates interview dates and locations at the sandbox boundary while preserving history', async () => {
+    await login('sakura');
+    // Blank, invalid, and past dates rejected when scheduling an interview
+    await expect(
+      backend.updateApplicationStatus('c1', 'app1', {status: 'interview', interviewAt: ''}),
+    ).rejects.toMatchObject({code: 'validation', message: 'errors.interview_required'});
+    await expect(
+      backend.updateApplicationStatus('c1', 'app1', {status: 'interview', interviewAt: '2026-02-30T10:00:00Z'}),
+    ).rejects.toMatchObject({code: 'validation', message: 'errors.interview_invalid'});
+    await expect(
+      backend.updateApplicationStatus('c1', 'app1', {status: 'interview', interviewAt: '2020-01-01T10:00:00Z'}),
+    ).rejects.toMatchObject({code: 'validation', message: 'errors.interview_past'});
+
+    // Unsafe URL schemes rejected; legitimate physical location & https URL accepted
+    await expect(
+      backend.updateApplicationStatus('c1', 'app1', {
+        status: 'interview',
+        interviewAt: '2027-01-20T07:00:00Z',
+        interviewLocation: 'javascript:alert(1)',
+      }),
+    ).rejects.toMatchObject({code: 'validation', message: 'errors.interview_location_invalid'});
+    await expect(
+      backend.updateApplicationStatus('c1', 'app1', {
+        status: 'interview',
+        interviewAt: '2027-01-20T07:00:00Z',
+        interviewLocation: 'data:text/html,hi',
+      }),
+    ).rejects.toMatchObject({code: 'validation', message: 'errors.interview_location_invalid'});
+
+    const scheduled = await backend.updateApplicationStatus('c1', 'app1', {
+      status: 'interview',
+      interviewAt: '2027-01-20T07:00:00Z',
+      interviewLocation: 'ハノイオフィス 3F 会議室A',
+      nextStepNote: '履歴書は不要です。',
+    });
+    expect(scheduled.interviewAt).toBe('2027-01-20T07:00:00Z');
+    expect(scheduled.interviewLocation).toBe('ハノイオフィス 3F 会議室A');
+
+    // Historical past interview timestamp can still have unrelated note/status edits
+    const seed = createSandboxSeed();
+    seed.applications[0].status = 'interview';
+    seed.applications[0].interviewAt = '2024-05-01T07:00:00Z';
+    localStorage.setItem(SANDBOX_STORE, JSON.stringify(seed));
+    backend = new LocalSandboxBackend();
+    await login('sakura');
+
+    const editedNote = await backend.updateApplicationStatus('c1', 'app1', {
+      status: 'interview',
+      nextStepNote: 'Updated note for historical interview',
+    });
+    expect(editedNote.interviewAt).toBe('2024-05-01T07:00:00Z');
+    expect(editedNote.nextStepNote).toBe('Updated note for historical interview');
+  });
 });

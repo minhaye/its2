@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState, type FormEvent} from 'react';
+import {useEffect, useMemo, useRef, useState, type FormEvent} from 'react';
 import {Link, useLocation, useParams, useSearchParams} from 'react-router-dom';
 import MatchBreakdown from '../components/MatchBreakdown';
 import {
@@ -8,6 +8,7 @@ import {
   DateTime,
   DeadlineBadge,
   ExternalLink,
+  FieldError,
   Heading,
   NotFound,
   ScoreRing,
@@ -399,6 +400,8 @@ export function InternshipDetail() {
   const internship = internships.find(item => item.id === id);
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
   const [coverMessage, setCoverMessage] = useState('');
+  const [coverError, setCoverError] = useState(false);
+  const coverInput = useRef<HTMLTextAreaElement>(null);
   const [submitting, setSubmitting] = useState(false);
 
   // "#apply" links (from next actions) scroll to the application section once it exists.
@@ -448,7 +451,12 @@ export function InternshipDetail() {
 
   async function submitApplication(event: FormEvent) {
     event.preventDefault();
-    if (submitting || !coverMessage.trim()) return;
+    if (submitting) return;
+    if (!coverMessage.trim()) {
+      setCoverError(true);
+      coverInput.current?.focus();
+      return;
+    }
     setSubmitting(true);
     try {
       const ok = await createApplication({
@@ -626,7 +634,7 @@ export function InternshipDetail() {
               <strong>{t('applications.alreadyApplied')}</strong> —{' '}
               <Status value={existingApp.status} context="application" />
               <div style={{marginTop: '8px'}}>
-                <ButtonLink to="/applications">{t('nav.sApplications')}</ButtonLink>
+                <ButtonLink to={`/applications?id=${encodeURIComponent(existingApp.id)}`}>{t('applications.viewProgress')}</ButtonLink>
               </div>
             </div>
           ) : !isPublished || deadlinePassed ? (
@@ -637,7 +645,9 @@ export function InternshipDetail() {
               </div>
             </div>
           ) : (
-            <form onSubmit={submitApplication} className="form-grid">
+            <>
+            <p className="tiny muted">{t('applications.openExplanation')}</p>
+            <form onSubmit={submitApplication} className="form-grid" noValidate>
               <div className="field full">
                 <label>{t('applications.selectProjects')}</label>
                 {studentBundle.projects.length ? (
@@ -668,11 +678,18 @@ export function InternshipDetail() {
                 <label htmlFor="cover-message">{t('applications.coverMessage')}</label>
                 <textarea
                   id="cover-message"
+                  ref={coverInput}
                   required
+                  aria-invalid={coverError ? true : undefined}
+                  aria-describedby={coverError ? 'cover-message-error' : undefined}
                   maxLength={2000}
                   value={coverMessage}
-                  onChange={e => setCoverMessage(e.target.value)}
+                  onChange={e => {
+                    setCoverMessage(e.target.value);
+                    setCoverError(false);
+                  }}
                 />
+                {coverError && <FieldError id="cover-message-error">{t('errors.cover_required')}</FieldError>}
               </div>
               <div className="field full">
                 <button className="btn primary" type="submit" disabled={submitting}>
@@ -680,6 +697,7 @@ export function InternshipDetail() {
                 </button>
               </div>
             </form>
+            </>
           )}
         </section>
       )}

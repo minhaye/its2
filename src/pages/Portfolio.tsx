@@ -305,6 +305,7 @@ export default function Portfolio() {
 
       <section className="panel">
         <h2>{t('portfolio.verifiedSummary')}</h2>
+        <p className="tiny muted">{t('portfolio.evidenceRuleSummary')}</p>
         <div className="cols">
           <div>
             <h3>{t('portfolio.evidencedSkill')}</h3>

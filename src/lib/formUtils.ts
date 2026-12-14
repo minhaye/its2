@@ -27,7 +27,15 @@ export function localInputToIso(local: string): string {
   if (!match) return '';
   const [, y, mo, d, h, mi, s] = match;
   const date = new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s || 0));
-  return Number.isNaN(date.getTime()) ? '' : date.toISOString();
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.getFullYear() !== Number(y) ||
+    date.getMonth() !== Number(mo) - 1 ||
+    date.getDate() !== Number(d)
+  ) {
+    return '';
+  }
+  return date.toISOString();
 }
 
 /* ------------------------------------------------------------------------------------------

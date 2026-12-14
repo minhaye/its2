@@ -261,17 +261,17 @@ function ProfileForm({
     const trimmedName = fullName.trim();
     const trimmedMajor = major.trim();
     if (!trimmedName || !trimmedMajor) {
-      setNotice('profile.requiredMissing');
+       setNotice('profile.requiredMissing', 'error');
       return;
     }
     const parsedHours = weeklyHours.trim() ? Number(weeklyHours) : null;
     if (parsedHours !== null && (Number.isNaN(parsedHours) || !isValidWeeklyHours(parsedHours))) {
-      setNotice('profile.weeklyHoursInvalid');
+       setNotice('profile.weeklyHoursInvalid', 'error');
       return;
     }
     const trimmedAvatar = avatarUrl.trim();
     if (!isValidOptionalImageUrl(trimmedAvatar)) {
-      setNotice('errors.image_url_invalid');
+       setNotice('errors.image_url_invalid', 'error');
       return;
     }
     setSaving(true);
@@ -392,7 +392,7 @@ function ProfileForm({
       </section>
 
       <section className="panel">
-        <form className="form-grid" onSubmit={submit}>
+        <form className="form-grid" onSubmit={submit} noValidate>
           <Field
             name="name"
             label="名前 *"
@@ -582,6 +582,7 @@ function ProfileForm({
 
           <div className="field full">
             <label>{t('profile.skillsManager')}</label>
+            <p className="help">{t('profile.skillsEvidenceHint')}</p>
             <input
               type="search"
               placeholder={t('profile.skillSearch')}

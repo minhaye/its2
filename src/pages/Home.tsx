@@ -1,7 +1,7 @@
 import {useMemo, useState, type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
 import Icon from '../components/Icon';
-import {EligibilityBadge, NextActionList, ReasonList} from '../components/MatchBreakdown';
+import {ApplicationActionLink, MatchFitBadges, NextActionList, ReasonList} from '../components/MatchBreakdown';
 import OnboardingGuide from '../components/OnboardingGuide';
 import {
   Avatar,
@@ -17,6 +17,7 @@ import {
   Status,
 } from '../components/ui';
 import {hasSkillData, isListingOpen, isProjectEvidence, summarizeStudentSkillEvidence} from '../features/matching/engine';
+import {applicationGuidanceKey, interviewInstant} from '../features/applications/interview';
 import {
   computeCompanyRecommendations,
   computeInternshipRecommendations,
@@ -131,8 +132,13 @@ export default function Home() {
 
   // Aggregated next actions: time-sensitive items first, then missing profile groups.
   const actions: DashboardAction[] = [];
-  for (const app of sortedApps) {
-    if (app.status === 'interview' && app.interviewAt) {
+  const now = Date.now();
+  const upcoming = applications
+    .filter(app => app.status === 'interview')
+    .map(app => ({app, instant: interviewInstant(app.interviewAt)}))
+    .filter(({instant}) => instant > now)
+    .sort((a, b) => a.instant - b.instant);
+  for (const {app} of upcoming) {
       actions.push({
         key: `interview-${app.id}`,
         to: `/applications?id=${encodeURIComponent(app.id)}`,
@@ -145,7 +151,6 @@ export default function Home() {
           </>
         ),
       });
-    }
   }
   if (pendingScouts.length) {
     actions.push({
@@ -168,7 +173,9 @@ export default function Home() {
       text: `${t('dashboard.action.completeItem', {item: t(`onboarding.check.${item.id}`)})} — ${t(`onboarding.hint.${item.id}`)}`,
     });
   }
-  const topRec = hasData ? listingRecs.find(rec => rec.match.score !== null) : undefined;
+  const topRec = hasData
+    ? listingRecs.find(rec => rec.match.score !== null && !appliedIds.has(rec.internship.id))
+    : undefined;
   // Mirrors OnboardingGuide: the guide hides itself once all three steps are done.
   const guideStepsDone =
     Boolean(profile.major && studentBundle.skills.length) &&
@@ -285,6 +292,7 @@ export default function Home() {
           </div>
         )}
         <p className="tiny muted">{t('matching.disclaimer')}</p>
+        <p className="tiny muted">{t('matching.recommendationOrder')}</p>
 
         {listingRecs.length ? (
           <div className="cards-grid">
@@ -306,7 +314,7 @@ export default function Home() {
                     <ScoreRing score={match.score} label={t('matching.scoreLabel')} />
                   </div>
                   <div className="heading-badges">
-                    <EligibilityBadge eligibility={match.eligibility} />
+                    <MatchFitBadges match={match} />
                     <DeadlineBadge deadline={internship.applicationDeadline} />
                   </div>
                   <div>
@@ -356,11 +364,7 @@ export default function Home() {
                     <ButtonLink to={path} primary small>
                       {t('詳細を見る')}
                     </ButtonLink>
-                    {!appliedIds.has(internship.id) && match.eligibility !== 'ineligible' && (
-                      <ButtonLink to={`${path}#apply`} small>
-                        {t('dashboard.applyNow')}
-                      </ButtonLink>
-                    )}
+                    <ApplicationActionLink match={match} small />
                     <ButtonLink to={`/matching?internship=${encodeURIComponent(internship.id)}`} small>
                       {t('matching.viewAnalysis')}
                     </ButtonLink>
@@ -452,12 +456,12 @@ export default function Home() {
                       <Status value={app.status} context="application" />
                     </td>
                     <td className="tiny" data-label={t('applications.nextStep')}>
-                      {app.status === 'interview' && app.interviewAt && (
+                       {app.status === 'interview' && interviewInstant(app.interviewAt) > now && (
                         <div>
                           <DateTime value={app.interviewAt} />
                         </div>
                       )}
-                      <span className="text-pre">{app.nextStepNote || '—'}</span>
+                       <span>{t(applicationGuidanceKey(app, now))}</span>
                     </td>
                   </tr>
                 ))}

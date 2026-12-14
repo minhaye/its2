@@ -231,7 +231,7 @@ describe('Phase 2 Student & Company Platform', () => {
     });
     await user.click(screen.getByRole('button', {name: 'Lưu'}));
     await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent('Không thể lưu dữ liệu');
+      expect(screen.getByRole('alert')).toHaveTextContent('Không thể lưu dữ liệu');
     });
     expect(screen.getByRole('heading', {name: 'Chỉnh sửa hồ sơ'})).toBeInTheDocument();
   });
@@ -413,6 +413,7 @@ describe('Phase 2 Student & Company Platform', () => {
     });
     const statusSelect = screen.getAllByLabelText('Cập nhật trạng thái xét tuyển')[0];
     await user.selectOptions(statusSelect, 'interview');
+    await user.type(screen.getAllByLabelText('Lịch phỏng vấn / trao đổi')[0], '2027-01-20T10:00');
     await user.click(screen.getAllByRole('button', {name: 'Lưu'})[0]);
     await waitFor(() => {
       expect(screen.getByRole('status')).toHaveTextContent('Đã cập nhật trạng thái ứng tuyển');
@@ -504,5 +505,133 @@ describe('Phase 2 Student & Company Platform', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Liên kết xác nhận không hợp lệ hoặc đã hết hạn');
     // Demo mode has no confirmation emails, so no resend action is offered.
     expect(screen.queryByRole('button', {name: 'Gửi lại email xác nhận'})).not.toBeInTheDocument();
+  });
+
+  it('shows error toast styling (alert role, not success) for validation failures in both locales', async () => {
+    const {user} = await mount('/profile');
+    const nameInput = screen.getByLabelText('Họ tên *');
+    await user.clear(nameInput);
+    await user.type(nameInput, '   ');
+    await user.click(screen.getByRole('button', {name: 'Lưu'}));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveClass('toast-error');
+    expect(alert).toHaveTextContent('Họ tên và chuyên ngành là bắt buộc');
+
+    await user.click(screen.getByRole('button', {name: '日本語'}));
+    await user.click(screen.getByRole('button', {name: '保存する'}));
+    const jaAlert = await screen.findByRole('alert');
+    expect(jaAlert).toHaveClass('toast-error');
+    expect(jaAlert).toHaveTextContent('名前と専攻は必須です');
+  });
+
+  it('validates application cover message and interview scheduling with localized feedback in ja and vi', async () => {
+    const studentView = await mount('/internships/j1');
+    await studentView.user.click(screen.getByRole('button', {name: 'Nộp đơn ứng tuyển bằng Portfolio'}));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Vui lòng nhập lời giới thiệu và lý do ứng tuyển.');
+    expect(screen.getByLabelText('Lời giới thiệu & lý do ứng tuyển *')).toHaveAttribute('aria-invalid', 'true');
+
+    await studentView.user.click(screen.getByRole('button', {name: '日本語'}));
+    await studentView.user.click(screen.getByRole('button', {name: 'ポートフォリオを添えて応募する'}));
+    expect(await screen.findByRole('alert')).toHaveTextContent('志望動機・自己PRメッセージを入力してください。');
+    studentView.unmount();
+
+    const companyView = await mount('/company/applications', 'u_c1');
+    const statusSelect = screen.getAllByLabelText('Cập nhật trạng thái xét tuyển')[0];
+    await companyView.user.selectOptions(statusSelect, 'interview');
+    await companyView.user.click(screen.getAllByRole('button', {name: 'Lưu'})[0]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Vui lòng nhập ngày giờ khi chuyển sang Lịch phỏng vấn');
+
+    await companyView.user.type(screen.getAllByLabelText('Lịch phỏng vấn / trao đổi')[0], '2020-01-01T10:00');
+    await companyView.user.click(screen.getAllByRole('button', {name: 'Lưu'})[0]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Vui lòng chọn thời gian phỏng vấn trong tương lai');
+
+    await companyView.user.clear(screen.getAllByLabelText('Lịch phỏng vấn / trao đổi')[0]);
+    await companyView.user.type(screen.getAllByLabelText('Lịch phỏng vấn / trao đổi')[0], '2027-01-20T10:00');
+    await companyView.user.type(screen.getAllByLabelText('Địa điểm / Link phỏng vấn')[0], 'javascript:alert(1)');
+    await companyView.user.click(screen.getAllByRole('button', {name: 'Lưu'})[0]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('không chấp nhận giao thức URL không an toàn');
+  });
+
+  it('excludes past interviews from Home upcoming actions while preserving historical records and company notes', async () => {
+    const seed = createSandboxSeed();
+    seed.applications[0].status = 'interview';
+    seed.applications[0].interviewAt = '2024-05-01T07:00:00Z';
+    seed.applications[0].interviewLocation = 'https://meet.example.com/demo-room';
+    seed.applications[0].nextStepNote = '記録メモ：ポートフォリオ確認済み';
+    localStorage.setItem(SANDBOX_STORE, JSON.stringify(seed));
+
+    const home = await mount('/');
+    expect(home.container.querySelector('.action-list a[href*="interview"]')).toBeNull();
+    expect(screen.queryByText(/Lịch phỏng vấn: ソフトウェアテスト実習/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Thời gian phỏng vấn đã qua/)).toBeInTheDocument();
+    home.unmount();
+
+    await mount('/applications');
+    expect(screen.getByText('Thời gian phỏng vấn đã ghi nhận')).toBeInTheDocument();
+    expect(screen.getByText('Ghi chú / hướng dẫn từ doanh nghiệp')).toBeInTheDocument();
+    expect(screen.getByText('記録メモ：ポートフォリオ確認済み')).toBeInTheDocument();
+    const safeLink = screen.getByRole('link', {name: 'https://meet.example.com/demo-room'});
+    expect(safeLink).toHaveAttribute('target', '_blank');
+    expect(safeLink).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('never renders unsafe interview location schemes as links and suppresses duplicate apply advice for applied listings', async () => {
+    const seed = createSandboxSeed();
+    seed.applications[0].status = 'interview';
+    seed.applications[0].interviewAt = '2027-01-20T07:00:00Z';
+    seed.applications[0].interviewLocation = 'javascript:alert(1)';
+    localStorage.setItem(SANDBOX_STORE, JSON.stringify(seed));
+
+    const apps = await mount('/applications');
+    expect(screen.getByText('javascript:alert(1)')).toBeInTheDocument();
+    expect(screen.queryByRole('link', {name: 'javascript:alert(1)'})).not.toBeInTheDocument();
+    apps.unmount();
+
+    // s1 already applied to j2 (app1): matching breakdown for j2 must not suggest applying again.
+    await mount('/matching?internship=j2');
+    const progressLinks = screen.getAllByRole('link', {name: 'Xem tiến độ ứng tuyển'});
+    expect(progressLinks.length).toBeGreaterThan(0);
+    expect(progressLinks[0]).toHaveAttribute('href', '/applications?id=app1');
+    expect(screen.queryByText(/Bạn đáp ứng tốt yêu cầu! Có thể ứng tuyển ngay/)).not.toBeInTheDocument();
+  });
+
+  it('indexes achievement/certificate skill tags in company candidate search without changing declared evidence', async () => {
+    const {user} = await mount('/company/candidates', 'u_c1');
+    await user.selectOptions(screen.getByLabelText('Vị trí đang tuyển'), 'j2');
+    await user.type(screen.getByLabelText('Tìm sinh viên'), 'Teamwork');
+    // s1 has Teamwork only via achievement a1 (not on p1 or profile), so search finds s1
+    expect(screen.getByText('高橋 未来')).toBeInTheDocument();
+    // Evidence status remains declared (supporting claim), not project-evidenced
+    const card = screen.getByText('高橋 未来').closest('article')!;
+    expect(within(card).getByTitle('Tự khai báo / tham khảo (chưa có dự án minh chứng)')).toHaveTextContent('Làm việc nhóm');
+  });
+
+  it('prioritizes condition-compatible recommendations before higher-score listings with condition warnings', async () => {
+    await mount('/');
+    const recSection = screen.getByRole('heading', {name: 'Vị trí thực tập gợi ý cho bạn'}).closest('section')!;
+    const cards = within(recSection).getAllByRole('article');
+    // j5 (56%, condition-aligned) ranks ahead of j1 (94%, availability mismatch)
+    expect(within(cards[0]).getByRole('link', {name: 'UI/UX・フロントエンド改善インターン'})).toBeInTheDocument();
+    expect(within(cards[0]).getByText('Khớp điều kiện')).toBeInTheDocument();
+    expect(within(cards[1]).getByRole('link', {name: 'Web開発インターン'})).toBeInTheDocument();
+    expect(within(cards[1]).getByText('Có điều kiện cần lưu ý')).toBeInTheDocument();
+    expect(within(recSection).getByText(/Thứ tự gợi ý ưu tiên các vị trí khớp điều kiện thực tập trước/)).toBeInTheDocument();
+  });
+
+  it('logs out from student /portfolio and lands cleanly on /company when logging in as a company', async () => {
+    const {user} = await mount('/portfolio?student=s1', 's1');
+    expect(screen.getByRole('heading', {name: '高橋 未来'})).toBeInTheDocument();
+    await user.click(screen.getByRole('button', {name: 'Đăng xuất'}));
+    expect(await screen.findByRole('heading', {name: 'Đăng nhập'})).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Email / Tên đăng nhập'), 'sakura');
+    await user.type(screen.getByLabelText('Mật khẩu'), '4444');
+    await user.click(screen.getByRole('button', {name: 'Đăng nhập'}));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', {name: 'Trang chủ doanh nghiệp'})).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Không tìm thấy thông tin')).not.toBeInTheDocument();
   });
 });

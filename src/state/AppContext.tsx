@@ -74,10 +74,11 @@ interface AppState {
   authenticated: boolean;
   language: AppLanguage;
   notice: string;
+  noticeIsError: boolean;
   warning: boolean;
   t: (keyOrRaw: string, params?: Record<string, string | number>) => string;
   setLanguage: (value: AppLanguage) => void;
-  setNotice: (message: string) => void;
+  setNotice: (message: string, tone?: 'error') => void;
   clearNotice: () => void;
 
   skills: CanonicalSkill[];
@@ -190,7 +191,10 @@ export function AppProvider({children}: {children: ReactNode}) {
   const [language, updateLanguage] = useState<AppLanguage>(() =>
     readStorage(LANG_STORE) === 'vi' ? 'vi' : 'ja',
   );
-  const [notice, setNotice] = useState('');
+  const [notice, updateNotice] = useState({message: '', isError: false});
+  const setNotice = useCallback((message: string, tone?: 'error') => {
+    updateNotice({message, isError: tone === 'error'});
+  }, []);
   const [warning, setWarning] = useState(false);
 
   const [skills, setSkills] = useState<CanonicalSkill[]>([]);
@@ -238,11 +242,11 @@ export function AppProvider({children}: {children: ReactNode}) {
       // domain rule violations; use it when it has a translation, else the generic code key.
       const specific = err.message;
       const isKnownKey = /^errors\.[a-zA-Z_]+$/.test(specific) && translate(specific, 'ja') !== specific;
-      setNotice(isKnownKey ? specific : `errors.${err.code}`);
+      setNotice(isKnownKey ? specific : `errors.${err.code}`, 'error');
       return;
     }
-    setNotice('errors.unknown');
-  }, []);
+    setNotice('errors.unknown', 'error');
+  }, [setNotice]);
 
   const syncCorruptWarning = useCallback(() => {
     if (backend instanceof LocalSandboxBackend) {
@@ -547,7 +551,7 @@ export function AppProvider({children}: {children: ReactNode}) {
     (next: AppLanguage) => {
       updateLanguage(next);
       if (!writeStorage(LANG_STORE, next)) {
-        setNotice('保存できませんでした。ブラウザの保存設定をご確認ください。');
+        setNotice('保存できませんでした。ブラウザの保存設定をご確認ください。', 'error');
       }
       if (user) {
         void backend
@@ -626,12 +630,12 @@ export function AppProvider({children}: {children: ReactNode}) {
     }
     commitUser(null);
     setLoadError(null);
-    setNotice(failed ? 'errors.logoutFailed' : '');
+    setNotice(failed ? 'errors.logoutFailed' : '', failed ? 'error' : undefined);
     await loadDomainData(null, requestId).catch(() => undefined);
   }, [backend, commitUser, loadDomainData]);
 
   const missingCompany = useCallback(() => {
-    setNotice('errors.noCompanyMembership');
+    setNotice('errors.noCompanyMembership', 'error');
     return false;
   }, []);
 
@@ -1084,7 +1088,8 @@ export function AppProvider({children}: {children: ReactNode}) {
     user,
     authenticated: Boolean(user),
     language,
-    notice,
+    notice: notice.message,
+    noticeIsError: notice.isError,
     warning,
     t,
     setLanguage,

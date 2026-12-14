@@ -15,6 +15,7 @@ describe('datetime-local round trip (interview and presentation times)', () => {
   it('treats empty or invalid values as empty', () => {
     expect(localInputToIso('')).toBe('');
     expect(localInputToIso('not a date')).toBe('');
+    expect(localInputToIso('2026-02-30T10:00')).toBe('');
     expect(isoToLocalInput('')).toBe('');
     expect(isoToLocalInput(null)).toBe('');
     expect(isoToLocalInput('garbage')).toBe('');

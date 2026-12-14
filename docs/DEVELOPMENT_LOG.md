@@ -261,6 +261,8 @@ No entries have been added by this handoff package. Add real issues below as the
     - The 6 RPC signatures, the status/enum values against the `CHECK` constraints, and the 26 seeded skill IDs against `src/features/skills/catalog.ts` all match.
     - `rls_security.sql` passed again.
     - A full local Supabase stack (Auth, PostgREST) was not started: downloading the Supabase CLI was blocked by the agent's tool permissions. The owner can allow it, or deploy as planned.
+  - 2026-12-12 (repository sync and status check): no production URL was found in the repository. GitHub's deployment and commit-status endpoints returned HTTP 404 for the available GitHub CLI account; this does not establish whether a Vercel deployment exists. Production Supabase verification remains open.
+  - 2026-12-12 (live deployment check): the owner supplied `https://its2-omega.vercel.app/`. The frontend is live in Local Sandbox mode. Production Supabase configuration and verification remain open.
 
 ### ISSUE-012 — New theme layer broke the mobile shell and the next-action rows
 - Related task IDs: 04
@@ -426,6 +428,54 @@ No entries have been added by this handoff package. Add real issues below as the
 - Status: Resolved (demo mode with simulated latency); not verified against real Supabase (ISSUE-011).
 - Resolution date: 2026-12-13
 - Verification and results: New `App.test.tsx` case. It delays `getStudentBundle` by 50 ms, logs in with `/profile` as the target, and checks that the major field shows the saved value. Before the fix the field was empty (test failed); after the fix it passes.
+- History / follow-up: none.
+
+### ISSUE-021 — Interview scheduling accepted incomplete and past dates
+- Related task IDs: 04, 12, 14, 15, 16, 17
+- Date discovered: 2026-12-14
+- Problem / cause: The status form and sandbox mutation accepted an empty or unvalidated interview timestamp, and `localInputToIso` could roll over impossible calendar dates (e.g., Feb 30). Student Home and Company Dashboard checked only status/timestamp presence or raw `Date.parse`, allowing past interviews to appear as upcoming. The upstream wall-clock conversion fix (ISSUE-015) is present and addresses a different problem.
+- Countermeasure: Actual. Added `src/features/applications/interview.ts` (`interviewInstant`, `interviewDateError`, `isUpcomingInterview`, `applicationGuidanceKey`), updated `localInputToIso` in `src/lib/formUtils.ts` to reject rolled-over calendar dates, enforced `interviewDateError` in both `CompanyApplications.tsx` (`noValidate` + inline `FieldError` + focus) and `LocalSandboxBackend.updateApplicationStatus`, preserved unchanged historical past timestamps on unrelated edits, and filtered upcoming actions on `Home.tsx` and `CompanyDashboard.tsx` using `interviewInstant(interviewAt) > now`.
+- Responsible person/role: implementer (coding agent)
+- Target date: not set
+- Status: Resolved
+- Resolution date: 2026-12-14
+- Verification and results: `src/features/applications/interview.test.ts` (5/5), `src/lib/formUtils.test.ts` (11/11), `src/lib/localSandbox.test.ts` (27/27), `src/App.test.tsx` (31/31), and Playwright `tests/browser/demo-journey.spec.ts` (desktop & mobile in `Asia/Ho_Chi_Minh`, including double-save round-trip on `2027-01-15T14:00`) all passed.
+- History / follow-up: none.
+
+### ISSUE-022 — Application guidance and validation feedback could mislead
+- Related task IDs: 04, 10, 12, 15, 16
+- Date discovered: 2026-12-14
+- Problem / cause: Match advice and application links (`Home.tsx`, `Matching.tsx`, `MatchBreakdown.tsx`, `Internships.tsx`) could suggest applying again to an already-applied listing. Progress views had no status-derived guidance separate from company-authored notes. `Layout.tsx` inferred error toast severity from key prefixes or Japanese text, causing validation notices in `Profile.tsx`, `Projects.tsx`, `CompanyProfile.tsx`, and `CompanyInternships.tsx` to show a success check icon. Forms without `noValidate` could trigger browser-locale native validation prompts instead of app-localized feedback.
+- Countermeasure: Actual. Filtered apply-only actions and switched CTAs to `applications.viewProgress` (`/applications?id=...`) when an application exists; separated `applications.nextStep` (status-derived `applicationGuidanceKey`) from `applications.companyNote` in `Applications.tsx`, `Home.tsx`, and `CompanyApplications.tsx`; added explicit `noticeIsError` (`tone?: 'error'`) in `AppContext.tsx` and `Layout.tsx` (`role="alert"`, error icon); added `noValidate` + localized accessible validation (`FieldError`, `aria-invalid`, `aria-describedby`) on `Internships.tsx`, `CompanyApplications.tsx`, `Login.tsx`, `Profile.tsx`, and `Projects.tsx`; fixed `logout` in `AppContext.tsx` to clear notices without `isError: true`.
+- Responsible person/role: implementer (coding agent)
+- Target date: not set
+- Status: Resolved
+- Resolution date: 2026-12-14
+- Verification and results: `src/App.test.tsx` verified error toast `role="alert"` + `toast-error` class and localized `ja`/`vi` validation errors; Playwright `demo-journey.spec.ts` verified Japanese validation under an `en-US` browser locale.
+- History / follow-up: none.
+
+### ISSUE-023 — Match labels conflated open applications with fit; achievement tags were omitted from candidate search
+- Related task IDs: 04, 06, 08, 09, 10, 11, 15, 16
+- Date discovered: 2026-12-14
+- Problem / cause: `EligibilityBadge` displayed `応募可能` even when condition warnings were present; recommendation ordering (conditions first, score second) had no direct explanation; `CompanyCandidates.tsx` omitted achievement skill tags/titles and English skill aliases from candidate search; skill evidence wording across `Profile.tsx`, `Portfolio.tsx`, and `MatchBreakdown.tsx` needed clearer distinction between project-evidenced (1 pt) and declared/achievement-only (0.5 pt).
+- Countermeasure: Actual. Replaced `EligibilityBadge` with `MatchFitBadges` (separating `applications.open`/`closed` from `matching.fit.aligned`/`warning`/`unchecked`), added `applications.openExplanation` and `matching.recommendationOrder` in `ja`/`vi`, added evidence-rule hints on `Profile.tsx` and `Portfolio.tsx`, and indexed `bundle.achievements` skill tags (with canonical slugs/labels/aliases) and achievement titles in `CompanyCandidates.tsx` without altering matching weights or `rankCandidates`.
+- Responsible person/role: implementer (coding agent)
+- Target date: not set
+- Status: Resolved
+- Resolution date: 2026-12-14
+- Verification and results: `src/App.test.tsx` verified candidate search by achievement-only skill (`Teamwork`) while keeping it declared (0.5 pt), and verified `j5` (56%, aligned) ranking above `j1` (94%, condition warning); `demo-journey.spec.ts` verified `94% -> 100%` and recommendation reordering after updating availability and `p1`.
+- History / follow-up: none.
+
+### ISSUE-024 — Logout from `/portfolio` redirected next company login to `NotFound`; interview location lacked scheme validation
+- Related task IDs: 03, 04, 12, 16
+- Date discovered: 2026-12-14
+- Problem / cause: Logging out from `/portfolio` (or `/portfolio?student=s1`) caused `Layout.tsx` to redirect to `/login` with `state: {from: ...}`; `Login.tsx` matched `from.startsWith('/portfolio')` and sent a newly logged-in company user to `/portfolio` (rendering `NotFound` when no `student` query was present, or staying on the student view instead of `/company`). Separately, `interviewLocation` accepted unsafe URL schemes like `javascript:` or `data:` at input/sandbox boundaries (though `Applications.tsx` only linked `isSafeHttpUrl`).
+- Countermeasure: Actual. Added `loggingOutRef` in `Layout.tsx` so explicit logout clears `state.from`, and tightened `Login.tsx` `safeTarget` to require exact `/company` boundary or `/portfolio?student=...` for company redirects. Added `interviewLocationError` in `src/features/applications/interview.ts`, enforced in both `CompanyApplications.tsx` and `LocalSandboxBackend.updateApplicationStatus`, rejecting non-HTTP(S) URI schemes while allowing plain physical locations and valid `http(s)://` URLs.
+- Responsible person/role: implementer (coding agent)
+- Target date: not set
+- Status: Resolved
+- Resolution date: 2026-12-14
+- Verification and results: `src/features/applications/interview.test.ts`, `src/lib/localSandbox.test.ts`, `src/App.test.tsx` (logout from `/portfolio?student=s1` -> `sakura` login lands on `/company`; `javascript:` rejected on save and never linked if pre-existing), and Playwright `demo-journey.spec.ts` (desktop & mobile) all passed.
 - History / follow-up: none.
 
 ### Decisions awaiting confirmation (recorded 2026-12-12 and later, current behaviour kept)
@@ -664,3 +714,64 @@ Add one entry per meaningful work session. Update before ending or handing off t
   - Committed on `feat/phase2-audit-gap-fixes`.
   - Meanwhile `origin/main` had moved to `8fea501`, a one-line README edit pushed by a teammate. The branch was rebased onto it and that edit was kept unchanged; it only touches README line 3.
   - Then `main` was fast-forward merged and pushed to `origin` at the owner's explicit request.
+
+### 2026-12-12 — Repository sync and production status check
+- **Task IDs:** 02–15 (implementation status reviewed), 16 and 17 (verification).
+- **Repository:** `git pull --ff-only origin main` advanced local `main` from `2ae3646` to `8fea501`, matching `origin/main`. No product code changed in this session.
+- **Tests:** In a clean export of `8fea501` without local environment files, `npm ci --ignore-scripts` and `npm run build` passed; `npm test` passed 98/98; `npm run test:legacy` passed 6/6; `npx playwright test --workers=1` passed 6/6 on desktop and mobile Chromium in sandbox mode.
+- **Status:** The five MVP feature groups are implemented. Task 16 is partially verified: local demo flows pass, while real Supabase, cross-device sync and user evaluation remain unverified. Task 17 remains open under ISSUE-011; no confirmed production URL or live two-role smoke test.
+- **Remaining work:** Obtain the production URL from the project owner and verify the production Supabase setup, real sign-in and cross-account workflows. Prior pending decisions remain unchanged.
+- **Changed file:** `docs/DEVELOPMENT_LOG.md`.
+
+### 2026-12-12 — Live Vercel deployment mode check
+- **Task IDs:** 16, 17.
+- **Verification:** The public `/login` page returned HTTP 200 and Chromium rendered the Japanese local-demo badge (`ローカルデモ環境`). No `/auth/v1` or `/rest/v1` requests occurred during this page check. The deployed main JS asset returned HTTP 200 and its SHA-256 matched the local sandbox build of `8fea501` exactly.
+- **Status:** Vercel frontend verified live; this deployment uses the browser-local sandbox. Real Supabase Auth, shared database and two-role production flows remain unverified (ISSUE-011).
+- **Remaining work:** Confirm the production Supabase project and migrations, configure Vercel build variables, redeploy, and then verify the two-role flow.
+- **Changed file:** `docs/DEVELOPMENT_LOG.md`.
+
+### 2026-12-13 — Supabase status and browser storage assessment
+- **Task IDs:** 02, 03, 12–14, 16, 17.
+- **Verification:** On the live Vercel demo, an isolated Chromium test submitted a synthetic application with all non-GET requests and backend API paths blocked. The marker appeared in the same browser profile's local storage and was absent from a fresh profile; no blocked requests were attempted. No real data or remote writes.
+- **Status / ISSUE-011:** The public Vercel deployment and tracked code provide no Supabase project endpoint to check. Whether a separate Supabase project exists, is active, or is paused remains unverified. A public Project URL/ref or the owner dashboard status is needed.
+- **Assessment:** Browser-local data is viable for a single-browser demo with synthetic data. It does not provide the shared database or authorization required by the MVP. Recommend distinct demo and connected environments without automatic data import or fallback; no architecture change made.
+- **Changed file:** `docs/DEVELOPMENT_LOG.md`.
+
+### 2026-12-13 — Five demo sign-ins verified on Vercel
+- **Task IDs:** 02, 03, 16, 17.
+- **Verification:** A Playwright smoke check on the public `/login` page passed 5/5 existing sandbox accounts in separate Chromium contexts: three students reached `/` and two employers reached `/company`. Backend API paths and non-GET requests were blocked; none were attempted.
+- **Status:** The five demo accounts are available for immediate use. No new accounts or product changes; real Supabase authentication and shared data remain unverified under ISSUE-011. No new significant issue.
+- **Changed file:** `docs/DEVELOPMENT_LOG.md`.
+
+### 2026-12-14 — Final demo stabilization and Japanese E2E verification
+- **Task IDs worked on:** 03, 04, 05, 06, 08, 09, 10, 11, 12, 14, 15, 16, 17.
+- **Implementation and decisions:**
+  - Verified `origin/main` is at `931779b`, matching local `main` and `fix/final-presentation-stabilization`. Preserved all prior OpenCode changes on the working branch without committing, pushing, or resetting.
+  - Completed fixes for ISSUE-021, ISSUE-022, ISSUE-023, and ISSUE-024:
+    - Interview lifecycle (`src/features/applications/interview.ts`, `formUtils.ts`, `localSandbox.ts`, `CompanyApplications.tsx`, `CompanyDashboard.tsx`, `Home.tsx`, `Applications.tsx`): required valid future date/time when scheduling `interview`, rejected impossible calendar dates and unsafe location URI schemes (`javascript:`, `data:`, `vbscript:`, `ftp:`, `file:`), preserved historical past timestamps on unrelated edits, excluded past/invalid interviews from upcoming dashboard actions, and preserved ISSUE-015's UTC+07 wall-clock round-trip.
+    - Application guidance & validation (`AppContext.tsx`, `Layout.tsx`, `MatchBreakdown.tsx`, `Internships.tsx`, `Matching.tsx`, `Login.tsx`, `Profile.tsx`, `Projects.tsx`, `CompanyProfile.tsx`, `CompanyInternships.tsx`, `ui.tsx`, `styles.css`): explicit `noticeIsError` (`role="alert"` + error icon), `noValidate` + localized accessible validation feedback in `ja`/`vi`, separated status-derived guidance from company notes, suppressed duplicate apply advice for already-applied listings, and fixed logout-from-`/portfolio` -> company login redirect.
+    - Matching/recommendation & candidate search clarity (`CompanyCandidates.tsx`, `MatchBreakdown.tsx`, `Profile.tsx`, `Portfolio.tsx`, `i18n.ts`): added 540 complete `ja`/`vi` namespaced keys, replaced ambiguous `応募可能` with `MatchFitBadges` (`応募受付中`/`条件一致`/`条件に注意あり`), added recommendation ordering explanation, clarified project-evidenced (1 pt) vs declared/achievement-only (0.5 pt) rules without changing weights, and indexed achievement skill tags/titles/aliases in candidate search.
+  - Updated `App.test.tsx` (lines 234, 414–419) and `tests/browser/phase2-flows.spec.ts` (line 61) for the new `role="alert"` error toast and required interview date rule; added targeted unit, component, and Playwright E2E regression tests (`interview.test.ts`, `demo-journey.spec.ts`).
+- **Changed files:**
+  - `src/features/applications/interview.ts` (new), `src/features/applications/interview.test.ts` (new)
+  - `src/components/`: `Layout.tsx`, `MatchBreakdown.tsx`, `ui.tsx`
+  - `src/lib/`: `formUtils.ts`, `formUtils.test.ts`, `i18n.ts`, `localSandbox.ts`, `localSandbox.test.ts`
+  - `src/pages/`: `Applications.tsx`, `Home.tsx`, `Internships.tsx`, `Login.tsx`, `Matching.tsx`, `Portfolio.tsx`, `Profile.tsx`, `Projects.tsx`
+  - `src/pages/company/`: `CompanyApplications.tsx`, `CompanyCandidates.tsx`, `CompanyDashboard.tsx`, `CompanyInternships.tsx`, `CompanyProfile.tsx`
+  - `src/state/AppContext.tsx`, `src/styles.css`, `src/App.test.tsx`
+  - `tests/browser/`: `demo-journey.spec.ts` (new), `phase2-flows.spec.ts`, `journeys.spec.ts`, `student.spec.ts`
+  - `docs/DEVELOPMENT_LOG.md`
+- **Tests/verification** (final code, run sequentially from `C:\Users\HP\Documents\20261\4-its\web\project`):
+  - `npm run build`: Passed (exit 0; chunks: index 413.26 kB, react 221.70 kB, supabase 228.59 kB, router 39.13 kB, CSS 52.13 kB; no chunk-size warning).
+  - `npm test`: Passed (9 files, 142/142 tests).
+  - `npm run test:legacy`: Passed (6/6 tests).
+  - `npx playwright test --workers=1` (with `BypassSandbox: true` for loopback port binding): Passed (8/8 tests across desktop Chrome and mobile Pixel 7, including full 22-step Japanese demo journey in `Asia/Ho_Chi_Minh` + `en-US` locale with `94% -> 100%` score recalculation and `2027-01-15T14:00` double-save round-trip).
+  - Visual verification: Reviewed 10 full-page Japanese desktop screenshots (login, student home initial & updated, profile, project edit, portfolio, internship detail before & after, company applications, student applications); no layout breaks, untranslated essential UI, or misleading labels.
+  - Not verified in this session: Supabase production Auth/RLS/cross-device sync (intentionally out of scope for Local Sandbox final demo; remains open under ISSUE-011).
+- **Issues:** ISSUE-021, ISSUE-022, ISSUE-023, ISSUE-024 resolved and verified in Local Sandbox mode. ISSUE-011 remains open.
+- **Status by task:** Tasks 03–16 stabilized and verified for Japanese Local Sandbox live presentation; Task 17 (connected Supabase/production cross-device deployment) remains open under ISSUE-011 and is intentionally deferred for the single-laptop university presentation.
+- **Remaining work / decisions needed:** Commit/push/deploy only after owner review; rehearse the Japanese demo once on the presentation laptop in a clean browser profile.
+- **Suggested spreadsheet notes:**
+  - N: Đã ổn định hoàn toàn luồng demo tiếng Nhật (Local Sandbox) cho các nhóm tính năng 1–5; vượt qua build, 142/142 unit/component test, 6/6 legacy test và 8/8 Playwright E2E desktop/mobile.
+  - O: Đã xử lý ISSUE-021–024 (validate lịch & địa điểm phỏng vấn, tách hướng dẫn trạng thái với ghi chú doanh nghiệp, sửa toast lỗi và i18n validation, tách nhãn nhận hồ sơ/khớp điều kiện, bổ sung tag thành tích vào tìm ứng viên, sửa chuyển hướng khi đăng xuất từ `/portfolio`). ISSUE-011 (Supabase production & đồng bộ đa thiết bị) giữ nguyên trạng thái mở ngoài phạm vi demo.
+  - P: Demo cuối kỳ sử dụng 1 laptop, 1 trình duyệt ở chế độ Local Sandbox tiếng Nhật (`gakusei` → `sakura` → `gakusei`).

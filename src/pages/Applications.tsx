@@ -2,6 +2,7 @@ import {useEffect} from 'react';
 import {Link, useNavigate, useSearchParams} from 'react-router-dom';
 import {ButtonLink, DateTime, DeadlineBadge, ExternalLink, Heading, Status, isSafeHttpUrl} from '../components/ui';
 import {isListingOpen} from '../features/matching/engine';
+import {applicationGuidanceKey, interviewInstant} from '../features/applications/interview';
 import type {ApplicationModel} from '../features/types';
 import {STUDENT_WITHDRAWABLE_STATUSES} from '../lib/backend';
 import {useApp} from '../state/AppContext';
@@ -85,6 +86,8 @@ export default function Applications() {
           const company = companyMap.get(app.companyId);
           const listing = internshipMap.get(app.internshipId);
           const canWithdraw = STUDENT_WITHDRAWABLE_STATUSES.includes(app.status);
+          const guidance = applicationGuidanceKey(app);
+          const isUpcoming = guidance === 'applications.guidance.interview';
 
           return (
             <section
@@ -114,9 +117,9 @@ export default function Applications() {
               <StatusTimeline app={app} />
 
               <dl className="kv" style={{marginTop: '12px'}}>
-                {app.interviewAt && (
+                {Number.isFinite(interviewInstant(app.interviewAt)) && (
                   <>
-                    <dt>{t('applications.interviewSchedule')}</dt>
+                    <dt>{t(isUpcoming ? 'applications.interviewSchedule' : 'applications.recordedInterview')}</dt>
                     <dd>
                       <DateTime value={app.interviewAt} />
                     </dd>
@@ -134,9 +137,11 @@ export default function Applications() {
                     </dd>
                   </>
                 )}
+                <dt>{t('applications.nextStep')}</dt>
+                <dd>{t(guidance)}</dd>
                 {app.nextStepNote && (
                   <>
-                    <dt>{t('applications.nextStep')}</dt>
+                    <dt>{t('applications.companyNote')}</dt>
                     <dd className="text-pre">{app.nextStepNote}</dd>
                   </>
                 )}

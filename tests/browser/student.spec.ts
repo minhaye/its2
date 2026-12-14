@@ -32,9 +32,9 @@ test('student routes, persistence, tasks, legacy redirects, and responsive layou
   await page.evaluate(() => localStorage.setItem('ichichi_phase2_sandbox_auth_v1', 's2'));
   await page.goto('/invitations/i1');
   await page.getByRole('button', {name: 'Chấp nhận', exact: true}).click();
-  await expect(page.locator('.status.accepted')).toBeVisible();
+  await expect(page.getByText('Đã chấp nhận', {exact: true})).toBeVisible();
   await page.reload();
-  await expect(page.locator('.status.accepted')).toBeVisible();
+  await expect(page.getByText('Đã chấp nhận', {exact: true})).toBeVisible();
 
   // Student s3 submits practical task t1
   await page.evaluate(() => localStorage.setItem('ichichi_phase2_sandbox_auth_v1', 's3'));

@@ -93,13 +93,18 @@ export default function Login() {
   const from = (location.state as {from?: string} | null)?.from;
   if (authenticated && user) {
     const defaultHome = user.role === 'company' ? '/company' : '/';
+    const isCompanyRoute =
+      typeof from === 'string' &&
+      (from === '/company' || from.startsWith('/company/') || from.startsWith('/company?'));
+    const isCompanyPortfolioRoute =
+      typeof from === 'string' && /^\/portfolio\?(?:.*&)?student=[^&]+/.test(from);
     const safeTarget =
       typeof from === 'string' &&
       from.startsWith('/') &&
       !from.startsWith('//') &&
       !from.startsWith('/login') &&
-      ((user.role === 'company' && (from.startsWith('/company') || from.startsWith('/portfolio'))) ||
-        (user.role === 'student' && !from.startsWith('/company')))
+      ((user.role === 'company' && (isCompanyRoute || isCompanyPortfolioRoute)) ||
+        (user.role === 'student' && !isCompanyRoute))
         ? from
         : defaultHome;
     return <Navigate to={safeTarget} replace />;
@@ -136,6 +141,27 @@ export default function Login() {
     event.preventDefault();
     if (submitting) return;
     setError(null);
+    if (registering) {
+      if (!displayName.trim() || (role === 'company' && !companyName.trim()) || !email.trim() || !password) {
+        setError('errors.required_fields');
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        setError('auth.invalidEmail');
+        return;
+      }
+      const minLen = supabaseMode ? 6 : 4;
+      if (password.length < minLen) {
+        setError(supabaseMode ? 'auth.weakPassword' : 'auth.passwordTooShort');
+        return;
+      }
+    } else if (!identifier.trim() || !password) {
+      setError('errors.required_fields');
+      return;
+    } else if (supabaseMode && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim())) {
+      setError('auth.invalidEmail');
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -302,7 +328,7 @@ export default function Login() {
             </div>
           )}
 
-          <form onSubmit={submit}>
+          <form onSubmit={submit} noValidate>
             {registering && (
               <>
                 <div className="field">

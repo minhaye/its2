@@ -174,7 +174,7 @@ function InternshipForm({listing}: {listing?: InternshipModel}) {
     if (saving || !title.trim() || !description.trim()) return;
     // Task 07 ③⑤: an open (published) listing needs an application deadline that has not passed.
     if (status === 'published' && (!applicationDeadline || applicationDeadline.slice(0, 10) < localDateString())) {
-      setNotice('company.deadlineRequired');
+      setNotice('company.deadlineRequired', 'error');
       return;
     }
     setSaving(true);

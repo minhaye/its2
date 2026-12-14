@@ -306,12 +306,12 @@ function ProjectForm({project, preselectSkill}: {project?: ProjectModel; presele
     event.preventDefault();
     if (saving) return;
     if (!title.trim() || !description.trim() || !role.trim()) {
-      setNotice('errors.required_fields');
+      setNotice('errors.required_fields', 'error');
       return;
     }
     const gallery = galleryUrls.map(url => url.trim()).filter(Boolean);
     if (!isValidGallery(gallery)) {
-      setNotice('errors.gallery_invalid');
+      setNotice('errors.gallery_invalid', 'error');
       return;
     }
     setSaving(true);
@@ -346,7 +346,7 @@ function ProjectForm({project, preselectSkill}: {project?: ProjectModel; presele
   return (
     <section className="panel" ref={sectionRef}>
       <h2>{t(project ? 'プロジェクト編集' : '新しいプロジェクト')}</h2>
-      <form className="form-grid" onSubmit={submit}>
+      <form className="form-grid" onSubmit={submit} noValidate>
         <Field name="title" label="プロジェクト名 *" value={title} onChange={setTitle} required full maxLength={150} />
         <Field name="summary" label="portfolio.summary" value={summary} onChange={setSummary} full maxLength={240} />
         <Field
@@ -555,7 +555,7 @@ function AchievementForm({achievement}: {achievement?: AchievementModel}) {
     event.preventDefault();
     if (saving) return;
     if (!title.trim()) {
-      setNotice('errors.required_fields');
+      setNotice('errors.required_fields', 'error');
       return;
     }
     setSaving(true);
@@ -581,7 +581,7 @@ function AchievementForm({achievement}: {achievement?: AchievementModel}) {
   return (
     <section className="panel">
       <h2>{t(achievement ? 'portfolio.editAchievement' : 'portfolio.addAchievement')}</h2>
-      <form className="form-grid" onSubmit={submit}>
+      <form className="form-grid" onSubmit={submit} noValidate>
         <Field name="achTitle" label="タイトル *" value={title} onChange={setTitle} required full maxLength={150} />
         <div className="field">
           <label htmlFor="ach-category">{t('portfolio.achievementCategory')}</label>

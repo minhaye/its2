@@ -3,6 +3,7 @@ import {Link} from 'react-router-dom';
 import Icon from '../../components/Icon';
 import OnboardingGuide from '../../components/OnboardingGuide';
 import {ButtonLink, DateTime, Heading, Status} from '../../components/ui';
+import {interviewInstant, isUpcomingInterview} from '../../features/applications/interview';
 import {isDeadlinePassed} from '../../features/matching/engine';
 import {useApp} from '../../state/AppContext';
 
@@ -39,9 +40,10 @@ export default function CompanyDashboard() {
   const drafts = myListings.filter(j => j.status === 'draft');
   const newApplications = applications.filter(a => a.status === 'submitted');
   const inReview = applications.filter(a => a.status === 'submitted' || a.status === 'reviewing' || a.status === 'interview');
+  const now = Date.now();
   const upcomingInterviews = applications
-    .filter(a => a.status === 'interview' && a.interviewAt && Date.parse(a.interviewAt) >= Date.now())
-    .sort((a, b) => Date.parse(a.interviewAt) - Date.parse(b.interviewAt));
+    .filter(a => isUpcomingInterview(a, now))
+    .sort((a, b) => interviewInstant(a.interviewAt) - interviewInstant(b.interviewAt));
   const acceptedScouts = scouts.filter(s => s.status === 'accepted');
   const sortedApps = [...applications].sort((a, b) => byNewest(a.updatedAt || a.createdAt, b.updatedAt || b.createdAt));
   const sortedScouts = [...scouts].sort((a, b) => byNewest(a.updatedAt || a.createdAt, b.updatedAt || b.createdAt));

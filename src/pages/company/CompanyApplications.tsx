@@ -1,6 +1,7 @@
-import {useEffect, useState, type FormEvent} from 'react';
+import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {Link, useNavigate, useSearchParams} from 'react-router-dom';
-import {ButtonLink, DateTime, Heading, ScoreRing, Status} from '../../components/ui';
+import {ButtonLink, DateTime, FieldError, Heading, ScoreRing, Status} from '../../components/ui';
+import {interviewDateError, interviewLocationError} from '../../features/applications/interview';
 import {computeMatch} from '../../features/matching/engine';
 import type {ApplicationModel} from '../../features/types';
 import {ALLOWED_COMPANY_TRANSITIONS} from '../../lib/backend';
@@ -193,23 +194,51 @@ function ApplicationStatusForm({application}: {application: ApplicationModel}) {
 
   const [status, setStatus] = useState<DbApplicationStatus>(application.status);
   // datetime-local holds local wall-clock time; convert to/from the stored UTC ISO value.
-  const [interviewAt, setInterviewAt] = useState(isoToLocalInput(application.interviewAt));
+  const initialInterviewAt = isoToLocalInput(application.interviewAt);
+  const [interviewAt, setInterviewAt] = useState(initialInterviewAt);
   const [interviewLocation, setInterviewLocation] = useState(application.interviewLocation);
   const [nextStepNote, setNextStepNote] = useState(application.nextStepNote);
   const [companyFeedback, setCompanyFeedback] = useState(application.companyFeedback);
   const [saving, setSaving] = useState(false);
+  const [dateError, setDateError] = useState<string>();
+  const [locationError, setLocationError] = useState<string>();
+  const dateInput = useRef<HTMLInputElement>(null);
+  const locationInput = useRef<HTMLInputElement>(null);
+  const dateHintId = `app-interview-hint-${application.id}`;
+  const dateErrorId = `app-interview-error-${application.id}`;
+  const locHintId = `app-loc-hint-${application.id}`;
+  const locErrorId = `app-loc-error-${application.id}`;
 
   if (isTerminal) return null;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (saving) return;
+    // Unedited timestamps can carry seconds, offsets or a historical date. Keep the stored instant.
+    const proposedDate = status === 'interview' && interviewAt !== initialInterviewAt
+      ? localInputToIso(interviewAt)
+      : undefined;
+    const error = dateInput.current?.validity.badInput ||
+      (proposedDate === '' && interviewAt !== '')
+      ? 'errors.interview_invalid'
+      : interviewDateError(application, status, proposedDate);
+    const locError = status === 'interview' ? interviewLocationError(interviewLocation) : undefined;
+    setDateError(error);
+    setLocationError(locError);
+    if (error) {
+      dateInput.current?.focus();
+      return;
+    }
+    if (locError) {
+      locationInput.current?.focus();
+      return;
+    }
     setSaving(true);
     try {
       await updateApplicationStatus(application.id, {
         status,
-        interviewAt: localInputToIso(interviewAt),
-        interviewLocation,
+        interviewAt: proposedDate,
+        interviewLocation: status === 'interview' ? interviewLocation : undefined,
         nextStepNote,
         companyFeedback,
       });
@@ -219,13 +248,17 @@ function ApplicationStatusForm({application}: {application: ApplicationModel}) {
   }
 
   return (
-    <form className="form-grid" onSubmit={submit} style={{marginTop: '12px'}}>
+    <form className="form-grid" onSubmit={submit} noValidate style={{marginTop: '12px'}}>
       <div className="field">
         <label htmlFor={`app-status-${application.id}`}>{t('applications.updateStatus')}</label>
         <select
           id={`app-status-${application.id}`}
           value={status}
-          onChange={e => setStatus(e.target.value as DbApplicationStatus)}
+          onChange={e => {
+            setStatus(e.target.value as DbApplicationStatus);
+            setDateError(undefined);
+            setLocationError(undefined);
+          }}
         >
           {allowedNext.map(st => (
             <option key={st} value={st}>
@@ -234,34 +267,54 @@ function ApplicationStatusForm({application}: {application: ApplicationModel}) {
           ))}
         </select>
       </div>
-      <div className="field">
+      {status === 'interview' && <div className="field">
         <label htmlFor={`app-interview-${application.id}`}>
           {t('applications.interviewSchedule')}
         </label>
         <input
           id={`app-interview-${application.id}`}
+          ref={dateInput}
           type="datetime-local"
+          required
+          aria-invalid={dateError ? true : undefined}
+          aria-describedby={dateError ? `${dateHintId} ${dateErrorId}` : dateHintId}
           value={interviewAt}
-          onChange={e => setInterviewAt(e.target.value)}
+          onChange={e => {
+            setInterviewAt(e.target.value);
+            setDateError(undefined);
+            setLocationError(undefined);
+          }}
         />
-      </div>
-      <div className="field">
+        <span className="tiny muted" id={dateHintId}>{t('applications.interviewDateHint')}</span>
+        {dateError && <FieldError id={dateErrorId}>{t(dateError)}</FieldError>}
+      </div>}
+      {status === 'interview' && <div className="field">
         <label htmlFor={`app-loc-${application.id}`}>{t('applications.interviewLocation')}</label>
         <input
           id={`app-loc-${application.id}`}
+          ref={locationInput}
+          aria-invalid={locationError ? true : undefined}
+          aria-describedby={locationError ? `${locHintId} ${locErrorId}` : locHintId}
           value={interviewLocation}
-          onChange={e => setInterviewLocation(e.target.value)}
+          onChange={e => {
+            setInterviewLocation(e.target.value);
+            setLocationError(undefined);
+          }}
           maxLength={200}
         />
-      </div>
+        <span className="tiny muted" id={locHintId}>{t('applications.interviewLocationHint')}</span>
+        {locationError && <FieldError id={locErrorId}>{t(locationError)}</FieldError>}
+      </div>}
       <div className="field">
-        <label htmlFor={`app-next-${application.id}`}>{t('applications.nextStep')}</label>
+        <label htmlFor={`app-next-${application.id}`}>{t('applications.companyNote')}</label>
         <input
           id={`app-next-${application.id}`}
+          aria-describedby={`app-note-hint-${application.id}`}
           value={nextStepNote}
           onChange={e => setNextStepNote(e.target.value)}
           maxLength={300}
         />
+        <span className="tiny muted" id={`app-note-hint-${application.id}`}>{t('applications.companyNoteHint')}</span>
       </div>
       <div className="field full">
         <label htmlFor={`app-fb-${application.id}`}>{t('applications.companyFeedback')}</label>

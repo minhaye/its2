@@ -245,6 +245,8 @@ body.menu-locked { overflow: hidden; }
 /* Toasts (replace the inline notice inside the app shell) */
 .toast { position: fixed; right: 24px; bottom: 24px; z-index: 60; width: max-content; max-width: min(460px, calc(100vw - 32px)); display: flex; align-items: flex-start; gap: 10px; padding: 12px 12px 12px 14px; border-radius: 10px; border: 1px solid #a9cdb7; background: #edf8f0; color: #225c37; box-shadow: 0 12px 32px #16344826; animation: toast-in .24s ease-out both; font-size: 13px; }
 .toast-error { border-color: #e2b9b9; background: #fbf1f1; color: #8a3434; }
+.field-error { display: flex; align-items: center; gap: 6px; color: #8a3434; }
+.field [aria-invalid="true"] { border-color: #a43e3e; }
 .toast-icon { margin-top: 3px; }
 .toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .toast-close { border: 0; background: transparent; color: inherit; font-size: 20px; line-height: 1; padding: 0 4px; opacity: .7; }

@@ -41,7 +41,7 @@ function CompanyProfileForm({company}: {company: CompanyModel}) {
     if (saving || !name.trim()) return;
     const trimmedLogo = logoUrl.trim();
     if (!isValidOptionalImageUrl(trimmedLogo)) {
-      setNotice('errors.image_url_invalid');
+      setNotice('errors.image_url_invalid', 'error');
       return;
     }
     setSaving(true);

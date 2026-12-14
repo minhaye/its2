@@ -73,11 +73,6 @@ const studentDetailTitles: Array<[string, string]> = [
   ['/portfolio', 'nav.sPortfolio'],
 ];
 
-/** Failure notices stay longer and use the error tone; everything else is a success/info toast. */
-function isErrorNotice(message: string): boolean {
-  return message.startsWith('errors.') || /できませんでした|失敗|読み込めません/.test(message);
-}
-
 export default function Layout() {
   const {
     mode,
@@ -93,6 +88,7 @@ export default function Layout() {
     logout,
     resetDemo,
     notice,
+    noticeIsError,
     clearNotice,
     warning,
     notifications,
@@ -103,6 +99,14 @@ export default function Layout() {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const loggingOutRef = useRef(false);
+  if (authenticated && user) {
+    loggingOutRef.current = false;
+  }
+  function handleLogout() {
+    loggingOutRef.current = true;
+    void logout();
+  }
 
   const role = user?.role || 'student';
   const navGroups = role === 'company' ? companyNavigation : studentNavigation;
@@ -149,9 +153,9 @@ export default function Layout() {
   clearNoticeRef.current = clearNotice;
   useEffect(() => {
     if (!notice) return;
-    const timer = window.setTimeout(() => clearNoticeRef.current(), isErrorNotice(notice) ? 9000 : 5000);
+    const timer = window.setTimeout(() => clearNoticeRef.current(), noticeIsError ? 9000 : 5000);
     return () => window.clearTimeout(timer);
-  }, [notice]);
+  }, [notice, noticeIsError]);
 
   if (loading) {
     return (
@@ -172,7 +176,11 @@ export default function Layout() {
           search: isAuthError(location.search) ? location.search : '',
           hash: isAuthError(location.hash) ? location.hash : '',
         }}
-        state={{from: location.pathname + (isAuthError(location.search) ? '' : location.search)}}
+        state={
+          loggingOutRef.current
+            ? null
+            : {from: location.pathname + (isAuthError(location.search) ? '' : location.search)}
+        }
         replace
       />
     );
@@ -193,7 +201,6 @@ export default function Layout() {
   const totalBadge = navGroups
     .flatMap(group => group.items)
     .reduce((sum, item) => sum + badgeFor(item.path), 0);
-  const noticeIsError = notice ? isErrorNotice(notice) : false;
 
   function confirmReset() {
     if (
@@ -307,7 +314,7 @@ export default function Layout() {
             </nav>
 
             <div className="side-actions">
-              <button className="btn small side-action" type="button" onClick={() => void logout()}>
+              <button className="btn small side-action" type="button" onClick={handleLogout}>
                 <Icon name="logout" size={16} />
                 {t('ログアウト')}
               </button>
@@ -367,7 +374,7 @@ export default function Layout() {
       </div>
 
       {notice && (
-        <div className={`toast${noticeIsError ? ' toast-error' : ''}`} role="status">
+        <div className={`toast${noticeIsError ? ' toast-error' : ''}`} role={noticeIsError ? 'alert' : 'status'}>
           <Icon name={noticeIsError ? 'close' : 'check'} size={16} className="toast-icon" />
           <span className="toast-text">{t(notice)}</span>
           <button type="button" className="toast-close" aria-label={t('app.dismissNotice')} onClick={clearNotice}>

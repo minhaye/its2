@@ -216,7 +216,7 @@ const NAMESPACED_LOCALES: Record<string, LocalePair> = {
 
   // Portfolio, Projects & Achievements
   'portfolio.evidencedSkill': {ja: '実績証明あり', vi: 'Có minh chứng dự án'},
-  'portfolio.declaredOnlySkill': {ja: '自己申告のみ（未証明）', vi: 'Tự khai báo (chưa có minh chứng)'},
+  'portfolio.declaredOnlySkill': {ja: '自己申告・参考（プロジェクト未証明）', vi: 'Tự khai báo / tham khảo (chưa có dự án minh chứng)'},
   'portfolio.evidencePrompt': {
     ja: '「自分の貢献」と「成果」を記入したプロジェクトにスキルを紐づけると「実績あり」になり、企業への信頼度が上がります。',
     vi: 'Gắn kỹ năng vào một dự án có ghi rõ đóng góp cá nhân và kết quả để được tính là "có minh chứng" và tăng độ tin cậy với doanh nghiệp.',
@@ -825,8 +825,8 @@ const NAMESPACED_LOCALES: Record<string, LocalePair> = {
   'matching.colPoints': {ja: '点数 × 重み', vi: 'Điểm × trọng số'},
   'matching.earnedOf': {ja: '{earned} / {total} 点', vi: '{earned} / {total} điểm'},
   'matching.formulaNote': {
-    ja: '実績あり＝1点、自己申告のみ＝0.5点、不足＝0点。希望条件はスコアに加算せず、別に表示します。',
-    vi: 'Có minh chứng = 1, chỉ tự khai báo = 0,5, còn thiếu = 0. Điều kiện thực tập không cộng vào điểm và được hiển thị riêng.',
+    ja: 'プロジェクト実績あり＝1点、自己申告・資格/受賞のみ＝0.5点、不足＝0点。希望条件はスコアに加算せず、別に表示します。',
+    vi: 'Có minh chứng dự án = 1, chỉ tự khai báo / chứng chỉ・thành tích = 0,5, còn thiếu = 0. Điều kiện thực tập không cộng vào điểm và được hiển thị riêng.',
   },
   'matching.referenceOnly': {
     ja: '※ スコアは参考値です。スコアだけで応募可否や選考結果が決まることはありません。',
@@ -924,6 +924,104 @@ const NAMESPACED_LOCALES: Record<string, LocalePair> = {
   'scouts.chatAfterAccept': {
     ja: 'スカウトを承諾すると、この募集について企業とメッセージをやり取りできます。応募や採用の確定にはなりません。',
     vi: 'Sau khi chấp nhận lời mời, bạn có thể nhắn tin với doanh nghiệp về vị trí này. Việc này không tạo đơn ứng tuyển hay xác nhận trúng tuyển.',
+  },
+
+  // Final demo stabilization: interview lifecycle, guidance, validation, match & evidence clarity
+  'applications.open': {ja: '応募受付中', vi: 'Đang nhận hồ sơ'},
+  'applications.closed': {ja: '受付終了', vi: 'Đã đóng / Hết hạn'},
+  'applications.openExplanation': {
+    ja: '※ この募集は応募受付中です。適合度スコアや希望条件に注意があっても応募できます。',
+    vi: '※ Vị trí này đang nhận hồ sơ. Bạn vẫn có thể ứng tuyển ngay cả khi điểm phù hợp chưa cao hoặc có lưu ý về điều kiện.',
+  },
+  'applications.viewProgress': {ja: '応募進捗を確認', vi: 'Xem tiến độ ứng tuyển'},
+  'applications.recordedInterview': {ja: '記録された面談・面接日時', vi: 'Thời gian phỏng vấn đã ghi nhận'},
+  'applications.companyNote': {ja: '企業からの案内・メモ', vi: 'Ghi chú / hướng dẫn từ doanh nghiệp'},
+  'applications.companyNoteHint': {
+    ja: '面談の持ち物や接続方法など、学生に伝えたい案内を記入してください。',
+    vi: 'Nhập hướng dẫn bổ sung cho sinh viên (chuẩn bị, cách kết nối, lưu ý...).',
+  },
+  'applications.interviewDateHint': {
+    ja: '面談・面接調整を選ぶ場合は将来の日時を入力してください。未定の場合は「書類・作品確認中」を使用してください。',
+    vi: 'Khi chọn trạng thái Lịch phỏng vấn, hãy nhập ngày giờ trong tương lai. Nếu chưa chốt lịch, hãy dùng "Đang xem xét".',
+  },
+  'applications.interviewLocationHint': {
+    ja: '会議室などの場所名、または https:// から始まる面談URLを入力できます。',
+    vi: 'Có thể nhập địa điểm trực tiếp hoặc đường dẫn họp bắt đầu bằng https://.',
+  },
+  'applications.guidance.submitted': {
+    ja: '応募を受け付けました。企業による書類・ポートフォリオ確認をお待ちください。',
+    vi: 'Đã gửi hồ sơ. Vui lòng chờ doanh nghiệp xem xét Portfolio.',
+  },
+  'applications.guidance.reviewing': {
+    ja: '企業にて書類・ポートフォリオを確認中です。日程の連絡や次の案内をお待ちください。',
+    vi: 'Doanh nghiệp đang xem xét hồ sơ & Portfolio. Vui lòng chờ phản hồi hoặc lịch hẹn.',
+  },
+  'applications.guidance.interview': {
+    ja: '面談・面接が予定されています。日時と場所・URL、企業からの案内を確認して準備してください。',
+    vi: 'Đã có lịch phỏng vấn. Hãy kiểm tra thời gian, địa điểm/link và ghi chú từ doanh nghiệp để chuẩn bị.',
+  },
+  'applications.guidance.interviewUnscheduled': {
+    ja: '面談・面接の日程を調整中です。企業からの連絡をお待ちください。',
+    vi: 'Đang sắp xếp lịch phỏng vấn. Vui lòng chờ doanh nghiệp thông báo thời gian cụ thể.',
+  },
+  'applications.guidance.interviewPast': {
+    ja: '記録された面談・面接日時を過ぎています。選考結果や次の案内をお待ちください。',
+    vi: 'Thời gian phỏng vấn đã qua. Vui lòng chờ kết quả hoặc hướng dẫn tiếp theo từ doanh nghiệp.',
+  },
+  'applications.guidance.accepted': {
+    ja: '合格・受け入れとなりました。企業からの案内やメッセージで今後の手続きを確認してください。',
+    vi: 'Chúc mừng bạn đã được chấp nhận! Hãy xem hướng dẫn hoặc tin nhắn từ doanh nghiệp cho bước tiếp theo.',
+  },
+  'applications.guidance.rejected': {
+    ja: '今回の選考は見送りとなりました。フィードバックを確認し、他の募集やポートフォリオ改善に活かしましょう。',
+    vi: 'Rất tiếc lần này chưa phù hợp. Hãy xem phản hồi để cải thiện Portfolio và tìm cơ hội khác.',
+  },
+  'applications.guidance.withdrawn': {
+    ja: 'この応募は取り下げられました。',
+    vi: 'Đơn ứng tuyển này đã được rút.',
+  },
+  'matching.fit.aligned': {ja: '条件一致', vi: 'Khớp điều kiện'},
+  'matching.fit.warning': {ja: '条件に注意あり', vi: 'Có điều kiện cần lưu ý'},
+  'matching.fit.unchecked': {ja: '希望条件未設定', vi: 'Chưa đặt điều kiện'},
+  'matching.recommendationOrder': {
+    ja: '※ おすすめ順は「希望条件に一致する募集」を優先し、その中で「適合度スコアが高い順」に並べています（条件に注意がある高スコア募集より、条件一致の募集が上位に表示されます）。',
+    vi: '※ Thứ tự gợi ý ưu tiên các vị trí khớp điều kiện thực tập trước, sau đó sắp xếp theo điểm phù hợp giảm dần (vị trí khớp điều kiện sẽ xếp trên vị trí điểm cao hơn nhưng có điều kiện chưa khớp).',
+  },
+  'portfolio.evidenceRuleSummary': {
+    ja: '「自分の具体的な貢献」と「成果・学び」を記入したプロジェクトに紐づくスキルは実績あり（1点）、プロフィール登録や資格・受賞のみに紐づくスキルは自己申告・参考（0.5点）として計算されます。',
+    vi: 'Kỹ năng gắn với dự án có đủ đóng góp cá nhân và kết quả được tính là có minh chứng (1 điểm); kỹ năng chỉ khai báo ở hồ sơ hoặc gắn chứng chỉ/thành tích được tính là tự khai báo/tham khảo (0,5 điểm).',
+  },
+  'profile.skillsEvidenceHint': {
+    ja: 'ここで登録したスキルは自己申告（0.5点）です。貢献と成果を記入したプロジェクトに紐づけると実績証明あり（1点）になります。資格・受賞タグは参考情報（0.5点）として扱われます。',
+    vi: 'Kỹ năng thêm tại đây là tự khai báo (0,5 điểm). Gắn vào dự án có đóng góp & kết quả sẽ được tính là có minh chứng (1 điểm); chứng chỉ/thành tích chỉ là thông tin tham khảo (0,5 điểm).',
+  },
+  'errors.interview_required': {
+    ja: '面談・面接調整にする場合は日時を入力してください。未定の場合は「書類・作品確認中」を選択してください。',
+    vi: 'Vui lòng nhập ngày giờ khi chuyển sang Lịch phỏng vấn. Nếu chưa chốt lịch, hãy chọn "Đang xem xét".',
+  },
+  'errors.interview_invalid': {
+    ja: '有効な日付と時刻を入力してください。',
+    vi: 'Vui lòng nhập ngày và giờ hợp lệ.',
+  },
+  'errors.interview_past': {
+    ja: '面談・面接日時は現在より後の日時を指定してください。',
+    vi: 'Vui lòng chọn thời gian phỏng vấn trong tương lai.',
+  },
+  'errors.interview_location_invalid': {
+    ja: '面談場所には場所名、または https:// / http:// で始まる有効なURLを入力してください（安全でないURL形式は登録できません）。',
+    vi: 'Địa điểm phỏng vấn chỉ nhận tên địa điểm hoặc đường dẫn http(s):// hợp lệ (không chấp nhận giao thức URL không an toàn).',
+  },
+  'errors.cover_required': {
+    ja: '志望動機・自己PRメッセージを入力してください。',
+    vi: 'Vui lòng nhập lời giới thiệu và lý do ứng tuyển.',
+  },
+  'auth.invalidEmail': {
+    ja: '有効なメールアドレスを入力してください。',
+    vi: 'Vui lòng nhập địa chỉ email hợp lệ.',
+  },
+  'auth.passwordTooShort': {
+    ja: 'パスワードは4文字以上で入力してください。',
+    vi: 'Mật khẩu cần có ít nhất 4 ký tự.',
   },
 };
 

@@ -61,15 +61,23 @@ export default function CompanyCandidates() {
         if (evidencedOnly && !match.matchedSkills.some(m => m.evidenced)) return false;
         if (conditionsOnly && !match.conditionsSatisfied) return false;
         if (q) {
+          const skillMap = new Map(skills.map(s => [s.id, s]));
           const skillNames = [
             ...bundle.skills.map(s => s.skillId),
             ...bundle.projects.flatMap(p => p.skillIds),
+            ...bundle.achievements.flatMap(a => a.skillIds),
           ]
-            .map(id => getSkillLabel(id, language, skills))
+            .map(id => {
+              const sk = skillMap.get(id);
+              return sk
+                ? `${sk.slug} ${sk.labelJa} ${sk.labelVi} ${sk.aliases.join(' ')}`
+                : getSkillLabel(id, language, skills);
+            })
             .join(' ');
           const projNames = bundle.projects.map(p => p.title).join(' ');
+          const achNames = bundle.achievements.map(a => a.title).join(' ');
           const haystack =
-            `${bundle.profile.fullName} ${bundle.profile.university} ${bundle.profile.major} ${skillNames} ${projNames}`.toLowerCase();
+            `${bundle.profile.fullName} ${bundle.profile.university} ${bundle.profile.major} ${skillNames} ${projNames} ${achNames}`.toLowerCase();
           if (!haystack.includes(q)) return false;
         }
         return true;

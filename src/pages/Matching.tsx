@@ -1,6 +1,6 @@
 import {useMemo} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
-import MatchBreakdown, {EligibilityBadge} from '../components/MatchBreakdown';
+import MatchBreakdown, {ApplicationActionLink, MatchFitBadges} from '../components/MatchBreakdown';
 import {ButtonLink, Heading, PageState, ScoreRing} from '../components/ui';
 import {computeMatch, hasSkillData} from '../features/matching/engine';
 import {computeInternshipRecommendations} from '../features/recommendations/engine';
@@ -112,9 +112,7 @@ export default function Matching() {
               internshipId={activeEntry.internship.id}
             />
             <div className="button-row" style={{marginTop: '12px'}}>
-              <ButtonLink to={`/internships/${encodeURIComponent(activeEntry.internship.id)}#apply`} primary>
-                {t('applications.applyHeading')}
-              </ButtonLink>
+              <ApplicationActionLink match={activeEntry.match} />
               <ButtonLink to="/profile">{t('プロフィールを編集')}</ButtonLink>
               <ButtonLink to="/projects?new=1">{t('プロジェクトを追加')}</ButtonLink>
             </div>
@@ -124,6 +122,7 @@ export default function Matching() {
             <section className="panel">
               <h2>{t('dashboard.recommendedListings')}</h2>
               <p className="tiny muted">{t('dashboard.recommendedListingsDesc')}</p>
+              <p className="tiny muted">{t('matching.recommendationOrder')}</p>
               <div className="cards-grid">
                 {matches.map(entry => (
                   <div className="card-item" key={entry.internship.id}>
@@ -135,7 +134,7 @@ export default function Matching() {
                       <ScoreRing score={entry.match.score} label={t('matching.scoreLabel')} />
                     </div>
                     <div className="heading-badges">
-                      <EligibilityBadge eligibility={entry.match.eligibility} />
+                       <MatchFitBadges match={entry.match} />
                     </div>
                     <div className="button-row">
                       <button
@@ -146,9 +145,7 @@ export default function Matching() {
                       >
                         {t('詳細を見る')}
                       </button>
-                      <ButtonLink to={`/internships/${encodeURIComponent(entry.internship.id)}#apply`} primary small>
-                        {t('applications.applyHeading')}
-                      </ButtonLink>
+                       <ApplicationActionLink match={entry.match} small />
                     </div>
                   </div>
                 ))}
