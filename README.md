@@ -6,6 +6,7 @@ Giúp sinh viên chứng minh kinh nghiệm qua dự án thực tế, nhận di�
 
 Toàn bộ chức năng MVP Phase 2 đã được triển khai trên nhánh hiện tại với kiến trúc sẵn sàng cho cả **Supabase Production (Auth + PostgreSQL + RLS)** và **Local Sandbox Demo** (khi chưa cấu hình biến môi trường Supabase):
 
+
 1. **Quản lý hồ sơ, dự án, thành tích & minh chứng kỹ năng**: Hồ sơ sinh viên, điều kiện thực tập mong muốn, 4 mẫu khởi đầu cho người chưa có kinh nghiệm, CRUD dự án & thành tích gắn kỹ năng chuẩn, phân biệt kỹ năng có minh chứng vs tự khai báo.
 2. **Quản lý doanh nghiệp & Tìm kiếm cơ hội thực tập**: Hồ sơ doanh nghiệp & môi trường làm việc; tin tuyển dụng chuẩn hóa (kỹ năng bắt buộc/ưu tiên, tiêu chí đánh giá, kinh nghiệm, hình thức, địa điểm, thời lượng, giờ/tuần, trợ cấp, hạn nộp); tìm kiếm, lọc đa chiều, sắp xếp, số lượng kết quả, lưu tin quan tâm.
 3. **Matching Sinh viên – Doanh nghiệp**: Bộ tính điểm thuần (`src/features/matching/engine.ts`) đối chiếu kỹ năng chuẩn, minh chứng dự án và điều kiện thực tập; hiển thị lý do, kỹ năng thiếu, liên kết dự án minh chứng và gợi ý hành động cụ thể; xếp hạng ứng viên cho doanh nghiệp.
