@@ -4,9 +4,16 @@
 revoke all on schema public from public;
 grant usage on schema public to anon, authenticated, service_role;
 
--- Revoke broad defaults, grant explicit table privileges
-revoke all on all tables in schema public from anon, authenticated;
-revoke all on all sequences in schema public from anon, authenticated;
+-- Reset privileges only on this app's tables. Other apps may share public.
+-- These tables use UUID identifiers and do not own any sequences.
+revoke all on table
+  public.profiles, public.skills, public.student_profiles, public.student_skills,
+  public.projects, public.project_skills, public.achievements, public.achievement_skills,
+  public.companies, public.company_contacts, public.company_members,
+  public.internships, public.internship_skills, public.saved_internships,
+  public.applications, public.scouts, public.conversations, public.messages,
+  public.notifications, public.practical_tasks, public.evaluations
+from anon, authenticated;
 
 grant select on public.skills to anon, authenticated;
 

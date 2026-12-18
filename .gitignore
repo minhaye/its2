@@ -3,6 +3,7 @@ dist/
 src/generated/
 *.tsbuildinfo
 .vercel/
+supabase/.temp/
 .env*
 !.env.example
 coverage/

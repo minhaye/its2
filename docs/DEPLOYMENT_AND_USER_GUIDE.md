@@ -73,6 +73,27 @@ Mật khẩu chung cho các tài khoản demo cục bộ: `4444` (có nút **Đi
 4. Chạy `supabase/tests/rls_security.sql` trên dự án (mục 2.3) và lưu ngày + kết quả vào `docs/DEVELOPMENT_LOG.md`.
 5. Đi lại các luồng P0 trên URL bằng 2 trình duyệt/thiết bị (sinh viên và doanh nghiệp cùng lúc): đăng ký → hồ sơ → dự án → tìm kiếm → Matching → ứng tuyển; doanh nghiệp xem ứng viên → mời phỏng vấn → Scout; sinh viên chấp nhận Scout → nhắn tin; kiểm tra thông báo hai phía.
 
+### Môi trường Supabase test đã chuẩn bị ngày 2026-12-18
+
+Checkout local hiện kết nối Supabase thật qua `.env.local`. Schema hiện tại đã có 21 bảng với RLS, 26 kỹ năng chuẩn và dữ liệu mẫu lấy từ `createSandboxSeed()` của repo theo yêu cầu của chủ dự án: 5 sinh viên, 3 doanh nghiệp, 5 tin tuyển dụng, 4 dự án và 2 thành tích. Có sẵn đơn ứng tuyển, Scout, hội thoại/tin nhắn, bài thực hành và đánh giá để kiểm tra hai vai trò. Đây là lần nạp được yêu cầu riêng; ứng dụng không tự nhập dữ liệu trình duyệt.
+
+Đăng nhập tại `http://127.0.0.1:5173/login` bằng **email Supabase** tương ứng:
+
+| Dữ liệu mẫu | Email đăng nhập |
+|---|---|
+| `gakusei` — sinh viên Web | `sv.cao@itss2.test` |
+| `minhan` — sinh viên Data | `sv.trungbinh@itss2.test` |
+| `haruka` — sinh viên Backend | `sv.backend@itss2.test` |
+| `huy` — sinh viên UI/UX | `sv.uiux@itss2.test` |
+| `linh` — sinh viên chưa có dự án | `sv.thap@itss2.test` |
+| `sakura` — Sakura Tech | `dn.web@itss2.test` |
+| `mirai` — Mirai Systems | `dn.data@itss2.test` |
+| `vietbridge` — VietBridge Labs | `dn.vietbridge@itss2.test` |
+
+Các tài khoản này dùng mật khẩu Supabase riêng, không dùng mật khẩu sandbox `4444`. Năm tài khoản có sẵn giữ nguyên mật khẩu; thông tin của ba tài khoản bổ sung nằm trong file local được Git bỏ qua `test-results/repository-seed-accounts.json`. Không đưa file này lên Git.
+
+Schema đã được áp dụng trên môi trường này; không cần chạy lại bộ migration khởi tạo. Dữ liệu ứng dụng cũ nằm trong schema lưu trữ bị khóa `itss_legacy_archive_20261218` và không được ứng dụng hiện tại sử dụng. Việc cấu hình local không tự cập nhật biến môi trường hoặc bản deploy Vercel.
+
 ## 5. Hướng dẫn sử dụng nhanh / 利用ガイド（学生・企業）
 
 **Điều hướng**: menu bên trái được nhóm theo mục đích (sinh viên: Hồ sơ của tôi / Tìm & so sánh / Ứng tuyển & Liên lạc; doanh nghiệp: Doanh nghiệp & Tin tuyển dụng / Tuyển dụng / Liên lạc & Bài tập), có biểu tượng và số mục chưa đọc. Trên điện thoại (≤850px), bấm nút ☰ ở góc trái phía trên để mở menu; bấm ra ngoài hoặc nhấn Esc để đóng. Trang chủ có thanh tiến độ hướng dẫn từng bước và danh sách "việc nên làm tiếp".
