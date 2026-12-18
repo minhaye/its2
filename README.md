@@ -4,6 +4,8 @@ Giúp sinh viên chứng minh kinh nghiệm qua dự án thực tế, nhận di�
 
 ## Trạng thái MVP Phase 2
 
+
+
 Toàn bộ chức năng MVP Phase 2 đã được triển khai trên nhánh hiện tại với kiến trúc sẵn sàng cho cả **Supabase Production (Auth + PostgreSQL + RLS)** và **Local Sandbox Demo** (khi chưa cấu hình biến môi trường Supabase):
 
 
