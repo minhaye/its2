@@ -2,7 +2,7 @@
 
 Giúp sinh viên chứng minh kinh nghiệm qua dự án thực tế, nhận diện khoảng trống kỹ năng và tìm cơ hội thực tập phù hợp; giúp doanh nghiệp chuẩn hóa tiêu chí tuyển dụng và đánh giá ứng viên dựa trên minh chứng năng lực. và aaaaa
 
-## Trạng thái MVP Phase 2
+## Trạng thái MVP Phase  2 
 
 
 
