@@ -4,9 +4,7 @@
 
 - **Frontend**: React 19 + TypeScript + Vite + React Router (`src/`).
 - **Backend / Database**: Supabase Auth + PostgreSQL + Row Level Security (RLS) (`supabase/migrations/`).
-- **Chế độ kép (Dual-Mode)**:
-  - Khi chưa cấu hình `.env.local` (`VITE_SUPABASE_URL` & `VITE_SUPABASE_PUBLISHABLE_KEY`), ứng dụng chạy bằng **Local Sandbox (`src/lib/localSandbox.ts`)** với dữ liệu mẫu tách biệt hoàn toàn để kiểm thử và demo nhanh.
-  - Khi đã cấu hình biến môi trường Supabase, ứng dụng tự động dùng **Supabase Auth + Data API (`src/lib/supabaseBackend.ts`)**. Không bao giờ tự động import dữ liệu demo trình duyệt vào tài khoản thật.
+- **Nguồn dữ liệu**: Ứng dụng dùng **Supabase Auth + Data API (`src/lib/supabaseBackend.ts`)**. Nếu thiếu cấu hình `VITE_SUPABASE_URL` hoặc `VITE_SUPABASE_PUBLISHABLE_KEY`, ứng dụng hiển thị lỗi kết nối và không dùng dữ liệu sandbox. Fixture sandbox chỉ còn dùng trong test; ứng dụng không tự nhập dữ liệu trình duyệt vào tài khoản thật.
 
 ## 2. Cấu hình Supabase & Migration / Supabase構築手順
 
@@ -42,11 +40,11 @@
    - `VITE_SUPABASE_PUBLISHABLE_KEY`
 3. Build Command: `npm run build` | Output Directory: `dist` | Node.js: `>=22.12.0`.
 
-## 4. Tài khoản Demo kiểm thử (Local Sandbox Mode) / 検証用デモアカウント
+## 4. Tài khoản Demo kiểm thử cũ (chỉ dùng trong test) / 旧テストデータ
 
-> Bảng dưới đây chỉ dùng cho **chế độ demo cục bộ** (chưa cấu hình Supabase). Với Supabase thật, xem mục 4b.
+> Từ bản Supabase-only, ứng dụng không mở chế độ demo cục bộ. Bảng dưới đây chỉ mô tả fixture dùng trong các test cũ; đăng nhập ứng dụng bằng tài khoản Supabase ở mục 4b.
 
-Mật khẩu chung cho các tài khoản demo cục bộ: `4444` (có nút **Điền nhanh / 入力する** trực tiếp ở màn hình `/login`).
+Fixture sandbox trong bộ test cũ có mật khẩu chung `4444`; mật khẩu này không đăng nhập được vào Supabase.
 
 | Vai trò | Tên đăng nhập | Nội dung mẫu |
 |---|---|---|
@@ -59,7 +57,7 @@ Mật khẩu chung cho các tài khoản demo cục bộ: `4444` (có nút **Đi
 | Doanh nghiệp (`c2`) | `mirai` | Mirai Systems — Data & Backend |
 | Doanh nghiệp (`c3`) | `vietbridge` | VietBridge Labs |
 
-> Dữ liệu demo được lưu trong trình duyệt. Nếu đã mở bản cũ trước đó, bấm **Đặt lại dữ liệu** (データを初期化) ở cuối menu bên trái để nạp dữ liệu mẫu mới (ví dụ tài khoản `linh`).
+> Fixture sandbox chỉ phục vụ test; ứng dụng hiện tại không đọc dữ liệu đó từ trình duyệt.
 
 ## 4b. Tài khoản & dữ liệu mẫu trên Supabase (staging / demo) / Supabase用デモデータ
 
@@ -92,7 +90,9 @@ Checkout local hiện kết nối Supabase thật qua `.env.local`. Schema hiệ
 
 Các tài khoản này dùng mật khẩu Supabase riêng, không dùng mật khẩu sandbox `4444`. Năm tài khoản có sẵn giữ nguyên mật khẩu; thông tin của ba tài khoản bổ sung nằm trong file local được Git bỏ qua `test-results/repository-seed-accounts.json`. Không đưa file này lên Git.
 
-Schema đã được áp dụng trên môi trường này; không cần chạy lại bộ migration khởi tạo. Dữ liệu ứng dụng cũ nằm trong schema lưu trữ bị khóa `itss_legacy_archive_20261218` và không được ứng dụng hiện tại sử dụng. Việc cấu hình local không tự cập nhật biến môi trường hoặc bản deploy Vercel.
+Ngày 2026-12-21 đã bổ sung ba tài khoản `sinhvien1@itss2.test`–`sinhvien3@itss2.test` và ba tài khoản `congty1@itss2.test`–`congty3@itss2.test`. Mỗi sinh viên có portfolio mẫu; mỗi doanh nghiệp có một tin mẫu. Mật khẩu thử nghiệm được lưu trong file local Git bỏ qua `test-results/easy-test-accounts-20261221.json`; chỉ dùng trên môi trường thử nghiệm.
+
+Schema đã được áp dụng trên môi trường này; không cần chạy lại bộ migration khởi tạo. Dữ liệu ứng dụng cũ nằm trong schema lưu trữ bị khóa `itss_legacy_archive_20261218` và không được ứng dụng hiện tại sử dụng. Để bản Vercel kết nối Supabase sau khi merge, đặt cả hai biến public `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` trong cài đặt môi trường Vercel rồi redeploy. Nếu thiếu cấu hình, bản Supabase-only hiển thị lỗi kết nối và không dùng dữ liệu sandbox.
 
 ## 5. Hướng dẫn sử dụng nhanh / 利用ガイド（学生・企業）
 

@@ -8,6 +8,14 @@ import {createSandboxSeed, LocalSandboxBackend, SANDBOX_AUTH, SANDBOX_STORE} fro
 import {AUTH_STORE, LANG_STORE, SESSION} from './lib/storage';
 import {AppProvider} from './state/AppContext';
 
+// These component journeys explicitly exercise the isolated sandbox fixture.
+// Real application entry points always use Supabase.
+vi.mock('./lib/backendFactory', async () => {
+  const {LocalSandboxBackend} = await import('./lib/localSandbox');
+  const backend = new LocalSandboxBackend();
+  return {getBackendClient: () => backend, resetBackendSingletonForTesting: () => undefined};
+});
+
 async function mount(path = '/', accountId: string | null = 's1') {
   localStorage.setItem(LANG_STORE, 'vi');
   if (accountId) {

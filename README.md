@@ -6,7 +6,7 @@ Giúp sinh viên chứng minh kinh nghiệm qua dự án thực tế, nhận di�
 
 
 
-Toàn bộ chức năng MVP Phase 2 đã được triển khai trên nhánh hiện tại với kiến trúc sẵn sàng cho cả **Supabase Production (Auth + PostgreSQL + RLS)** và **Local Sandbox Demo** (khi chưa cấu hình biến môi trường Supabase):
+Ứng dụng sử dụng **Supabase (Auth + PostgreSQL + RLS)** làm nguồn dữ liệu. Nếu thiếu cấu hình kết nối, ứng dụng hiển thị thông báo và không tự chuyển sang dữ liệu demo trên trình duyệt.
 
 
 1. **Quản lý hồ sơ, dự án, thành tích & minh chứng kỹ năng**: Hồ sơ sinh viên, điều kiện thực tập mong muốn, 4 mẫu khởi đầu cho người chưa có kinh nghiệm, CRUD dự án & thành tích gắn kỹ năng chuẩn, phân biệt kỹ năng có minh chứng vs tự khai báo.
@@ -38,7 +38,7 @@ src/
     database.types.ts Kiểu schema PostgreSQL
     backend.ts        Giao diện service bất đồng bộ thống nhất
     supabaseBackend.ts Triển khai Supabase Data API + Auth
-    localSandbox.ts   Sandbox cục bộ kiểm soát RBAC khi chưa nối Supabase
+    localSandbox.ts   Dữ liệu giả lập dùng riêng trong kiểm thử
     i18n.ts, routes.ts
   components/         Layout phân quyền, UI primitives, biểu đồ SVG, Onboarding, MatchBreakdown
   pages/              Các trang Sinh viên & Doanh nghiệp (`pages/company/`)
@@ -69,10 +69,10 @@ npm run dev          # Chạy tại http://127.0.0.1:5173
 npm run build        # Extract legacy + TypeScript + Vite -> dist/
 npm test             # Extract legacy + Vitest (matching, recommendations, RBAC, UI)
 npm run test:legacy  # Kiểm thử archive Phase 1
-npm run test:e2e     # Build + Playwright Desktop & Mobile Chromium
+npm run test:e2e     # Bộ test cũ cho sandbox; cần điều chỉnh trước khi dùng với Supabase
 ```
 
-> Kiểm tra lại một bản đã deploy ở **chế độ demo** (không cấu hình biến Supabase): `$env:PLAYWRIGHT_BASE_URL="https://<url>"; npx playwright test --workers=1`. Khi đặt biến này, Playwright không khởi động server cục bộ. Không chạy với bản dùng Supabase thật: bài test đăng nhập bằng tài khoản mẫu và đăng ký tài khoản mới.
+> Các bài Playwright hiện có được viết cho sandbox cũ và chưa tương thích với bản chỉ dùng Supabase. Không chạy chúng trên Supabase thật vì có thao tác đăng ký và thay đổi dữ liệu; cần bộ test riêng với tài khoản và dữ liệu thử nghiệm cô lập.
 
 > Trên Windows, hãy chạy `npm test` từ đường dẫn có ký tự ổ đĩa viết hoa (ví dụ `cd D:\GitHub\its2`). Nếu terminal đang ở `d:\...` (chữ thường), Vitest có thể báo "failed to find the runner" (ISSUE-010 trong `docs/DEVELOPMENT_LOG.md`).
 
