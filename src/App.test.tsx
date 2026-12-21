@@ -106,6 +106,23 @@ describe('Phase 2 Student & Company Platform', () => {
     );
   });
 
+  it('preserves Vietnamese and Japanese company content in search and detail', async () => {
+    const seed = createSandboxSeed();
+    const company = seed.companies.find(item => item.id === 'c3')!;
+    company.name = 'Công ty mẫu 3';
+    company.description = 'Đội ngũ phát triển phần mềm / ソフトウェア開発';
+    localStorage.setItem(SANDBOX_STORE, JSON.stringify(seed));
+
+    const {user} = await mount('/companies');
+    await user.type(screen.getByLabelText('Tìm kiếm (tên, giới thiệu doanh nghiệp)'), 'Công ty mẫu');
+    await user.click(screen.getByRole('link', {name: 'Công ty mẫu 3'}));
+    expect(await screen.findByRole('heading', {level: 1, name: 'Công ty mẫu 3'})).toBeInTheDocument();
+    expect(screen.getByText('Đội ngũ phát triển phần mềm / ソフトウェア開発')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', {name: '日本語'}));
+    expect(screen.getByRole('heading', {level: 1, name: 'Công ty mẫu 3'})).toBeInTheDocument();
+    expect(screen.getByText('Đội ngũ phát triển phần mềm / ソフトウェア開発')).toBeInTheDocument();
+  });
+
   it('blocks applying after the deadline and hides expired listings from search', async () => {
     const seed = createSandboxSeed();
     const listing = seed.internships.find(item => item.id === 'j1')!;
