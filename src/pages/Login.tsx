@@ -220,9 +220,7 @@ export default function Login() {
             </span>
           </a>
           <div className="header-tools">
-            <span className="demo-chip">
-              {t(mode === 'supabase' ? 'app.supabaseBadge' : 'app.demoBadge')}
-            </span>
+            {mode === 'demo' && <span className="demo-chip">{t('app.demoBadge')}</span>}
             <div className="lang-switch" role="group" aria-label="言語 / Ngôn ngữ">
               {(['ja', 'vi'] as const).map(value => (
                 <button
