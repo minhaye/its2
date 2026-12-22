@@ -20,6 +20,10 @@ export type DbApplicationStatus = 'submitted' | 'reviewing' | 'interview' | 'acc
 export type DbScoutStatus = 'pending' | 'accepted' | 'declined';
 export type DbTaskStatus = 'waiting' | 'submitted';
 export type DbNotificationKind = 'message' | 'scout' | 'application' | 'application_status' | 'task';
+/** 20261222000100: pay of a listing (F2 ③) and the student's desired pay (F1 ③). */
+export type DbSalaryType = 'undisclosed' | 'unpaid' | 'hourly' | 'daily' | 'monthly' | 'fixed';
+export type DbSalaryUnit = 'hourly' | 'daily' | 'monthly';
+export type DbCurrency = 'VND' | 'JPY';
 
 export interface Database {
   public: {
@@ -101,6 +105,9 @@ export interface Database {
           template_used: string;
           created_at: string;
           updated_at: string;
+          desired_salary_min: number | null;
+          desired_salary_unit: DbSalaryUnit;
+          desired_salary_currency: DbCurrency;
         };
         Insert: {
           user_id: string;
@@ -123,6 +130,9 @@ export interface Database {
           template_used?: string;
           created_at?: string;
           updated_at?: string;
+          desired_salary_min?: number | null;
+          desired_salary_unit?: DbSalaryUnit;
+          desired_salary_currency?: DbCurrency;
         };
         Update: {
           full_name?: string;
@@ -143,6 +153,9 @@ export interface Database {
           portfolio_visibility?: DbPortfolioVisibility;
           template_used?: string;
           updated_at?: string;
+          desired_salary_min?: number | null;
+          desired_salary_unit?: DbSalaryUnit;
+          desired_salary_currency?: DbCurrency;
         };
         Relationships: [];
       };
@@ -193,6 +206,7 @@ export interface Database {
           is_featured: boolean;
           created_at: string;
           updated_at: string;
+          attachments: Json;
         };
         Insert: {
           id?: string;
@@ -214,6 +228,7 @@ export interface Database {
           is_featured?: boolean;
           created_at?: string;
           updated_at?: string;
+          attachments?: Json;
         };
         Update: {
           title?: string;
@@ -232,6 +247,7 @@ export interface Database {
           gallery_urls?: string[];
           is_featured?: boolean;
           updated_at?: string;
+          attachments?: Json;
         };
         Relationships: [];
       };
@@ -314,6 +330,11 @@ export interface Database {
           culture_tags: string[];
           created_at: string;
           updated_at: string;
+          products: string;
+          business_content: string;
+          mentor_system: string;
+          selection_steps: string[];
+          contact_method: string;
         };
         Insert: {
           id?: string;
@@ -329,6 +350,11 @@ export interface Database {
           culture_tags?: string[];
           created_at?: string;
           updated_at?: string;
+          products?: string;
+          business_content?: string;
+          mentor_system?: string;
+          selection_steps?: string[];
+          contact_method?: string;
         };
         Update: {
           name?: string;
@@ -342,6 +368,11 @@ export interface Database {
           work_environment?: string;
           culture_tags?: string[];
           updated_at?: string;
+          products?: string;
+          business_content?: string;
+          mentor_system?: string;
+          selection_steps?: string[];
+          contact_method?: string;
         };
         Relationships: [];
       };
@@ -407,6 +438,10 @@ export interface Database {
           status: DbInternshipStatus;
           created_at: string;
           updated_at: string;
+          salary_type: DbSalaryType;
+          salary_min: number | null;
+          salary_max: number | null;
+          salary_currency: DbCurrency;
         };
         Insert: {
           id?: string;
@@ -431,6 +466,10 @@ export interface Database {
           status?: DbInternshipStatus;
           created_at?: string;
           updated_at?: string;
+          salary_type?: DbSalaryType;
+          salary_min?: number | null;
+          salary_max?: number | null;
+          salary_currency?: DbCurrency;
         };
         Update: {
           title?: string;
@@ -452,6 +491,10 @@ export interface Database {
           presentation_location?: string;
           status?: DbInternshipStatus;
           updated_at?: string;
+          salary_type?: DbSalaryType;
+          salary_min?: number | null;
+          salary_max?: number | null;
+          salary_currency?: DbCurrency;
         };
         Relationships: [];
       };
@@ -540,6 +583,7 @@ export interface Database {
           status: DbScoutStatus;
           created_at: string;
           updated_at: string;
+          response_message: string;
         };
         Insert: {
           id?: string;
@@ -551,10 +595,12 @@ export interface Database {
           status?: DbScoutStatus;
           created_at?: string;
           updated_at?: string;
+          response_message?: string;
         };
         Update: {
           status?: DbScoutStatus;
           updated_at?: string;
+          response_message?: string;
         };
         Relationships: [];
       };
@@ -649,6 +695,9 @@ export interface Database {
           feedback: string;
           created_at: string;
           submitted_at: string | null;
+          due_at: string | null;
+          evaluation_criteria: string;
+          submission_url: string;
         };
         Insert: {
           id?: string;
@@ -663,12 +712,21 @@ export interface Database {
           feedback?: string;
           created_at?: string;
           submitted_at?: string | null;
+          due_at?: string | null;
+          evaluation_criteria?: string;
+          submission_url?: string;
         };
         Update: {
           submission?: string;
           status?: DbTaskStatus;
           feedback?: string;
           submitted_at?: string | null;
+          title?: string;
+          description?: string;
+          resource_url?: string;
+          due_at?: string | null;
+          evaluation_criteria?: string;
+          submission_url?: string;
         };
         Relationships: [];
       };

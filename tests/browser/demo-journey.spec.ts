@@ -116,6 +116,13 @@ test('complete Japanese live presentation journey (student -> company -> student
     );
   await captureDesktop(page, testInfo, '08-application-submit.png');
   await page.getByRole('button', {name: 'ポートフォリオを添えて応募する'}).click();
+  // MVP修正方針 F4 ②③: the student lands in the conversation with the company, which shows the
+  // listing and links the projects sent with the application.
+  await expect(page).toHaveURL(/\/messages\?thread=/);
+  const chatHead = page.locator('.chat-pane-head');
+  await expect(chatHead).toContainText('Web開発インターン');
+  await expect(chatHead.locator('.chat-sent-projects').getByRole('link', {name: '学内イベント管理サイト'})).toBeVisible();
+  await page.goto('/internships/j1');
   await expect(page.getByText('この募集にはすでに応募済みです')).toBeVisible();
 
   // 11-12. Log out from /portfolio and sign in as sakura (must land on /company, not NotFound)
@@ -135,7 +142,7 @@ test('complete Japanese live presentation journey (student -> company -> student
   // 15-18. Return to /company/applications, verify validation, schedule future interview, reload & resave twice
   await page.goto('/company/applications');
   const targetPanel = page.locator('section.panel', {hasText: '学内イベント管理サイトでReactを用いたUI実装'});
-  await targetPanel.getByLabel('選考ステータスを更新').selectOption('interview');
+  await targetPanel.getByLabel('選考状況を更新').selectOption('interview');
 
   // Blank date rejected in Japanese
   await targetPanel.getByRole('button', {name: '保存する'}).click();

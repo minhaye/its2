@@ -9,9 +9,17 @@ import {
   getSkillLabel,
   groupBySkillCategory,
 } from '../features/skills/catalog';
+import {
+  CURRENCIES,
+  EMPTY_DESIRED_SALARY,
+  SALARY_UNITS,
+  formatDesiredSalary,
+  isValidSalaryAmount,
+  parseSalaryAmount,
+} from '../features/internships/salary';
 import {ROLE_OPTIONS, combineRoles, splitStoredRoles} from '../features/students/roles';
 import {computeStudentCompleteness, PROFILE_TEMPLATES, type ProfileTemplate} from '../features/students/templates';
-import type {AuthSessionUser, StudentProfileModel, StudentSkillItem} from '../features/types';
+import type {AuthSessionUser, Currency, SalaryUnit, StudentProfileModel, StudentSkillItem} from '../features/types';
 import type {DbDurationPreference, DbPortfolioVisibility, DbWorkMode} from '../lib/database.types';
 import {
   isValidOptionalImageUrl,
@@ -42,6 +50,7 @@ function emptyProfile(user: AuthSessionUser): StudentProfileModel {
     durationPreference: '',
     weeklyHours: null,
     scheduleNotes: '',
+    ...EMPTY_DESIRED_SALARY,
     portfolioVisibility: 'companies',
     templateUsed: '',
     updatedAt: '',
@@ -101,6 +110,10 @@ function ProfileForm({
     durationPreference: initialProfile.durationPreference as DbDurationPreference,
     weeklyHours: initialProfile.weeklyHours != null ? String(initialProfile.weeklyHours) : '',
     scheduleNotes: initialProfile.scheduleNotes,
+    // MVP修正方針 F1 ③: optional desired pay (amount as typed, unit and currency as selects).
+    desiredSalaryMin: initialProfile.desiredSalaryMin != null ? String(initialProfile.desiredSalaryMin) : '',
+    desiredSalaryUnit: initialProfile.desiredSalaryUnit as SalaryUnit,
+    desiredSalaryCurrency: initialProfile.desiredSalaryCurrency as Currency,
     portfolioVisibility: initialProfile.portfolioVisibility as DbPortfolioVisibility,
     templateUsed: initialProfile.templateUsed,
     studentSkills: initialSkills,
@@ -123,6 +136,9 @@ function ProfileForm({
     durationPreference,
     weeklyHours,
     scheduleNotes,
+    desiredSalaryMin,
+    desiredSalaryUnit,
+    desiredSalaryCurrency,
     portfolioVisibility,
     templateUsed,
     studentSkills,
@@ -148,6 +164,19 @@ function ProfileForm({
   const setDurationPreference = setter('durationPreference');
   const setWeeklyHours = setter('weeklyHours');
   const setScheduleNotes = setter('scheduleNotes');
+  const setDesiredSalaryMin = setter('desiredSalaryMin');
+  const setDesiredSalaryUnit = setter('desiredSalaryUnit');
+  const setDesiredSalaryCurrency = setter('desiredSalaryCurrency');
+  const parsedDesiredSalary = parseSalaryAmount(desiredSalaryMin);
+  const desiredSalaryPreview = formatDesiredSalary(
+    {
+      desiredSalaryMin: isValidSalaryAmount(parsedDesiredSalary) ? parsedDesiredSalary : null,
+      desiredSalaryUnit,
+      desiredSalaryCurrency,
+    },
+    language,
+    t,
+  );
   const setPortfolioVisibility = setter('portfolioVisibility');
   const setTemplateUsed = setter('templateUsed');
   const setStudentSkills = (next: StudentSkillItem[] | ((prev: StudentSkillItem[]) => StudentSkillItem[])) =>
@@ -222,7 +251,7 @@ function ProfileForm({
     setBio(language === 'vi' ? tpl.bioVi : tpl.bioJa);
     const templateRoles = splitStoredRoles(tpl.desiredRoles);
     setDesiredRoleKeys(templateRoles.keys);
-    setDesiredRolesText(templateRoles.custom.join(', '));
+    setDesiredRolesText(templateRoles.custom.join(t('app.listSeparator')));
     setDesiredIndustries(tpl.desiredIndustries);
     setPreferredWorkModes(tpl.preferredWorkModes);
     setDurationPreference(tpl.durationPreference);
@@ -292,6 +321,11 @@ function ProfileForm({
        setNotice('errors.image_url_invalid', 'error');
       return;
     }
+    if (parsedDesiredSalary !== null && !isValidSalaryAmount(parsedDesiredSalary)) {
+      setNotice('errors.salary_invalid', 'error');
+      document.getElementById('profile-salary-min')?.focus();
+      return;
+    }
     setSaving(true);
     try {
       const desiredRoles = combineRoles(desiredRoleKeys, desiredRolesText);
@@ -312,6 +346,9 @@ function ProfileForm({
           durationPreference,
           weeklyHours: parsedHours,
           scheduleNotes: scheduleNotes.trim(),
+          desiredSalaryMin: parsedDesiredSalary,
+          desiredSalaryUnit,
+          desiredSalaryCurrency,
           portfolioVisibility,
           templateUsed,
         },
@@ -368,7 +405,7 @@ function ProfileForm({
         <ProgressBar
           value={completeness.percent}
           label={t('dashboard.completeness')}
-          sublabel={`${completeness.percent}% (${completeness.doneCount}/${completeness.totalCount})`}
+          sublabel={`${completeness.percent}%${t('app.progressSuffix', {count: completeness.doneCount, max: completeness.totalCount})}`}
         />
         <ul className="completeness-list">
           {completeness.checklist.map(item => (
@@ -617,6 +654,64 @@ function ProfileForm({
             onChange={setScheduleNotes}
             maxLength={400}
           />
+
+          <fieldset className="field full salary-fieldset">
+            <legend>{t('profile.desiredSalary')}</legend>
+            <div className="salary-inputs">
+              <div className="field">
+                <label htmlFor="profile-salary-unit">{t('salary.unit')}</label>
+                <select
+                  id="profile-salary-unit"
+                  value={desiredSalaryUnit}
+                  onChange={event => setDesiredSalaryUnit(event.target.value as SalaryUnit)}
+                >
+                  {SALARY_UNITS.map(unit => (
+                    <option key={unit} value={unit}>
+                      {t(`salary.type.${unit}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="profile-salary-min">{t('profile.desiredSalaryMin')}</label>
+                <input
+                  id="profile-salary-min"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={13}
+                  value={desiredSalaryMin}
+                  placeholder={t('profile.desiredSalaryPlaceholder')}
+                  aria-describedby="profile-salary-hint"
+                  onChange={event => setDesiredSalaryMin(event.target.value)}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="profile-salary-currency">{t('salary.currency')}</label>
+                <select
+                  id="profile-salary-currency"
+                  value={desiredSalaryCurrency}
+                  onChange={event => setDesiredSalaryCurrency(event.target.value as Currency)}
+                >
+                  {CURRENCIES.map(currency => (
+                    <option key={currency} value={currency}>
+                      {t(`salary.currency.${currency}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <span className="tiny muted field-hint" id="profile-salary-hint" aria-live="polite">
+              {t('profile.desiredSalaryHint')}
+              {desiredSalaryPreview && (
+                <>
+                  {' '}
+                  {t('salary.preview')}
+                  {t('app.colon')}
+                  <strong>{desiredSalaryPreview}</strong>
+                </>
+              )}
+            </span>
+          </fieldset>
 
           <div className="field full">
             <label>{t('profile.skillsManager')}</label>

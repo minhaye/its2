@@ -1,5 +1,5 @@
 import {useEffect, useMemo, useRef, useState, type FormEvent} from 'react';
-import {Link, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
+import {Link, useLocation, useNavigate, useParams} from 'react-router-dom';
 import MatchBreakdown from '../components/MatchBreakdown';
 import {
   Avatar,
@@ -13,6 +13,7 @@ import {
   NotFound,
   ScheduleDateTime,
   ScoreRing,
+  SelectionFlow,
   SkillBadges,
   Status,
 } from '../components/ui';
@@ -23,6 +24,7 @@ import {
   filtersToSearchParams,
   type InternshipFilterCriteria,
 } from '../features/internships/filters';
+import {formatDesiredSalary, formatSalary, isValidSalaryAmount} from '../features/internships/salary';
 import {computeMatch, isDeadlinePassed, isListingOpen} from '../features/matching/engine';
 import type {InternshipModel} from '../features/types';
 import {
@@ -31,11 +33,14 @@ import {
   INDUSTRY_OPTIONS,
   LOCATION_OPTIONS,
   getDurationLabel,
+  getCompanySizeLabel,
   getExperienceLabel,
   getIndustryLabel,
   getLocationLabel,
+  groupBySkillCategory,
 } from '../features/skills/catalog';
 import Icon from '../components/Icon';
+import {useUrlFilterState} from '../lib/urlState';
 import {useApp} from '../state/AppContext';
 
 const defaultFilters: InternshipFilterCriteria = DEFAULT_INTERNSHIP_FILTERS;
@@ -83,13 +88,9 @@ export function InternshipsSearch() {
     t,
   } = useApp();
 
-  // Filters live in the URL so they survive opening a detail page and coming back (#6).
-  const [searchParams, setSearchParams] = useSearchParams();
-  const filters = useMemo(() => filtersFromSearchParams(searchParams), [searchParams]);
-  function setFilters(next: InternshipFilterCriteria | ((prev: InternshipFilterCriteria) => InternshipFilterCriteria)) {
-    const value = typeof next === 'function' ? next(filters) : next;
-    setSearchParams(filtersToSearchParams(value), {replace: true});
-  }
+  // Filters are mirrored to the URL so they survive opening a detail page and coming back (#6).
+  // They live in React state: a search box bound to the URL loses keystrokes and IME input.
+  const [filters, setFilters] = useUrlFilterState(filtersFromSearchParams, filtersToSearchParams);
   const companyMap = useMemo(() => new Map(companies.map(c => [c.id, c])), [companies]);
   const savedSet = useMemo(() => new Set(savedInternshipIds), [savedInternshipIds]);
   const appliedMap = useMemo(
@@ -121,10 +122,14 @@ export function InternshipsSearch() {
       });
   }, [companyMap, internships, savedSet, studentBundle, user]);
 
+  const desiredSalary = user?.role === 'student' ? studentBundle?.profile : undefined;
+  const hasDesiredSalary = isValidSalaryAmount(desiredSalary?.desiredSalaryMin);
   const results = useMemo(
-    () => filterAndSortInternships(enriched, filters, skills),
-    [enriched, filters, skills],
+    () => filterAndSortInternships(enriched, filters, skills, undefined, desiredSalary),
+    [enriched, filters, skills, desiredSalary],
   );
+  // MVP修正方針 F2 ④: skill filter options, grouped like the profile skill picker.
+  const skillSections = useMemo(() => groupBySkillCategory(skills, s => s.category), [skills]);
 
   // Saved listings that are closed/draft/expired cannot appear in search; list them separately so they can be unsaved (#3).
   const savedUnavailable = useMemo(
@@ -138,7 +143,7 @@ export function InternshipsSearch() {
     () => savedInternshipIds.filter(id => !internships.some(i => i.id === id)),
     [internships, savedInternshipIds],
   );
-  const listQuery = searchParams.toString();
+  const listQuery = filtersToSearchParams(filters).toString();
 
   return (
     <>
@@ -217,6 +222,57 @@ export function InternshipsSearch() {
             </select>
           </div>
           <div className="field">
+            <label htmlFor="filter-skill">{t('search.skill')}</label>
+            <select
+              id="filter-skill"
+              value={filters.skillId}
+              onChange={e => setFilters(prev => ({...prev, skillId: e.target.value}))}
+            >
+              <option value="">{t('search.allSkills')}</option>
+              {skillSections.flatMap(section =>
+                section.categories.map(category => (
+                  <optgroup key={category.category} label={t(`skills.category.${category.category}`)}>
+                    {category.items.map(skill => (
+                      <option key={skill.id} value={skill.id}>
+                        {language === 'vi' ? skill.labelVi : skill.labelJa}
+                      </option>
+                    ))}
+                  </optgroup>
+                )),
+              )}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="filter-salary">{t('salary.label')}</label>
+            <select
+              id="filter-salary"
+              value={filters.salary === 'desired' && !hasDesiredSalary ? '' : filters.salary}
+              aria-describedby="filter-salary-hint"
+              onChange={e =>
+                setFilters(prev => ({...prev, salary: e.target.value as InternshipFilterCriteria['salary']}))
+              }
+            >
+              <option value="">{t('search.salaryAny')}</option>
+              <option value="paid">{t('search.salaryPaid')}</option>
+              {user?.role === 'student' && (
+                <option value="desired" disabled={!hasDesiredSalary}>
+                  {hasDesiredSalary
+                    ? t('search.salaryDesired', {amount: formatDesiredSalary(desiredSalary!, language, t)})
+                    : t('search.salaryDesiredUnset')}
+                </option>
+              )}
+            </select>
+            <span className="tiny muted field-hint" id="filter-salary-hint">
+              {user?.role === 'student' && !hasDesiredSalary ? (
+                <>
+                  {t('search.salaryDesiredHint')} <Link to="/profile">{t('search.salaryDesiredLink')}</Link>
+                </>
+              ) : (
+                t('search.salaryNote')
+              )}
+            </span>
+          </div>
+          <div className="field">
             <label htmlFor="filter-exp">{t('company.experienceReq')}</label>
             <select
               id="filter-exp"
@@ -266,7 +322,7 @@ export function InternshipsSearch() {
             </button>
           </div>
           <strong className="tiny">
-            {results.length} {t('search.resultsCount')}
+            {t('search.resultsCount', {count: results.length})}
           </strong>
         </div>
         <p className="tiny muted">{t('search.openOnlyNote')}</p>
@@ -344,11 +400,18 @@ export function InternshipsSearch() {
                 </div>
                 <p className="card-salary">
                   <span className="muted">
-                    {t('company.allowance')}
+                    {t('salary.label')}
                     {t('app.colon')}
                   </span>
-                  <strong>{internship.allowanceInfo || t('common.undisclosed')}</strong>
+                  <strong>{formatSalary(internship, language, t)}</strong>
                 </p>
+                {internship.allowanceInfo && (
+                  <p className="card-allowance tiny muted">
+                    {t('company.allowance')}
+                    {t('app.colon')}
+                    {internship.allowanceInfo}
+                  </p>
+                )}
                 <ExpandableText text={internship.description} />
                 <SkillBadges
                   skillIds={internship.skills.map(s => s.skillId)}
@@ -482,7 +545,13 @@ export function InternshipDetail() {
         selectedProjectIds: selectedProjects,
         coverMessage: coverMessage.trim(),
       });
-      if (ok) setCoverMessage('');
+      if (ok) {
+        setCoverMessage('');
+        // MVP修正方針 F4 ②: after applying, go straight to the conversation with the company. If it
+        // cannot be opened, the page shows the application status and the chat button instead.
+        const conv = user ? await ensureConversation(user.id, internship!.companyId, internship!.id) : null;
+        if (conv) navigate(`/messages?thread=${encodeURIComponent(conv.id)}`);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -536,8 +605,12 @@ export function InternshipDetail() {
           <dt>{t('company.duration')}</dt>
           <dd>
             {getDurationLabel(internship.duration, language)}
-            {hoursLabel(internship, t) ? ` (${hoursLabel(internship, t)})` : ''}
+            {hoursLabel(internship, t) ? t('app.parenthetical', {text: hoursLabel(internship, t)}) : ''}
             {internship.scheduleNotes ? ` · ${internship.scheduleNotes}` : ''}
+          </dd>
+          <dt>{t('salary.label')}</dt>
+          <dd>
+            <strong>{formatSalary(internship, language, t)}</strong>
           </dd>
           <dt>{t('company.allowance')}</dt>
           <dd className="text-pre">{internship.allowanceInfo || t('common.undisclosed')}</dd>
@@ -585,11 +658,19 @@ export function InternshipDetail() {
               </>
             )}
             <dt>{t('company.sizeBand')}</dt>
-            <dd>{company.sizeBand || t('common.undisclosed')}</dd>
+            <dd>{company.sizeBand ? getCompanySizeLabel(company.sizeBand, language) : t('common.undisclosed')}</dd>
             <dt>{t('company.description')}</dt>
             <dd className="text-pre">{company.description || t('common.undisclosed')}</dd>
             <dt>{t('company.workEnvironment')}</dt>
             <dd className="text-pre">{company.workEnvironment || t('common.undisclosed')}</dd>
+            <dt>{t('company.mentorSystem')}</dt>
+            <dd className="text-pre">{company.mentorSystem || t('common.undisclosed')}</dd>
+            <dt>{t('company.selectionStepsLabel')}</dt>
+            <dd>
+              <SelectionFlow steps={company.selectionSteps} />
+            </dd>
+            <dt>{t('company.contactMethod')}</dt>
+            <dd className="text-pre">{company.contactMethod || t('common.undisclosed')}</dd>
             {company.cultureTags.length > 0 && (
               <>
                 <dt>{t('companies.culture')}</dt>
@@ -616,7 +697,8 @@ export function InternshipDetail() {
               <>
                 <dt>{t('company.contactEmail')}</dt>
                 <dd>
-                  {company.contactPerson} ({company.contactEmail})
+                  {company.contactPerson}
+                  {t('app.parenthetical', {text: company.contactEmail})}
                 </dd>
               </>
             )}

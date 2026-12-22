@@ -19,7 +19,14 @@ import {
   type StudentProfileModel,
   type StudentSkillItem,
 } from '../features/types';
-import type {LoginInput, RegisterInput, RegisterResult, SaveApplicationInput, UpdateApplicationStatusInput} from '../lib/backend';
+import type {
+  CreatePracticalTaskInput,
+  LoginInput,
+  RegisterInput,
+  RegisterResult,
+  SaveApplicationInput,
+  UpdateApplicationStatusInput,
+} from '../lib/backend';
 import {getBackendClient} from '../lib/backendFactory';
 import {clearAllFormDrafts} from '../lib/formUtils';
 import {translate} from '../lib/i18n';
@@ -153,7 +160,8 @@ interface AppState {
     selectionReason: string;
     message: string;
   }) => Promise<boolean>;
-  replyScout: (scoutId: string, status: 'accepted' | 'declined') => Promise<boolean>;
+  /** MVP修正方針 F4 ⑤: optional reply text sent with the answer. */
+  replyScout: (scoutId: string, status: 'accepted' | 'declined', responseMessage?: string) => Promise<boolean>;
 
   /** Task 14 ②: conversations are per student + company + listing (internshipId required). */
   ensureConversation: (
@@ -167,14 +175,8 @@ interface AppState {
   markNotificationRead: (notificationId: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
 
-  createPracticalTask: (input: {
-    studentId: string;
-    internshipId: string;
-    title: string;
-    description: string;
-    resourceUrl: string;
-  }) => Promise<boolean>;
-  submitPracticalTask: (taskId: string, submission: string) => Promise<boolean>;
+  createPracticalTask: (input: CreatePracticalTaskInput) => Promise<boolean>;
+  submitPracticalTask: (taskId: string, submission: string, submissionUrl?: string) => Promise<boolean>;
   savePracticalTaskFeedback: (taskId: string, feedback: string) => Promise<boolean>;
   saveEvaluation: (input: Omit<EvaluationModel, 'id' | 'companyId' | 'updatedAt'>) => Promise<boolean>;
 }
@@ -902,10 +904,10 @@ export function AppProvider({children}: {children: ReactNode}) {
   );
 
   const replyScout = useCallback(
-    async (scoutId: string, status: 'accepted' | 'declined') => {
+    async (scoutId: string, status: 'accepted' | 'declined', responseMessage = '') => {
       if (!user || user.role !== 'student') return false;
       try {
-        await backend.replyScout(user.id, scoutId, status);
+        await backend.replyScout(user.id, scoutId, status, responseMessage);
         const [scoutList, companyList, notifList, convList] = await Promise.all([
           backend.listScouts(user),
           backend.listCompanies(),
@@ -1011,13 +1013,7 @@ export function AppProvider({children}: {children: ReactNode}) {
   }, [backend, reportError, user]);
 
   const createPracticalTask = useCallback(
-    async (input: {
-      studentId: string;
-      internshipId: string;
-      title: string;
-      description: string;
-      resourceUrl: string;
-    }) => {
+    async (input: CreatePracticalTaskInput) => {
       if (!user?.companyId) return missingCompany();
       try {
         await backend.createPracticalTask(user.companyId, input);
@@ -1033,10 +1029,10 @@ export function AppProvider({children}: {children: ReactNode}) {
   );
 
   const submitPracticalTask = useCallback(
-    async (taskId: string, submission: string) => {
+    async (taskId: string, submission: string, submissionUrl = '') => {
       if (!user || user.role !== 'student') return false;
       try {
-        await backend.submitPracticalTask(user.id, taskId, submission);
+        await backend.submitPracticalTask(user.id, taskId, submission, submissionUrl);
         setTasks(await backend.listPracticalTasks(user));
         setNotice('課題を提出しました。');
         return true;

@@ -93,8 +93,8 @@ export default function Matching() {
                 )}
                 {matches.map(entry => (
                   <option key={entry.internship.id} value={entry.internship.id}>
-                    {entry.company.name} — {entry.internship.title} (
-                    {entry.match.score === null ? '—' : `${entry.match.score}%`})
+                    {entry.company.name} — {entry.internship.title}
+                    {t('app.parenthetical', {text: entry.match.score === null ? '—' : `${entry.match.score}%`})}
                   </option>
                 ))}
               </select>

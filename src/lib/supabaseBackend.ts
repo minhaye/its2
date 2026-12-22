@@ -1,4 +1,5 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
+import {normalizeDesiredSalaryFields, normalizeSalaryFields} from '../features/internships/salary';
 import {CANONICAL_SKILLS, type CanonicalSkill} from '../features/skills/catalog';
 import {
   ServiceError,
@@ -23,6 +24,7 @@ import {
 } from '../features/types';
 import type {
   BackendClient,
+  CreatePracticalTaskInput,
   LoginInput,
   RegisterInput,
   RegisterResult,
@@ -37,8 +39,12 @@ import {
   normalizeEvaluationScores,
   normalizeInternshipInput,
   normalizeProjectInput,
+  normalizeScoutResponse,
   normalizeStudentProfileInput,
   normalizeStudentSkills,
+  normalizeTaskDefinition,
+  normalizeTaskSubmission,
+  readStoredAttachments,
   type RuleOptions,
 } from './domainRules';
 import {getSupabaseClient} from './supabase';
@@ -71,6 +77,15 @@ const DB_MESSAGE_KEYS: Array<[RegExp, string]> = [
   [/gallery_urls/i, DOMAIN_ERROR_KEYS.galleryInvalid],
   [/avatar_url|logo_url/i, DOMAIN_ERROR_KEYS.imageUrlInvalid],
   [/companies_address_length|projects_technologies_length/i, DOMAIN_ERROR_KEYS.fieldTooLong],
+  // 20261222000100 (MVP修正方針): pay, attachments, company information, scout reply, tasks.
+  [/internships_salary_check|student_profiles_desired_salary_check/i, DOMAIN_ERROR_KEYS.salaryInvalid],
+  [/projects_attachments_check/i, DOMAIN_ERROR_KEYS.attachmentsInvalid],
+  [/companies_selection_steps_check/i, DOMAIN_ERROR_KEYS.selectionStepsInvalid],
+  [/companies_profile_text_length|scouts_response_message_check|practical_tasks_evaluation_criteria_length/i, DOMAIN_ERROR_KEYS.fieldTooLong],
+  [/practical_tasks_submission_url_check/i, DOMAIN_ERROR_KEYS.submissionUrlInvalid],
+  [/^validation: task due date must be in the future/i, DOMAIN_ERROR_KEYS.taskDuePast],
+  [/^validation: task deadline has passed/i, DOMAIN_ERROR_KEYS.taskDeadlinePassed],
+  [/^validation: submission is required/i, DOMAIN_ERROR_KEYS.submissionRequired],
   [/^validation: scout selection reason is required/i, DOMAIN_ERROR_KEYS.requiredFields],
 ];
 
@@ -237,6 +252,12 @@ function mapStudentRow(row: Database['public']['Tables']['student_profiles']['Ro
     durationPreference: row.duration_preference || '',
     weeklyHours: row.weekly_hours,
     scheduleNotes: row.schedule_notes,
+    // Defaults keep reads working before migration 20261222000100 is applied.
+    ...normalizeDesiredSalaryFields({
+      desiredSalaryMin: row.desired_salary_min,
+      desiredSalaryUnit: row.desired_salary_unit,
+      desiredSalaryCurrency: row.desired_salary_currency,
+    }),
     portfolioVisibility: row.portfolio_visibility,
     templateUsed: row.template_used,
     updatedAt: row.updated_at,
@@ -264,6 +285,7 @@ function mapProjectRow(
     videoUrl: row.video_url,
     coverImageUrl: row.cover_image_url,
     galleryUrls: row.gallery_urls || [],
+    attachments: readStoredAttachments(row.attachments),
     isFeatured: row.is_featured,
     skillIds,
     createdAt: row.created_at,
@@ -306,6 +328,11 @@ function mapCompanyRow(
     description: row.description,
     workEnvironment: row.work_environment,
     cultureTags: row.culture_tags || [],
+    products: row.products || '',
+    businessContent: row.business_content || '',
+    mentorSystem: row.mentor_system || '',
+    selectionSteps: row.selection_steps || [],
+    contactMethod: row.contact_method || '',
     contactPerson: contact?.contact_person,
     contactEmail: contact?.contact_email,
     updatedAt: row.updated_at,
@@ -332,6 +359,12 @@ function mapInternshipRow(
     weeklyHoursMax: row.weekly_hours_max,
     scheduleNotes: row.schedule_notes,
     benefits: row.benefits,
+    ...normalizeSalaryFields({
+      salaryType: row.salary_type,
+      salaryMin: row.salary_min,
+      salaryMax: row.salary_max,
+      salaryCurrency: row.salary_currency,
+    }),
     allowanceInfo: row.allowance_info,
     applicationDeadline: row.application_deadline || '',
     presentationDate: row.presentation_date || '',
@@ -370,6 +403,7 @@ function mapScoutRow(row: Database['public']['Tables']['scouts']['Row']): ScoutM
     selectionReason: row.selection_reason,
     message: row.message,
     status: row.status,
+    responseMessage: row.response_message || '',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -384,7 +418,10 @@ function mapTaskRow(row: Database['public']['Tables']['practical_tasks']['Row'])
     title: row.title,
     description: row.description,
     resourceUrl: row.resource_url,
+    dueAt: row.due_at || '',
+    evaluationCriteria: row.evaluation_criteria || '',
     submission: row.submission,
+    submissionUrl: row.submission_url || '',
     status: row.status,
     feedback: row.feedback,
     createdAt: row.created_at,
@@ -724,6 +761,9 @@ export class SupabaseBackend implements BackendClient {
           duration_preference: clean.durationPreference,
           weekly_hours: clean.weeklyHours,
           schedule_notes: clean.scheduleNotes,
+          desired_salary_min: clean.desiredSalaryMin,
+          desired_salary_unit: clean.desiredSalaryUnit,
+          desired_salary_currency: clean.desiredSalaryCurrency,
           portfolio_visibility: clean.portfolioVisibility,
           template_used: clean.templateUsed,
         },
@@ -772,6 +812,7 @@ export class SupabaseBackend implements BackendClient {
       video_url: clean.videoUrl,
       cover_image_url: clean.coverImageUrl,
       gallery_urls: clean.galleryUrls,
+      attachments: clean.attachments.map(a => ({title: a.title, url: a.url})),
       is_featured: clean.isFeatured,
     };
     let savedRow: Database['public']['Tables']['projects']['Row'];
@@ -913,6 +954,11 @@ export class SupabaseBackend implements BackendClient {
         description: clean.description,
         work_environment: clean.workEnvironment,
         culture_tags: clean.cultureTags,
+        products: clean.products,
+        business_content: clean.businessContent,
+        mentor_system: clean.mentorSystem,
+        selection_steps: clean.selectionSteps,
+        contact_method: clean.contactMethod,
       })
       .eq('id', companyId)
       .select()
@@ -999,6 +1045,10 @@ export class SupabaseBackend implements BackendClient {
       weekly_hours_max: clean.weeklyHoursMax,
       schedule_notes: clean.scheduleNotes,
       benefits: clean.benefits,
+      salary_type: clean.salaryType,
+      salary_min: clean.salaryMin,
+      salary_max: clean.salaryMax,
+      salary_currency: clean.salaryCurrency,
       allowance_info: clean.allowanceInfo,
       application_deadline: clean.applicationDeadline || null,
       presentation_date: clean.presentationDate || null,
@@ -1196,11 +1246,17 @@ export class SupabaseBackend implements BackendClient {
     return mapScoutRow(data);
   }
 
-  async replyScout(studentId: string, scoutId: string, status: 'accepted' | 'declined'): Promise<ScoutModel> {
+  async replyScout(
+    studentId: string,
+    scoutId: string,
+    status: 'accepted' | 'declined',
+    responseMessage = '',
+  ): Promise<ScoutModel> {
     const client = mustClient();
+    const response = normalizeScoutResponse(responseMessage);
     const {data, error} = await client
       .from('scouts')
-      .update({status})
+      .update({status, response_message: response})
       .eq('id', scoutId)
       .eq('student_id', studentId)
       .select()
@@ -1389,9 +1445,10 @@ export class SupabaseBackend implements BackendClient {
   /** D7: requires an application or scout connection ('forbidden: ...'). */
   async createPracticalTask(
     companyId: string,
-    input: {studentId: string; internshipId: string; title: string; description: string; resourceUrl: string},
+    input: CreatePracticalTaskInput,
   ): Promise<PracticalTaskModel> {
     const client = mustClient();
+    const definition = normalizeTaskDefinition({dueAt: input.dueAt || '', evaluationCriteria: input.evaluationCriteria || ''});
     const {data, error} = await client
       .from('practical_tasks')
       .insert({
@@ -1401,6 +1458,8 @@ export class SupabaseBackend implements BackendClient {
         title: input.title.trim(),
         description: input.description.trim(),
         resource_url: input.resourceUrl.trim(),
+        due_at: definition.dueAt || null,
+        evaluation_criteria: definition.evaluationCriteria,
       })
       .select()
       .single();
@@ -1408,12 +1467,20 @@ export class SupabaseBackend implements BackendClient {
     return mapTaskRow(data);
   }
 
-  async submitPracticalTask(studentId: string, taskId: string, submission: string): Promise<PracticalTaskModel> {
+  async submitPracticalTask(
+    studentId: string,
+    taskId: string,
+    submission: string,
+    submissionUrl = '',
+  ): Promise<PracticalTaskModel> {
     const client = mustClient();
+    // The deadline itself is enforced by validate_task_update (the caller may hold a stale copy).
+    const clean = normalizeTaskSubmission({dueAt: ''}, {submission, submissionUrl});
     const {data, error} = await client
       .from('practical_tasks')
       .update({
-        submission: submission.trim(),
+        submission: clean.submission,
+        submission_url: clean.submissionUrl,
         status: 'submitted',
         submitted_at: new Date().toISOString(),
       })

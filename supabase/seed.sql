@@ -65,6 +65,20 @@ begin
     raise exception 'Expected migration 20261213000100_phase2_spec_fields.sql to be applied';
   end if;
 
+  -- 20261222000100: interview 2 revision (salary, company fields, attachments, scout reply, task fields).
+  if (
+    select count(*) from information_schema.columns
+    where table_schema = 'public'
+      and ((table_name = 'internships' and column_name = 'salary_type')
+        or (table_name = 'student_profiles' and column_name = 'desired_salary_min')
+        or (table_name = 'companies' and column_name = 'selection_steps')
+        or (table_name = 'projects' and column_name = 'attachments')
+        or (table_name = 'scouts' and column_name = 'response_message')
+        or (table_name = 'practical_tasks' and column_name = 'due_at'))
+  ) <> 6 or to_regprocedure('public.is_valid_project_attachments(jsonb)') is null then
+    raise exception 'Expected migration 20261222000100_interview2_revision.sql to be applied';
+  end if;
+
   if to_regprocedure('public.mark_conversation_read(uuid)') is null
      or to_regprocedure('public.replace_student_skills(jsonb)') is null
      or to_regprocedure('public.replace_internship_skills(uuid,jsonb)') is null

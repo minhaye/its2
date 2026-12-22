@@ -143,7 +143,7 @@ export default function CompanyScouts() {
                 {scoutableStudents.map(s => (
                   <option key={s.profile.userId} value={s.profile.userId}>
                     {s.profile.fullName}
-                    {s.profile.major ? ` (${s.profile.major})` : ''}
+                    {s.profile.major ? t('app.parenthetical', {text: s.profile.major}) : ''}
                   </option>
                 ))}
               </select>
@@ -235,18 +235,18 @@ export default function CompanyScouts() {
 
       <section className="panel">
         <h2>
-          {t('送信履歴')} ({scouts.length})
+          {t('送信履歴')}{t('app.countSuffix', {count: scouts.length})}
         </h2>
         {sortedScouts.length ? (
           <div className="table-wrap stack-sm">
-            <table>
+            <table className="scout-history-table">
               <thead>
                 <tr>
                   <th>{t('学生')}</th>
                   <th>{t('募集')}</th>
                   <th>{t('送信日')}</th>
                   <th>{t('回答状態')}</th>
-                  <th>{t('scouts.selectionReason')}</th>
+                  <th>{t('scouts.selectionReasonColumn')}</th>
                   <th>
                     <span className="visually-hidden">{t('messages.openChat')}</span>
                   </th>
@@ -266,8 +266,19 @@ export default function CompanyScouts() {
                     </td>
                     <td data-label={t('回答状態')}>
                       <Status value={scout.status} context="scout" />
+                      {scout.status !== 'pending' && (
+                        <div className="tiny muted">
+                          <DateTime value={scout.updatedAt} />
+                        </div>
+                      )}
+                      {scout.responseMessage && (
+                        <details className="scout-response">
+                          <summary className="tiny">{t('scouts.studentReply')}</summary>
+                          <p className="tiny text-pre">{scout.responseMessage}</p>
+                        </details>
+                      )}
                     </td>
-                    <td className="tiny" data-label={t('scouts.selectionReason')}>
+                    <td className="tiny" data-label={t('scouts.selectionReasonColumn')}>
                       {scout.selectionReason || scout.message}
                     </td>
                     <td>
@@ -279,8 +290,10 @@ export default function CompanyScouts() {
                         >
                           {t('messages.openChat')}
                         </button>
-                      ) : (
+                      ) : scout.status === 'pending' ? (
                         <span className="tiny muted">{t('scouts.chatAvailableAfterAccept')}</span>
+                      ) : (
+                        <span className="tiny muted">—</span>
                       )}
                     </td>
                   </tr>

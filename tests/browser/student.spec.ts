@@ -32,6 +32,9 @@ test('student routes, persistence, tasks, legacy redirects, and responsive layou
   await page.evaluate(() => localStorage.setItem('ichichi_phase2_sandbox_auth_v1', 's2'));
   await page.goto('/invitations/i1');
   await page.getByRole('button', {name: 'Chấp nhận', exact: true}).click();
+  // MVP修正方針 F4 ②: accepting opens the conversation; the answer is kept.
+  await expect(page).toHaveURL(/\/messages\?thread=/);
+  await page.goto('/invitations/i1');
   await expect(page.getByText('Đã chấp nhận', {exact: true})).toBeVisible();
   await page.reload();
   await expect(page.getByText('Đã chấp nhận', {exact: true})).toBeVisible();
@@ -39,10 +42,13 @@ test('student routes, persistence, tasks, legacy redirects, and responsive layou
   // Student s3 submits practical task t1
   await page.evaluate(() => localStorage.setItem('ichichi_phase2_sandbox_auth_v1', 's3'));
   await page.goto('/tasks?id=t1');
-  await page.getByLabel('Bài làm hoặc URL sản phẩm *').fill('My browser answer');
+  await page.getByLabel('Câu trả lời').fill('My browser answer');
+  await page.getByLabel('URL sản phẩm').fill('https://github.com/example/browser-answer');
   await page.getByRole('button', {name: 'Nộp bài', exact: true}).click();
+  await expect(page.locator('.status.submitted')).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel('Bài làm hoặc URL sản phẩm *')).toHaveValue('My browser answer');
+  await expect(page.getByLabel('Câu trả lời')).toHaveValue('My browser answer');
+  await expect(page.getByLabel('URL sản phẩm')).toHaveValue('https://github.com/example/browser-answer');
   await expect(page.locator('.status.submitted')).toBeVisible();
 
   // Legacy route redirect and no company controls on student side

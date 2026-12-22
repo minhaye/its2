@@ -4,8 +4,120 @@ import MatchBreakdown from '../components/MatchBreakdown';
 import {ButtonLink, DateTime, DeadlineBadge, Heading, NotFound, Status} from '../components/ui';
 import {computeMatch, isListingOpen} from '../features/matching/engine';
 import type {ScoutModel} from '../features/types';
-import {notificationTitleKey} from '../lib/i18n';
+import {SCOUT_RESPONSE_MAX_LENGTH} from '../lib/domainRules';
+import {useFormDraft} from '../lib/formUtils';
+import {notificationTitleKey, translate} from '../lib/i18n';
 import {useApp} from '../state/AppContext';
+
+/** MVP修正方針 F4 ⑤: optional reply templates; the student can edit the text before sending. */
+const SCOUT_REPLY_TEMPLATES = [
+  {id: 'accept', kind: 'accepted', label: 'scouts.template.acceptLabel', text: 'scouts.template.accept'},
+  {id: 'acceptQuestion', kind: 'accepted', label: 'scouts.template.acceptQuestionLabel', text: 'scouts.template.acceptQuestion'},
+  {id: 'decline', kind: 'declined', label: 'scouts.template.declineLabel', text: 'scouts.template.decline'},
+  {id: 'declineTiming', kind: 'declined', label: 'scouts.template.declineTimingLabel', text: 'scouts.template.declineTiming'},
+] as const;
+
+/**
+ * Reply form of a pending scout. Keyed by the scout so a draft never moves to another scout.
+ * MVP修正方針 F4 ②: accepting opens the conversation with the company right away.
+ */
+function ScoutReplyForm({scout}: {scout: ScoutModel}) {
+  const navigate = useNavigate();
+  const {user, replyScout, ensureConversation, t} = useApp();
+  const draft = useFormDraft(`scout-reply:${scout.id}`, {responseMessage: ''});
+  const [replying, setReplying] = useState(false);
+  const responseMessage = draft.values.responseMessage;
+
+  /** The answer a template was written for, when the text is still exactly that template. */
+  function templateKindOf(text: string): 'accepted' | 'declined' | null {
+    const trimmed = text.trim();
+    if (!trimmed) return null;
+    for (const language of ['ja', 'vi'] as const) {
+      const match = SCOUT_REPLY_TEMPLATES.find(template => translate(template.text, language) === trimmed);
+      if (match) return match.kind;
+    }
+    return null;
+  }
+
+  function applyTemplate(textKey: string) {
+    const text = t(textKey);
+    // Never overwrite what the student typed without asking.
+    if (responseMessage.trim() && responseMessage !== text && templateKindOf(responseMessage) === null) {
+      if (!window.confirm(t('scouts.templateReplaceConfirm'))) return;
+    }
+    draft.set('responseMessage', text);
+  }
+
+  // One reply at a time: a double click must not send a second (rejected) answer.
+  async function reply(status: 'accepted' | 'declined') {
+    if (replying || !user) return;
+    // A decline template sent with an acceptance (or the reverse) would contradict the answer.
+    const kind = templateKindOf(responseMessage);
+    if (kind && kind !== status) {
+      if (!window.confirm(t(status === 'accepted' ? 'scouts.acceptWithDeclineText' : 'scouts.declineWithAcceptText'))) return;
+    }
+    setReplying(true);
+    try {
+      const ok = await replyScout(scout.id, status, responseMessage.trim());
+      if (!ok) return;
+      draft.commit();
+      if (status === 'accepted') {
+        const conv = await ensureConversation(user.id, scout.companyId, scout.internshipId);
+        if (conv) navigate(`/messages?thread=${encodeURIComponent(conv.id)}`);
+      }
+    } finally {
+      setReplying(false);
+    }
+  }
+
+  return (
+    <>
+      <p className="help">{t('scouts.chatAfterAccept')}</p>
+      <div className="field">
+        <label htmlFor="scout-reply-message">{t('scouts.replyMessage')}</label>
+        <div className="template-row" role="group" aria-label={t('scouts.templates')}>
+          <span className="tiny muted">
+            {t('scouts.templates')}
+            {t('app.colon')}
+          </span>
+          {SCOUT_REPLY_TEMPLATES.map(template => (
+            <button
+              key={template.id}
+              type="button"
+              className="btn small"
+              disabled={replying}
+              onClick={() => applyTemplate(template.text)}
+            >
+              {t(template.label)}
+            </button>
+          ))}
+        </div>
+        <textarea
+          id="scout-reply-message"
+          rows={5}
+          maxLength={SCOUT_RESPONSE_MAX_LENGTH}
+          value={responseMessage}
+          aria-describedby="scout-reply-hint"
+          disabled={replying}
+          onChange={e => draft.set('responseMessage', e.target.value)}
+        />
+        <span className="tiny muted field-hint" id="scout-reply-hint">
+          {t('scouts.replyMessageHint')}{t('app.progressSuffix', {count: responseMessage.length, max: SCOUT_RESPONSE_MAX_LENGTH})}
+        </span>
+        {draft.restored && <span className="tiny muted">{t('scouts.replyDraftRestored')}</span>}
+      </div>
+      <div className="button-row" style={{marginTop: '10px'}}>
+        <button className="btn primary" type="button" disabled={replying} onClick={() => void reply('accepted')}>
+          {t('承諾する')}
+        </button>
+        <button className="btn danger" type="button" disabled={replying} onClick={() => void reply('declined')}>
+          {t('辞退する')}
+        </button>
+        <ButtonLink to="/notifications">{t('一覧に戻る')}</ButtonLink>
+      </div>
+    </>
+  );
+}
 
 export function InvitationTable({scouts}: {scouts: ScoutModel[]}) {
   const {companies, internships, t} = useApp();
@@ -76,7 +188,7 @@ export function Notifications() {
       <section className="panel">
         <div className="project-row-head">
           <h2>
-            {t('notifications.title')} ({notifications.length})
+            {t('notifications.title')}{t('app.countSuffix', {count: notifications.length})}
           </h2>
           {unreadCount > 0 && (
             <button
@@ -135,14 +247,14 @@ export function Notifications() {
 
       <section className="panel">
         <h2>
-          {t('notifications.scoutsHeading')} ({scouts.length})
+          {t('notifications.scoutsHeading')}{t('app.countSuffix', {count: scouts.length})}
         </h2>
         <InvitationTable scouts={scouts} />
       </section>
 
       <section className="panel">
         <h2>
-          {t('実践課題')} ({tasks.length})
+          {t('実践課題')}{t('app.countSuffix', {count: tasks.length})}
         </h2>
         {tasks.length ? (
           <div className="table-wrap">
@@ -182,17 +294,7 @@ export function Notifications() {
 export function InvitationDetail() {
   const {id} = useParams();
   const navigate = useNavigate();
-  const {
-    user,
-    studentBundle,
-    scouts,
-    companies,
-    internships,
-    replyScout,
-    ensureConversation,
-    t,
-  } = useApp();
-  const [replying, setReplying] = useState(false);
+  const {user, studentBundle, scouts, companies, internships, ensureConversation, t} = useApp();
 
   const scout = scouts.find(item => item.id === id && item.studentId === user?.id);
   if (!scout) return <NotFound message="スカウトが見つかりません。" to="/notifications" />;
@@ -209,17 +311,6 @@ export function InvitationDetail() {
           internship: job,
         })
       : null;
-
-  // One reply at a time: a double click must not send a second (rejected) answer.
-  async function reply(status: 'accepted' | 'declined') {
-    if (replying) return;
-    setReplying(true);
-    try {
-      await replyScout(scout!.id, status);
-    } finally {
-      setReplying(false);
-    }
-  }
 
   async function openChat() {
     if (!user) return;
@@ -268,6 +359,12 @@ export function InvitationDetail() {
           )}
           <dt>{t('企業からのメッセージ')}</dt>
           <dd className="text-pre">{scout.message}</dd>
+          {scout.status !== 'pending' && (
+            <>
+              <dt>{t('scouts.yourReply')}</dt>
+              <dd className="text-pre">{scout.responseMessage || t('scouts.noReplyMessage')}</dd>
+            </>
+          )}
         </dl>
 
         {match && studentBundle && (
@@ -282,35 +379,18 @@ export function InvitationDetail() {
 
         <h3>{t('回答する')}</h3>
         <p className="help">{t('scouts.replyNote')}</p>
-        {scout.status === 'pending' && <p className="help">{t('scouts.chatAfterAccept')}</p>}
-        <div className="button-row" style={{marginTop: '10px'}}>
-          {scout.status === 'pending' && (
-            <>
-              <button
-                className="btn primary"
-                type="button"
-                disabled={replying}
-                onClick={() => void reply('accepted')}
-              >
-                {t('承諾する')}
+        {scout.status === 'pending' ? (
+          <ScoutReplyForm key={scout.id} scout={scout} />
+        ) : (
+          <div className="button-row" style={{marginTop: '10px'}}>
+            {scout.status === 'accepted' && (
+              <button type="button" className="btn primary" onClick={() => void openChat()}>
+                {t('messages.openChat')}
               </button>
-              <button
-                className="btn danger"
-                type="button"
-                disabled={replying}
-                onClick={() => void reply('declined')}
-              >
-                {t('辞退する')}
-              </button>
-            </>
-          )}
-          {scout.status === 'accepted' && (
-            <button type="button" className="btn" onClick={() => void openChat()}>
-              {t('messages.openChat')}
-            </button>
-          )}
-          <ButtonLink to="/notifications">{t('一覧に戻る')}</ButtonLink>
-        </div>
+            )}
+            <ButtonLink to="/notifications">{t('一覧に戻る')}</ButtonLink>
+          </div>
+        )}
       </section>
     </>
   );

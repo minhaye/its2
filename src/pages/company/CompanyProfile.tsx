@@ -2,8 +2,25 @@ import {useState, type FormEvent} from 'react';
 import {Avatar, ButtonLink, Field, Heading, PageState} from '../../components/ui';
 import {COMPANY_SIZE_OPTIONS, INDUSTRY_OPTIONS, LOCATION_OPTIONS} from '../../features/skills/catalog';
 import type {CompanyModel} from '../../features/types';
-import {COMPANY_ADDRESS_MAX_LENGTH, isValidOptionalImageUrl} from '../../lib/domainRules';
+import {
+  COMPANY_ADDRESS_MAX_LENGTH,
+  COMPANY_BUSINESS_CONTENT_MAX_LENGTH,
+  COMPANY_CONTACT_METHOD_MAX_LENGTH,
+  COMPANY_MENTOR_SYSTEM_MAX_LENGTH,
+  COMPANY_PRODUCTS_MAX_LENGTH,
+  SELECTION_STEPS_MAX,
+  SELECTION_STEP_MAX_LENGTH,
+  isValidOptionalImageUrl,
+} from '../../lib/domainRules';
 import {useApp} from '../../state/AppContext';
+
+/** MVP修正方針 F2 ②: one selection step per line. */
+function splitSteps(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map(step => step.trim())
+    .filter(Boolean);
+}
 
 export default function CompanyProfile() {
   const {user, companies, loadError, retryLoad} = useApp();
@@ -31,10 +48,18 @@ function CompanyProfileForm({company}: {company: CompanyModel}) {
   const [websiteUrl, setWebsiteUrl] = useState(company.websiteUrl);
   const [description, setDescription] = useState(company.description);
   const [workEnvironment, setWorkEnvironment] = useState(company.workEnvironment);
-  const [cultureTagsText, setCultureTagsText] = useState(company.cultureTags.join(', '));
+  const [cultureTagsText, setCultureTagsText] = useState(company.cultureTags.join(t('app.listSeparator')));
   const [contactPerson, setContactPerson] = useState(company.contactPerson || '');
   const [contactEmail, setContactEmail] = useState(company.contactEmail || '');
+  // MVP修正方針 F2 ①②: public company information for students ('' is shown as 未公開).
+  const [products, setProducts] = useState(company.products || '');
+  const [businessContent, setBusinessContent] = useState(company.businessContent || '');
+  const [mentorSystem, setMentorSystem] = useState(company.mentorSystem || '');
+  const [selectionStepsText, setSelectionStepsText] = useState((company.selectionSteps || []).join('\n'));
+  const [contactMethod, setContactMethod] = useState(company.contactMethod || '');
   const [saving, setSaving] = useState(false);
+  const steps = splitSteps(selectionStepsText);
+  const stepsInvalid = steps.length > SELECTION_STEPS_MAX || steps.some(step => step.length > SELECTION_STEP_MAX_LENGTH);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -42,6 +67,11 @@ function CompanyProfileForm({company}: {company: CompanyModel}) {
     const trimmedLogo = logoUrl.trim();
     if (!isValidOptionalImageUrl(trimmedLogo)) {
       setNotice('errors.image_url_invalid', 'error');
+      return;
+    }
+    if (stepsInvalid) {
+      setNotice('errors.selection_steps_invalid', 'error');
+      document.getElementById('comp-selection-steps')?.focus();
       return;
     }
     setSaving(true);
@@ -62,6 +92,11 @@ function CompanyProfileForm({company}: {company: CompanyModel}) {
           .split(/[,，、;；]/)
           .map(s => s.trim())
           .filter(Boolean),
+        products: products.trim(),
+        businessContent: businessContent.trim(),
+        mentorSystem: mentorSystem.trim(),
+        selectionSteps: steps,
+        contactMethod: contactMethod.trim(),
         contactPerson: contactPerson.trim(),
         contactEmail: contactEmail.trim(),
       });
@@ -188,6 +223,82 @@ function CompanyProfileForm({company}: {company: CompanyModel}) {
             onChange={setCultureTagsText}
             full
             maxLength={300}
+          />
+          <h2 className="field full form-section-title">{t('company.internInfoSection')}</h2>
+          <p className="field full help">{t('company.internInfoHelp')}</p>
+          <Field
+            name="products"
+            label="company.products"
+            value={products}
+            onChange={setProducts}
+            multiline
+            full
+            maxLength={COMPANY_PRODUCTS_MAX_LENGTH}
+            placeholder="company.productsPlaceholder"
+          />
+          <Field
+            name="businessContent"
+            label="company.businessContent"
+            value={businessContent}
+            onChange={setBusinessContent}
+            multiline
+            full
+            maxLength={COMPANY_BUSINESS_CONTENT_MAX_LENGTH}
+            placeholder="company.businessContentPlaceholder"
+          />
+          <Field
+            name="mentorSystem"
+            label="company.mentorSystem"
+            value={mentorSystem}
+            onChange={setMentorSystem}
+            multiline
+            full
+            maxLength={COMPANY_MENTOR_SYSTEM_MAX_LENGTH}
+            placeholder="company.mentorSystemPlaceholder"
+          />
+          <div className="field full">
+            <label htmlFor="comp-selection-steps">{t('company.selectionSteps')}</label>
+            <textarea
+              id="comp-selection-steps"
+              rows={5}
+              value={selectionStepsText}
+              maxLength={(SELECTION_STEP_MAX_LENGTH + 1) * SELECTION_STEPS_MAX}
+              aria-invalid={stepsInvalid ? true : undefined}
+              aria-describedby="comp-selection-steps-hint"
+              placeholder={t('company.selectionStepsPlaceholder')}
+              onChange={e => setSelectionStepsText(e.target.value)}
+            />
+            <span className={`tiny field-hint${stepsInvalid ? ' field-error' : ' muted'}`} id="comp-selection-steps-hint">
+              {t('company.selectionStepsHint', {max: SELECTION_STEPS_MAX, chars: SELECTION_STEP_MAX_LENGTH})}
+              {t('app.progressSuffix', {count: steps.length, max: SELECTION_STEPS_MAX})}
+            </span>
+            <div className="button-row">
+              <button
+                type="button"
+                className="btn small"
+                onClick={() => setSelectionStepsText(t('company.selectionStepsTemplate'))}
+              >
+                {t('company.selectionStepsUseTemplate')}
+              </button>
+            </div>
+            {steps.length > 0 && (
+              <ol className="selection-flow" aria-label={t('company.selectionStepsPreview')}>
+                {steps.map((step, index) => (
+                  <li key={`${index}-${step}`}>{step}</li>
+                ))}
+              </ol>
+            )}
+          </div>
+          <Field
+            name="contactMethod"
+            label="company.contactMethod"
+            value={contactMethod}
+            onChange={setContactMethod}
+            multiline
+            full
+            maxLength={COMPANY_CONTACT_METHOD_MAX_LENGTH}
+            placeholder="company.contactMethodPlaceholder"
+            hint="company.contactMethodHint"
           />
           <Field
             name="contactPerson"

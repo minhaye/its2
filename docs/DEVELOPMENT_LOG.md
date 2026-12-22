@@ -291,7 +291,13 @@ No entries have been added by this handoff package. Add real issues below as the
 - Status: Open (environment; watch for recurrence on other machines or in CI)
 - Resolution date: not yet resolved
 - Verification and results: Re-runs above; exact results in the 2026-12-12 design refresh session summary.
-- History / follow-up: none.
+- History / follow-up:
+  - 2026-12-22 (recurrence during the interview 2 Phase 2 verification): another desktop program (PDFTranslate) held about 29 GB of committed memory. Free virtual memory fell to between 0.1 and 1 GB. The agent did not stop that program. Effects:
+    - A default parallel Vitest run lost one worker ("Worker exited unexpectedly"; the re-run aborted with exit code 134). With `--maxWorkers=2` the suite passed 202/202.
+    - Chromium failed tall full-page screenshots ("Unable to capture screenshot"). The stock E2E `[mobile] student.spec.ts` therefore failed at its final full-page capture of the student home; every earlier step passed. A diagnostic run of the same spec with device scale factor 1 passed.
+    - A later audit run ended with "Zone Allocation failed - process out of memory".
+  - No assertion failed because of app behaviour. Status stays Open.
+  - 2026-12-22 (later): the user closed PDFTranslate, and free virtual memory rose to about 39 GB. Every check that had been skipped was re-run on the final code and passed: Vitest 202/202, `npm run build`, the stock E2E suite 10/10 (including `[mobile] student.spec.ts` with its full-page screenshot), and the full desktop and Pixel 7 audit. No screenshot fallback was needed. Status stays Open, because it depends on the machine.
 
 ### ISSUE-014 — Spec fields and ERD missing (company address, project technologies)
 - Related task IDs: 02, 06, 07
@@ -574,9 +580,15 @@ No entries have been added by this handoff package. Add real issues below as the
   - ④ 希望職種 is a set of 12 predefined role chips plus an optional "other roles" text field. Roles are stored as language-neutral keys; older text equal to a role label is mapped to its key. The portfolio now shows 希望職種.
   - ⑤ YouTube, Vimeo and direct MP4/WebM demo videos are embedded on the portfolio; the personal contribution is highlighted.
   - Still open, needing the Phase 2 migration: ② more skills and the `it-fundamentals` category, ③ desired salary, ⑤ file attachments.
+  - 2026-12-22 (Phase 2, migration `20261222000100_interview2_revision.sql`, both backends):
+    - ② 27 skills were added, 53 in total, for example Vue.js, Flutter / Dart, AWS, 報連相（報告・連絡・相談）, ビジネスマナー and 問題解決力. There are new categories `mobile` and `general`, and `it-fundamentals` moved to `general`. A unit test checks that the browser catalog equals the skills the migrations insert.
+    - ③ The profile has an optional desired pay: amount, unit (時給・日給・月給) and currency (VND, JPY). The server checks it, and the portfolio shows it. It is a condition only: the Task 09 score formula is unchanged.
+    - ④ Pay unit, currency and pay type are selects, as are the role chips added in Phase 1.
+    - ⑤ A project takes up to five attachments, each a title and an http(s) link (DEC-009: links, no Storage). The portfolio and the project page show them.
+    - ① is unchanged, and ⑥ stays deferred as the policy states.
 - Responsible person/role: unassigned
 - Target date: not set
-- Status: Open (partly addressed on 2026-12-22)
+- Status: Open. Phase 2 is implemented and verified in the sandbox build and on a local PostgreSQL 17 database. The migration is not applied to the hosted Supabase project, and the hosted site is not verified.
 - Resolution date: not resolved
 - Verification and results:
   - Code inspection.
@@ -587,6 +599,7 @@ No entries have been added by this handoff package. Add real issues below as the
   - The Supabase skill order is derived from the query and the seeded slugs. It was not observed in the hosted UI in this session.
 - History / follow-up:
   - 2026-12-22: Phase 1 changes above. Verified with Vitest 167/167, the build, legacy 6/6, the sandbox Playwright suite 8/8 and sandbox screenshots (desktop and Pixel 7). Not verified on the hosted site.
+  - 2026-12-22: Phase 2 changes above. The results are in the Phase 2 session summary; the F1 audit items passed on desktop on the final build.
 
 ### ISSUE-032 - Interview 2 revision policy: company and listing information gaps (F2)
 - Related task IDs: 07, 08
@@ -604,13 +617,20 @@ No entries have been added by this handoff package. Add real issues below as the
   - ③ (partial) Listing cards show the allowance line, or 未公開.
   - Company size is chosen from standard bands (1〜10名 … 1,001名以上) and shown in the viewer's language; older free-text values stay as entered. This prevents mixed-language values such as `50–150名 / 50–150 nhân sự`.
   - Still open, needing the Phase 2 migration: ① products and work content, ② mentor system, selection flow and HR contact method, ③ structured salary, ④ salary and skill filters.
+  - 2026-12-22 (Phase 2, same migration):
+    - ① Company profiles have 代表的なプロジェクト・製品 and インターンの実際の業務内容. The keyword search covers both.
+    - ② メンター制度, 選考・面接の流れ and 採用担当者への連絡方法 are separate fields. The selection flow holds up to 8 numbered steps and has a template. The contact method is public; the contact person and email stay gated (DEC-008, DEC-010 first option).
+    - ③ A listing stores pay separately from 手当・補足: a type (未公開・無給・時給・日給・月給・期間中の総額), a minimum, an optional maximum and a currency. Pay shows on listing cards, company cards, the listing detail, the company's 募集管理 list and the home recommendation cards.
+    - ④ The search has 専門スキル and 給与 filters. 給与 offers 有給のみ and 希望給与以上; the rule for the second is under "Design decisions" in the Phase 2 session summary. The filters are kept in the URL.
+    - ⑥ Empty fields show 未公開.
 - Responsible person/role: unassigned
 - Target date: not set
-- Status: Open
+- Status: Open. Phase 2 is implemented and verified in the sandbox build and on a local PostgreSQL 17 database; the migration is not applied to the hosted project.
 - Resolution date: not resolved
 - Verification and results: Code and schema inspection. In the sandbox audit, no salary appeared on any listing card or company card, and no 未公開 text appeared on student pages.
 - History / follow-up:
   - 2026-12-22: Phase 1 changes above, verified in the sandbox (see ISSUE-031). Status stays Open.
+  - 2026-12-22: Phase 2 changes above. During verification, the home recommendation cards and the company's 募集管理 list still lacked the structured pay (ISSUE-038, fixed). The F2 audit items passed on desktop on the final build.
 
 ### ISSUE-033 - Interview 2 revision policy: application, scout and message gaps (F4)
 - Related task IDs: 12, 13, 14
@@ -631,13 +651,20 @@ No entries have been added by this handoff package. Add real issues below as the
   - The composer is a multi-line text area. Ctrl/⌘+Enter sends; Enter adds a line, and IME composition is ignored.
   - ④ The interview status is refined to 面接日程調整中, 面接予定 or 面接済み. Interview times are shown in Japan time and Vietnam time.
   - Still open, needing the Phase 2 migration: ⑤ scout reply templates and reply text.
+  - 2026-12-22 (Phase 2):
+    - ② Applying, or accepting a scout, opens the conversation with the company directly.
+    - ③ The chat header lists the projects sent with the application, each linked to the portfolio.
+    - ⑤ The scout detail offers optional reply templates: two for 承諾 and two for 辞退. The reply text is stored with the scout (`scouts.response_message`, up to 1000 characters), and the company sees it in its scout list. A template does not replace typed text without confirmation. A confirmation also appears when the template contradicts the chosen answer. The draft is kept.
+    - ①, ④ and ⑥ are unchanged and covered by the audit.
+    - ④ (final pass): the chat header also shows 選考状況 with the status badge for the thread's application. It also shows the interview date and time once the company has set them, so both sides see the current state without leaving the conversation. The form label 選考ステータスを更新 now reads 選考状況を更新, the term used by the policy and the rest of the UI.
 - Responsible person/role: unassigned
 - Target date: not set
-- Status: Open (partly addressed on 2026-12-22)
+- Status: Open. Phase 2 is implemented and verified in the sandbox build and on a local PostgreSQL 17 database; the migration is not applied to the hosted project.
 - Resolution date: not resolved
-- Verification and results: Code inspection. The sandbox audit found 0 links in the chat header and no template control on the scout detail.
+- Verification and results: Code inspection. The sandbox audit found 0 links in the chat header and no template control on the scout detail. After Phase 2, the audit checks 「選考状況：応募済み」 in the student's chat header after applying. On the company side, after the interview is set, it checks 「選考状況：面接予定 面接日時：2027/01/20(水) 10:00（日本時間） ／ 08:00（ベトナム時間）」. Both pass on desktop and Pixel 7.
 - History / follow-up:
   - 2026-12-22: Phase 1 changes above, verified in the sandbox (see ISSUE-031).
+  - 2026-12-22: Phase 2 changes above. The F4 audit items passed on desktop and Pixel 7 on the final build. The E2E specs were updated for the automatic move to the conversation (F4 ②).
 
 ### ISSUE-034 - Interview 2 revision policy: practical task extensions missing (marked 追加・保留)
 - Related task IDs: 12, 13, 14
@@ -653,13 +680,20 @@ No entries have been added by this handoff package. Add real issues below as the
   - ③ Tasks for the same student and listing, with status and company comment, appear on the student's and the company's application cards.
   - The company task form lists only students in an active selection with the company: an application that is not withdrawn or rejected, or an accepted scout. It lists only that student's listings. The server rule is unchanged.
   - Still open, needing the Phase 2 migration: ① deadline and evaluation criteria per task, ② a deliverable link field.
+  - 2026-12-22 (Phase 2):
+    - ① The company sets a submission deadline, which must be in the future, and evaluation criteria per task.
+    - ② The student submits an answer, a deliverable URL, or both; at least one is required. After the deadline the task is closed. The database triggers enforce the deadline, the required content and which fields each party may change.
+    - ③ The application card shows the task status and deadline next to the company feedback.
+    - ⑤ The evaluation form states that there is no automatic scoring. ④ is a process item outside the code.
+    - DEC-003 is unchanged and still awaits a decision.
 - Responsible person/role: unassigned
 - Target date: not set
-- Status: Open (partly addressed on 2026-12-22)
+- Status: Open. Phase 2 is implemented and verified in the sandbox build and on a local PostgreSQL 17 database; the migration is not applied to the hosted project.
 - Resolution date: not resolved
 - Verification and results: Code and schema inspection, plus the sandbox audit of `/tasks` and the company task page. The Supabase-mode error for an unconnected student was not exercised.
 - History / follow-up:
   - 2026-12-22: Phase 1 changes above, verified in the sandbox (see ISSUE-031).
+  - 2026-12-22: Phase 2 changes above. The task audit items passed on desktop and Pixel 7 on the final build. Section 16 of the SQL RLS suite tests the deadline and field rules on PostgreSQL 17.
 
 ### ISSUE-035 - Common UI/UX revision items and Japanese wording problems for Japanese users
 - Related task IDs: 04, 08, 10, 12, 13, 14, 16
@@ -694,6 +728,19 @@ No entries have been added by this handoff package. Add real issues below as the
   - Dates: timestamps carry the zone label (JST, UTC+7). Appointments (interviews, presentations) show Japan time and Vietnam time, with the weekday. Deadline dates state "Vietnam time, until 23:59". Date-time inputs explain which zone to type in.
   - Japanese line breaking uses `word-break: auto-phrase` for headings, KPI labels, tabs, chips and help texts.
   - Locale and sample data: the vi `matching.formulaNote` uses " / "; sandbox size bands, demo account labels and a schedule note are no longer bilingual; sandbox presentation dates are in the future. The status no longer appears three times on application cards, and the saved bookmark has its own style.
+  - 2026-12-22 (Phase 2):
+    - UI ② Company cards list up to three open roles. Each role shows its pay, 適合度 (from the shared matching engine) and the application status, or 未応募.
+    - UI ① The main recommendation reason stays on the card. The other reasons, the skills and the next action are behind the toggle (for the toggle defect, see ISSUE-037).
+    - Typography:
+      - Counts in headings use full-width parentheses, such as （2）, and result counts read 5件.
+      - Parenthesised notes after Japanese text use full-width parentheses.
+      - Japanese lists use 「、」 and labels use 「：」.
+      - The skill label is 自動テスト（E2E）, and the month counter is ヶ月 throughout.
+    - Wording:
+      - Delete confirmations read 「○○」を削除しますか？この操作は取り消せません。
+      - The data-reset confirmation says スカウト instead of 招待.
+      - The company's scout list heading is 選定理由.
+      - The selection-flow template no longer lists カジュアル面談 as a selection step.
 - Responsible person/role: unassigned
 - Target date: not set
 - Status: Open. The code changes are verified in the sandbox. The hosted site and a native Japanese wording review are not done.
@@ -703,6 +750,74 @@ No entries have been added by this handoff package. Add real issues below as the
   - Chromium sandbox audit with screenshots on desktop and Pixel 7: no horizontal overflow on any student or company page, no page errors and no console errors.
 - History / follow-up:
   - 2026-12-22: Phase 1 changes above. A sandbox scan of 10 student and 6 company pages in both layouts found no raw i18n keys, no Vietnamese text in the Japanese UI and no horizontal overflow, after the bilingual sample schedule note was fixed.
+  - 2026-12-22: correction. UI ① was not actually met after Phase 1, because the details toggle never hid its content (ISSUE-037). It is fixed in Phase 2.
+  - 2026-12-22: Phase 2 changes above. The final-build audit scanned 21 pages and found no Vietnamese text in the Japanese UI, no raw keys and no horizontal overflow. A follow-up desktop scan of the projects, profile, home, matching, 募集管理 and scout pages found no half-width parentheses after Japanese text. A native-speaker review is still not done.
+
+### ISSUE-036 - Search boxes dropped keystrokes and broke Japanese IME input
+- Related task IDs: 08, 10
+- Date discovered: 2026-12-22
+- Problem: On `/internships` and `/companies`, fast typing in the keyword box lost characters, and Japanese IME composition produced broken text. A Chromium probe of the sandbox build produced the following:
+  - Typing `React Python TypeScript` left only `t`.
+  - Composing ウェブ produced `ううぇうぇbウェブウェブ`.
+  - The same probe on the profile name input gave the exact text.
+- Cause: Confirmed. The inputs were bound directly to the URL query. Each keystroke started a router navigation, and the input re-rendered from the URL before the navigation had applied the previous value.
+- Countermeasure: New hook `useUrlFilterState` (`src/lib/urlState.ts`), used by both search pages:
+  - The filters live in component state and are mirrored to the URL with replace navigation.
+  - Back and forward navigation still restore them.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Resolved in the sandbox build; the hosted site is not verified.
+- Resolution date: 2026-12-22
+- Verification and results:
+  - The probe now returns `React Python TypeScript` and `ウェブ` on both pages.
+  - New E2E `tests/browser/search-input.spec.ts` passed on desktop and Pixel 7. It covers fast typing, IME composition through Chrome DevTools Protocol, and filters kept after opening a detail page and going back.
+- History / follow-up: none.
+
+### ISSUE-037 - Recommendation details never collapsed (UI ①); the Phase 1 audit missed it
+- Related task IDs: 04, 15, 16
+- Date discovered: 2026-12-22
+- Problem: On the student home, the 推薦理由・スキルの詳細 toggle showed its collapsed arrow while its content stayed visible:
+  - Each recommendation card was about 700 px tall on a Pixel 7.
+  - The mobile home page was 7,180 CSS px tall in Vietnamese.
+  - The Phase 1 audit still reported UI ① as met, because its check only clicked an expand button and did not test whether the details were hidden.
+- Cause: Confirmed. `.disclosure-body { display: grid }` in `src/theme.css` overrides the browser rule `[hidden] { display: none }`, so the `hidden` attribute had no effect. The jsdom tests do not load this stylesheet.
+- Countermeasure:
+  - CSS rule `.disclosure-body[hidden] { display: none; }`.
+  - The main recommendation reason stays on the card (Task 15 ④ together with UI ①). The other reasons, the skills, the missing skills, the conditions and the next action are inside the toggle.
+  - The audit check now asserts hidden → visible → hidden and compares card heights.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Resolved in the sandbox build; the hosted site is not verified.
+- Resolution date: 2026-12-22
+- Verification and results:
+  - Audit check UI①-home on the final build (desktop): card height 359 px collapsed, 642 px expanded, then collapsed again.
+  - On Pixel 7, the build before the main reason was moved out of the toggle measured 306 px and 682 px.
+  - The mobile home height fell from 7,180 to 5,725 CSS px in Vietnamese.
+  - `tests/browser/journeys.spec.ts` passed on desktop and Pixel 7. It asserts that the main reason is visible on the first card.
+- History / follow-up: none.
+
+### ISSUE-038 - Defects found while verifying Phase 2 (pay line, company scout list, confirmations, typography)
+- Related task IDs: 07, 08, 13, 15, 16
+- Date discovered: 2026-12-22
+- Problem: The strict sandbox audit and the screenshot review found these defects after the Phase 2 code was written:
+  - The home recommendation cards showed the allowance note, or 未公開, as the pay line and never the structured pay (F2 ③).
+  - The company's 募集管理 list showed neither pay nor allowance, which F2 ③ requires on list screens. Its date had no label.
+  - The company's scout history used the student-side heading 企業があなたを選んだ理由. It showed 承諾後にメッセージ可能 for declined scouts. Narrow columns split names and titles mid-word, such as グエン・ミン・ア／ン.
+  - Delete confirmations read 「○○ — はい、削除しますか？」 and 「○○ — 削除?」. The data-reset confirmation called scouts 招待.
+  - Some places put half-width parentheses or commas after Japanese text: the major in the scout student list, profile completeness, weekly hours, the contact person, the match options, and 「(必須):」. The skill label read 自動テスト (E2E), and a result count read 5 件の結果.
+  - The company panel of a listing showed the stored company-size value instead of its label.
+- Cause: Confirmed: the new fields were not wired into every view, and labels written for students were reused on company pages.
+- Countermeasure: All fixed; see the Phase 2 entries of ISSUE-035 and the Phase 2 session summary. Declined scouts show 「—」 in the action column.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Resolved in the sandbox build; the hosted site is not verified.
+- Resolution date: 2026-12-22
+- Verification and results: Follow-up audit on desktop, with screenshots reviewed:
+  - The delete dialogs read 「学内イベント管理サイト」を削除しますか？この操作は取り消せません。 and 「Web開発インターン」を削除しますか？この操作は取り消せません。
+  - The 募集管理 row reads オンライン＋対面 · 応募締切日：2027/02/15(月) 給与：月給 4,000,000 VND 手当・補足：スキル・稼働時間に応じて増額あり.
+  - The scout table headings are 学生, 募集, 送信日, 回答状態 and 選定理由.
+  - The scanned pages show no half-width parentheses after Japanese text.
+- History / follow-up: none.
 
 ### Decisions awaiting confirmation (recorded 2026-12-12 and later, current behaviour kept)
 - DEC-001 (Tasks 03 ⑤, 06 ⑥): Any self-registered company account can view student portfolios whose visibility is `companies`. There is no company verification step. Should this be accepted for the MVP?
@@ -715,10 +830,12 @@ No entries have been added by this handoff package. Add real issues below as the
 - DEC-008 (Task 07 ①), recorded 2026-12-13: The spec lists contact information on the company profile. The app shows a company's contact person and email to a student only after one of their applications to that company reaches `interview` or `accepted`, or after they accept its scout (RLS `company_contacts_select_authorized`). Before that, students see a note saying when contact details appear. Keep this privacy rule, or show contact details to every signed-in student?
 - DEC-009 (Tasks 05–08, 12–14), recorded 2026-12-22: The interview 2 summary (`[A]2回目のソリューションインタビューサマリ`, section 2 "MVP修正方針") asks for changes that `docs/MVP_SPEC.md` does not contain. Examples: desired salary, salary and skill filters, file attachments, structured company fields, scout reply templates, and practical task deadlines and criteria (the policy marks practical tasks 追加・保留). For this audit, the user asked to prioritise the interview 2 summary over the progress sheet. Which policy items are now in implementation scope, in what order, and do they need migrations and Storage? Nothing has been implemented yet (ISSUE-031 to ISSUE-035).
   - 2026-12-22 user decision: implement every item of the interview 2 revision policy, checked strictly against that document. Implementation runs in two phases: Phase 1 is frontend only; Phase 2 needs a schema migration. File attachments are stored as links (no Supabase Storage). F1⑥ (CV/GitHub import) and practical task ④⑤ stay deferred, as the policy states.
+  - 2026-12-22: Phase 1 was committed as `90aa9fd`. Phase 2 is implemented with migration `20261222000100_interview2_revision.sql`, which is not yet applied to the hosted project (see the Phase 2 session summary).
 - DEC-010 (Task 07 ①, with DEC-008), recorded 2026-12-22: F2② asks for a structured HR contact method on the company profile. DEC-008 hides the contact person and email until interview, accepted application or accepted scout. Options:
   - show a public contact method and flow, such as "in-app messages after applying", and keep the personal contact gated;
   - or show contact details to every signed-in student.
   - 2026-12-22: the first option is being implemented as the reversible default (a public contact method on the company profile; DEC-008 unchanged). Confirmation is still requested.
+  - 2026-12-22 (Phase 2): implemented as the public field `companies.contact_method` (up to 500 characters), shown with the selection flow. The contact person and email stay gated by DEC-008. Confirmation is still requested.
 - Design changes made on 2026-12-12 for review (Task 04 ①④⑤):
   - The sidebar navigation is grouped, with icons, and replaces the S01/C01 codes.
   - Below 850px the sidebar becomes an off-canvas drawer opened with ☰. Logout and data reset are inside the drawer.
@@ -1179,3 +1296,76 @@ Add one entry per meaningful work session. Update before ending or handing off t
 - **Not verified:** the hosted Supabase site, browsers other than Chromium, Japanese IME input with a real IME, and a native-speaker wording review.
 - **Git:** Committed and pushed straight to `main` under the owner's standing instruction, without teammate review.
 - **Remaining:** Phase 2 (migration) for desired salary, structured salary with filters, the skill filter, more skills, structured company fields, project attachments, task deadlines, criteria and deliverable links, and scout reply templates.
+
+### 2026-12-22 - Tasks 04–09, 12–16: interview 2 revision, Phase 2 (schema migration)
+- **Request:** Same as Phase 1: fix every finding to a Japanese-enterprise standard, checked strictly against the MVP修正方針 of the interview 2 summary (DEC-009).
+- **Migration** `supabase/migrations/20261222000100_interview2_revision.sql`. It is additive and safe to re-run; apply it before deploying the frontend.
+  - Skills:
+    - New categories `mobile` and `general`.
+    - 27 new skills, 53 in total.
+    - The label 自動テスト（E2E）.
+  - Student profiles: `student_profiles.desired_salary_min`, `desired_salary_unit` and `desired_salary_currency`.
+  - Listings: `internships.salary_type`, `salary_min`, `salary_max` and `salary_currency`.
+  - Companies: `products`, `business_content`, `mentor_system`, `contact_method` and `selection_steps`, with length and step checks.
+  - Projects: `projects.attachments`, up to five titled http(s) links.
+  - Scouts: `scouts.response_message`, up to 1000 characters.
+  - Practical tasks: `due_at`, `evaluation_criteria` and `submission_url`. The task triggers reject:
+    - a deadline in the past;
+    - a submission after the deadline;
+    - an empty submission;
+    - a change to a field that the other party owns.
+  - `supabase/seed.sql` checks the new objects, and section 16 of `supabase/tests/rls_security.sql` tests them.
+- **Frontend:** The changes per policy item are in ISSUE-031 to ISSUE-035, and the defects found are in ISSUE-036 to ISSUE-038.
+  - `src/lib/domainRules.ts` mirrors the database checks.
+  - The pay helpers are in `src/features/internships/salary.ts`, and the URL-synced filter state is in `src/lib/urlState.ts`.
+  - The matching formula and the application and scout states are unchanged.
+- **Design decisions for review (reversible):**
+  - Pay filter 希望給与以上: a listing matches when:
+    - its unit and currency equal those of the desired pay;
+    - and its upper end, or its amount when it has no upper end, is at least the desired amount.
+    - 期間中の総額 listings never match. Desired pay does not change the matching score.
+  - Scout replies are stored on the scout, not as chat messages.
+  - Applying, or accepting a scout, opens the conversation directly (F4 ②).
+  - The main recommendation reason is always visible, and the other details are collapsed (Task 15 ④ with UI ①).
+  - Database CHECK constraints are written to reject NULL results. A first draft would have accepted invalid rows, because a CHECK that evaluates to NULL passes in PostgreSQL. This was found while writing the migration, before any commit.
+- **Changed files:**
+  - Modified: `src/App.test.tsx`; `src/components/{Icon,Layout,MatchBreakdown,ui}.tsx`; `src/features/internships/{filters,filters.test}.ts`; `src/features/matching/engine.test.ts`; `src/features/recommendations/engine.test.ts`; `src/features/skills/catalog.ts`; `src/features/students/completeness.test.ts`; `src/features/types.ts`; `src/lib/{backend,database.types,domainRules,i18n,localSandbox,localSandbox.test,supabaseBackend,supabaseBackend.test}.ts`; `src/pages/{Applications,Companies,Home,Internships,Matching,Messages,Notifications,Portfolio,Profile,Projects,Tasks}.tsx`; `src/pages/company/{CompanyApplications,CompanyCandidates,CompanyInternships,CompanyProfile,CompanyScouts,CompanyTasksAndEvals}.tsx`; `src/state/AppContext.tsx`; `src/theme.css`; `supabase/seed.sql`; `supabase/tests/rls_security.sql`; `tests/browser/{demo-journey,journeys,phase2-flows,student}.spec.ts`; this log.
+  - New: `src/features/internships/{salary,salary.test}.ts`, `src/features/skills/catalog.test.ts`, `src/lib/{domainRules.test,urlState}.ts`, `supabase/migrations/20261222000100_interview2_revision.sql`, `tests/browser/search-input.spec.ts`.
+  - Tests changed only for changed behaviour or labels; none was removed or weakened.
+- **Tests and verification:**
+  - On the final code, re-run in full on 2026-12-22 after memory was freed (ISSUE-013). The final code includes the chat status line for F4 ④ and the label 選考状況を更新 (ISSUE-033):
+    - `npx tsc -b` passed.
+    - The i18n scan found no Japanese literal without Vietnamese; the 4 reported keys are known false positives.
+    - Vitest passed 202/202 in 17 files (`--maxWorkers=2`).
+    - `npm run build` passed (137 modules).
+    - `npm run test:legacy` passed 6/6.
+    - Local PostgreSQL 17, a throwaway cluster with an auth shim:
+      - all 6 migrations applied in order;
+      - a second run of the new migration was idempotent;
+      - `seed.sql` passed;
+      - `rls_security.sql` printed "ALL RLS SECURITY ASSERTIONS PASSED";
+      - skill 121 reads 自動テスト（E2E）, and there are 53 skills.
+    - Stock Playwright suite against the sandbox build (`--workers=1`): 10/10 passed on desktop and mobile. `demo-journey.spec.ts` uses the renamed label 選考状況を更新; no assertion was removed.
+    - Strict sandbox audit (ja-JP, Asia/Tokyo): 74/74 checks passed, 37 on desktop and 37 on Pixel 7. They cover F1, F2, F4, UI and the practical tasks, including the two new chat checks for F4 ④.
+    - 28 page scans (14 per device) found no Vietnamese text in the Japanese UI, no raw keys and no horizontal overflow. Every full-page screenshot was captured without the fallback.
+    - The follow-up desktop audit passed: delete and reset dialogs, list separators, parentheses, the 募集管理 pay line and the scout table headers.
+  - Earlier in the session, while memory was short, the stock suite passed 9/10 and the audit 49/49. The only failure was a full-page screenshot (ISSUE-013).
+- **Hosted check (read-only, publishable key, 2026-12-22):** the Data API answers `column internships.salary_type does not exist` and `column companies.products does not exist`, so the migration is not applied. Skill 121 still reads 自動テスト (E2E), and skill 126 is still in `testing`. This matches the state after `20261213000100_phase2_spec_fields.sql`, the migration that the new one is written to follow.
+- **Not verified:** the hosted Supabase site, because the migration is not applied. Also not verified: real IME input on a physical device, browsers other than Chromium, and a native-speaker review.
+- **Deployment order:**
+  1. Apply the migration on the hosted project.
+  2. Run `supabase/seed.sql` as an install check.
+  3. Only then push the frontend, because Vercel deploys `main` automatically and the new code reads the new columns.
+  - Hosted companies and listings will show 未公開 for the new fields until the company accounts fill them in.
+- **Git:**
+  - Committed on local `main` on top of `origin/main` (`a157b5f`, which changes only `README.md`).
+  - Not pushed. Vercel deploys `main` automatically, and the new frontend would fail on the hosted database until the migration is applied.
+  - This machine has no Supabase CLI, no project link and no database credentials, so the owner runs the migration (SQL Editor).
+  - The push then goes straight to `main` at the owner's request, without teammate review.
+- **Remaining:**
+  - Owner: apply the migration and run `seed.sql` on the hosted project. Then push, and verify the hosted site read-only.
+  - Outside the policy: the project editor, the company task form and the application message keep no draft across a reload. Their input is kept when a save fails.
+  - Policy items that are not code:
+    - F1 ⑥: CV/GitHub import, to be considered after checking demand and feasibility;
+    - 実践課題 ④: confirm the need with companies and students, and run a small usage test.
+  - Decisions still open: DEC-001 to DEC-008 and DEC-010.

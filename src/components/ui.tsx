@@ -196,6 +196,19 @@ export function isSafeHttpUrl(url: string): boolean {
   return /^https?:\/\/[^\s]+$/i.test(String(url || '').trim());
 }
 
+/** MVP修正方針 F2 ②: selection steps in order, or 未公開 when the company entered none. */
+export function SelectionFlow({steps}: {steps: string[]}) {
+  const {t} = useApp();
+  if (!steps.length) return <>{t('common.undisclosed')}</>;
+  return (
+    <ol className="selection-flow">
+      {steps.map((step, index) => (
+        <li key={`${index}-${step}`}>{step}</li>
+      ))}
+    </ol>
+  );
+}
+
 export function ExternalLink({url, children}: {url: string; children: ReactNode}) {
   if (!isSafeHttpUrl(url)) return null;
   return (
@@ -572,6 +585,7 @@ export function Field({
   max,
   step,
   inputId,
+  hint,
   onChange,
 }: {
   label: string;
@@ -587,11 +601,14 @@ export function Field({
   max?: number;
   step?: number;
   inputId?: string;
+  /** Help text under the input (an i18n key), linked with aria-describedby. */
+  hint?: string;
   onChange: (value: string) => void;
 }) {
   const {t} = useApp();
   const generatedId = useId();
   const id = inputId || generatedId;
+  const hintId = `${id}-hint`;
   const props = {
     id,
     name,
@@ -599,6 +616,7 @@ export function Field({
     required,
     maxLength,
     placeholder: placeholder ? t(placeholder) : undefined,
+    'aria-describedby': hint ? hintId : undefined,
   };
   return (
     <div className={`field${full ? ' full' : ''}`}>
@@ -614,6 +632,11 @@ export function Field({
           step={step}
           onChange={event => onChange(event.target.value)}
         />
+      )}
+      {hint && (
+        <span className="tiny muted field-hint" id={hintId}>
+          {t(hint)}
+        </span>
       )}
     </div>
   );

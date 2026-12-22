@@ -13,9 +13,13 @@ import {
 } from '../components/ui';
 import {isProjectEvidence, summarizeStudentSkillEvidence} from '../features/matching/engine';
 import {getSkillLabel} from '../features/skills/catalog';
-import type {AchievementModel, ProjectModel} from '../features/types';
+import type {AchievementModel, ProjectAttachment, ProjectModel} from '../features/types';
 import type {DbAchievementCategory} from '../lib/database.types';
 import {
+  ATTACHMENT_TITLE_MAX_LENGTH,
+  ATTACHMENT_URL_MAX_LENGTH,
+  PROJECT_ATTACHMENTS_MAX,
+  normalizeProjectAttachments,
   GALLERY_MAX_ITEMS,
   GALLERY_URL_MAX_LENGTH,
   isValidGallery,
@@ -94,7 +98,7 @@ export default function Projects() {
                   {incomplete.length ? (
                     incomplete.map((pid, i) => (
                       <span key={pid}>
-                        {i > 0 ? ', ' : ''}
+                        {i > 0 ? t('app.listSeparator') : ''}
                         <Link to={`/projects?edit=${encodeURIComponent(pid)}`}>
                           {t('portfolio.completeProject')}
                           {t('app.colon')}
@@ -128,7 +132,7 @@ export default function Projects() {
 
       <section className="panel">
         <h2>
-          {t('登録済みのプロジェクト')} ({projects.length})
+          {t('登録済みのプロジェクト')}{t('app.countSuffix', {count: projects.length})}
         </h2>
         {projects.length ? (
           projects.map(project => {
@@ -174,10 +178,10 @@ export default function Projects() {
                           ? `
 
 ${t('projects.deleteLosesEvidence', {
-                              skills: losing.map(id => getSkillLabel(id, language, skills)).join(', '),
+                              skills: losing.map(id => getSkillLabel(id, language, skills)).join(t('app.listSeparator')),
                             })}`
                           : '';
-                        if (window.confirm(`${project.title} — ${t('はい、削除しますか？')}${warning}`)) {
+                        if (window.confirm(`${t('app.deleteNamedConfirm', {title: project.title})}${warning}`)) {
                           void deleteProject(project.id);
                         }
                       }}
@@ -221,7 +225,7 @@ ${t('projects.deleteLosesEvidence', {
 
       <section className="panel">
         <h2>
-          {t('portfolio.achievementsTitle')} ({achievements.length})
+          {t('portfolio.achievementsTitle')}{t('app.countSuffix', {count: achievements.length})}
         </h2>
         {achievements.length ? (
           achievements.map(ach => (
@@ -246,7 +250,7 @@ ${t('projects.deleteLosesEvidence', {
                     className="btn danger small"
                     type="button"
                     onClick={() => {
-                      if (window.confirm(`${ach.title} — ${t('実績を削除しますか？')}`)) {
+                      if (window.confirm(t('app.deleteNamedConfirm', {title: ach.title}))) {
                         void deleteAchievement(ach.id);
                       }
                     }}
@@ -288,6 +292,8 @@ function ProjectForm({project, preselectSkill}: {project?: ProjectModel; presele
   const [videoUrl, setVideoUrl] = useState(project?.videoUrl || '');
   const [coverImageUrl, setCoverImageUrl] = useState(project?.coverImageUrl || '');
   const [galleryUrls, setGalleryUrls] = useState<string[]>(project?.galleryUrls || []);
+  // MVP修正方針 F1 ⑤: links to files (slides, documents); no upload in the MVP (DEC-009).
+  const [attachments, setAttachments] = useState<ProjectAttachment[]>(project?.attachments || []);
   const [isFeatured, setIsFeatured] = useState(project?.isFeatured ?? false);
   // "Add evidence for skill X" links open a new project with that skill preselected (#82).
   const [skillIds, setSkillIds] = useState<string[]>(
@@ -308,6 +314,10 @@ function ProjectForm({project, preselectSkill}: {project?: ProjectModel; presele
     setGalleryUrls(prev => prev.map((url, i) => (i === index ? value : url)));
   }
 
+  function updateAttachment(index: number, patch: Partial<ProjectAttachment>) {
+    setAttachments(prev => prev.map((item, i) => (i === index ? {...item, ...patch} : item)));
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
@@ -318,6 +328,13 @@ function ProjectForm({project, preselectSkill}: {project?: ProjectModel; presele
     const gallery = galleryUrls.map(url => url.trim()).filter(Boolean);
     if (!isValidGallery(gallery)) {
       setNotice('errors.gallery_invalid', 'error');
+      return;
+    }
+    let cleanAttachments: ProjectAttachment[];
+    try {
+      cleanAttachments = normalizeProjectAttachments(attachments);
+    } catch {
+      setNotice('errors.attachments_invalid', 'error');
       return;
     }
     setSaving(true);
@@ -338,6 +355,7 @@ function ProjectForm({project, preselectSkill}: {project?: ProjectModel; presele
           videoUrl: videoUrl.trim(),
           coverImageUrl: coverImageUrl.trim(),
           galleryUrls: gallery,
+          attachments: cleanAttachments,
           isFeatured,
           skillIds,
         },
@@ -523,7 +541,52 @@ function ProjectForm({project, preselectSkill}: {project?: ProjectModel; presele
               disabled={galleryUrls.length >= GALLERY_MAX_ITEMS}
               onClick={() => setGalleryUrls(prev => [...prev, ''])}
             >
-              + {t('portfolio.galleryAdd')} ({galleryUrls.length}/{GALLERY_MAX_ITEMS})
+              + {t('portfolio.galleryAdd')}{t('app.progressSuffix', {count: galleryUrls.length, max: GALLERY_MAX_ITEMS})}
+            </button>
+          </div>
+        </fieldset>
+
+        <fieldset className="field full gallery-fieldset">
+          <legend>{t('portfolio.attachments')}</legend>
+          <p className="help">{t('portfolio.attachmentsHelp')}</p>
+          <div className="gallery-editor">
+            {attachments.map((item, index) => (
+              <div className="attachment-editor-row" key={index}>
+                <input
+                  type="text"
+                  value={item.title}
+                  maxLength={ATTACHMENT_TITLE_MAX_LENGTH}
+                  placeholder={t('portfolio.attachmentTitlePlaceholder')}
+                  aria-label={t('portfolio.attachmentTitleN', {n: index + 1})}
+                  onChange={e => updateAttachment(index, {title: e.target.value})}
+                />
+                <input
+                  type="url"
+                  value={item.url}
+                  maxLength={ATTACHMENT_URL_MAX_LENGTH}
+                  placeholder="https://..."
+                  aria-label={t('portfolio.attachmentUrlN', {n: index + 1})}
+                  onChange={e => updateAttachment(index, {url: e.target.value})}
+                />
+                <button
+                  type="button"
+                  className="btn danger small"
+                  aria-label={t('portfolio.attachmentRemove', {n: index + 1})}
+                  onClick={() => setAttachments(prev => prev.filter((_, i) => i !== index))}
+                >
+                  {t('削除')}
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="button-row" style={{marginTop: '8px'}}>
+            <button
+              type="button"
+              className="btn small"
+              disabled={attachments.length >= PROJECT_ATTACHMENTS_MAX}
+              onClick={() => setAttachments(prev => [...prev, {title: '', url: ''}])}
+            >
+              + {t('portfolio.attachmentAdd')}{t('app.progressSuffix', {count: attachments.length, max: PROJECT_ATTACHMENTS_MAX})}
             </button>
           </div>
         </fieldset>

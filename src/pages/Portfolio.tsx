@@ -24,6 +24,8 @@ import {
   isProjectEvidence,
   summarizeStudentSkillEvidence,
 } from '../features/matching/engine';
+import Icon from '../components/Icon';
+import {formatDesiredSalary} from '../features/internships/salary';
 import {getDurationLabel, getLocationLabel, getSkillLabel} from '../features/skills/catalog';
 import {getRoleLabel} from '../features/students/roles';
 import type {DbAchievementCategory, DbPortfolioVisibility} from '../lib/database.types';
@@ -98,6 +100,23 @@ function ProjectDetail({project, highlight}: {project: ProjectModel; highlight: 
             <span className="muted">{t('リンクなし')}</span>
           )}
         </dd>
+        {(project.attachments || []).some(item => isSafeHttpUrl(item.url)) && (
+          <>
+            <dt>{t('portfolio.attachments')}</dt>
+            <dd>
+              <ul className="plain-list attachment-list">
+                {project.attachments
+                  .filter(item => isSafeHttpUrl(item.url))
+                  .map(item => (
+                    <li key={item.url}>
+                      <Icon name="file" size={16} />
+                      <ExternalLink url={item.url}>{item.title}</ExternalLink>
+                    </li>
+                  ))}
+              </ul>
+            </dd>
+          </>
+        )}
       </dl>
       {(project.galleryUrls || []).length > 0 && (
         <>
@@ -290,6 +309,12 @@ export default function Portfolio() {
           </dd>
           <dt>{t('profile.durationPreference')}</dt>
           <dd>{profile.durationPreference ? getDurationLabel(profile.durationPreference, language) : t('未設定')}</dd>
+          {formatDesiredSalary(profile, language, t) && (
+            <>
+              <dt>{t('profile.desiredSalary')}</dt>
+              <dd>{formatDesiredSalary(profile, language, t)}</dd>
+            </>
+          )}
           {profile.weeklyHours ? (
             <>
               <dt>{t('portfolio.weeklyHours')}</dt>
@@ -380,7 +405,8 @@ export default function Portfolio() {
                                     : `${portfolioBase}&project=${encodeURIComponent(pid)}`
                                 }
                               >
-                                {p.title} ({t('matching.needsProjectDetails')})
+                                {p.title}
+                                {t('app.parenthetical', {text: t('matching.needsProjectDetails')})}
                               </Link>
                             ) : null;
                           })}
@@ -421,7 +447,7 @@ export default function Portfolio() {
 
       <section className="panel">
         <h2>
-          {t('プロジェクト')} ({projects.length})
+          {t('プロジェクト')}{t('app.countSuffix', {count: projects.length})}
         </h2>
         {orderedProjects.length ? (
           orderedProjects.map(project => (
@@ -439,7 +465,7 @@ export default function Portfolio() {
 
       <section className="panel">
         <h2>
-          {t('portfolio.achievementsTitle')} ({achievements.length})
+          {t('portfolio.achievementsTitle')}{t('app.countSuffix', {count: achievements.length})}
         </h2>
         {achievements.length ? (
           achievements.map(ach => (

@@ -27,6 +27,7 @@ const PATHS: Record<string, string> = {
   calendar: 'M4 6h16v14H4ZM4 10h16M8 3.5V7m8-3.5V7',
   shield: 'M12 3 5 6v5.5c0 4.3 3 8 7 9.5 4-1.5 7-5.2 7-9.5V6Z',
   spark:'M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M6 18l2.5-2.5m7-7L18 6',
+  file: 'M6 3h8l4 4v14H6ZM14 3v4h4M9 12.5h6m-6 4h6',
 };
 
 export type IconName = keyof typeof PATHS;

@@ -1,6 +1,14 @@
 import {isListingOpen, localDateString, type MatchResult} from '../matching/engine';
 import {CANONICAL_SKILLS, type CanonicalSkill} from '../skills/catalog';
 import type {CompanyModel, InternshipModel} from '../types';
+import {isPaidSalaryType, isValidSalaryAmount, meetsDesiredSalary, type DesiredSalaryFields} from './salary';
+
+/**
+ * MVP修正方針 F2 ④ pay filter: '' any, 'paid' paid listings only, 'desired' listings whose pay
+ * reaches the student's desired pay (same unit and currency; see meetsDesiredSalary).
+ */
+export type SalaryFilter = '' | 'paid' | 'desired';
+const SALARY_FILTER_VALUES: SalaryFilter[] = ['', 'paid', 'desired'];
 
 export interface InternshipFilterCriteria {
   query: string;
@@ -9,6 +17,9 @@ export interface InternshipFilterCriteria {
   workMode: string;
   duration: string;
   experienceRequirement: string;
+  /** MVP修正方針 F2 ④: one skill from the catalog, required or preferred by the listing. */
+  skillId: string;
+  salary: SalaryFilter;
   onlySaved: boolean;
   sortBy: 'match' | 'newest' | 'deadline';
 }
@@ -27,11 +38,13 @@ export const DEFAULT_INTERNSHIP_FILTERS: InternshipFilterCriteria = {
   workMode: '',
   duration: '',
   experienceRequirement: '',
+  skillId: '',
+  salary: '',
   onlySaved: false,
   sortBy: 'match',
 };
 
-const TEXT_FILTER_KEYS = ['query', 'industry', 'location', 'workMode', 'duration', 'experienceRequirement'] as const;
+const TEXT_FILTER_KEYS = ['query', 'industry', 'location', 'workMode', 'duration', 'experienceRequirement', 'skillId'] as const;
 const SORT_VALUES: InternshipFilterCriteria['sortBy'][] = ['match', 'newest', 'deadline'];
 
 /** Reads search criteria from URL query params (so filters survive detail-page round trips). */
@@ -44,6 +57,8 @@ export function filtersFromSearchParams(params: URLSearchParams): InternshipFilt
   next.onlySaved = params.get('onlySaved') === '1';
   const sort = params.get('sortBy') as InternshipFilterCriteria['sortBy'] | null;
   if (sort && SORT_VALUES.includes(sort)) next.sortBy = sort;
+  const salary = params.get('salary') as SalaryFilter | null;
+  if (salary && SALARY_FILTER_VALUES.includes(salary)) next.salary = salary;
   return next;
 }
 
@@ -53,6 +68,7 @@ export function filtersToSearchParams(criteria: InternshipFilterCriteria): URLSe
   for (const key of TEXT_FILTER_KEYS) {
     if (criteria[key]) params.set(key, criteria[key]);
   }
+  if (criteria.salary) params.set('salary', criteria.salary);
   if (criteria.onlySaved) params.set('onlySaved', '1');
   if (criteria.sortBy !== DEFAULT_INTERNSHIP_FILTERS.sortBy) params.set('sortBy', criteria.sortBy);
   return params;
@@ -67,9 +83,13 @@ export function filterAndSortInternships(
   criteria: InternshipFilterCriteria,
   skillsCatalog: CanonicalSkill[] = CANONICAL_SKILLS,
   referenceDate: string = localDateString(),
+  desiredSalary?: DesiredSalaryFields,
 ): EnrichedInternshipItem[] {
   const q = criteria.query.trim().toLowerCase();
   const skillMap = new Map(skillsCatalog.map(s => [s.id, s]));
+  // 'desired' without a desired pay in the profile filters nothing (the UI disables the option).
+  const salaryFilter: SalaryFilter =
+    criteria.salary === 'desired' && !isValidSalaryAmount(desiredSalary?.desiredSalaryMin) ? '' : criteria.salary;
 
   const filtered = items.filter(({internship, company, isSaved}) => {
     if (!isListingOpen(internship, referenceDate)) return false;
@@ -81,6 +101,11 @@ export function filterAndSortInternships(
     if (criteria.experienceRequirement && internship.experienceRequirement !== criteria.experienceRequirement) {
       return false;
     }
+    if (criteria.skillId && !internship.skills.some(req => req.skillId === criteria.skillId)) return false;
+    if (salaryFilter === 'paid' && !(isPaidSalaryType(internship.salaryType) && isValidSalaryAmount(internship.salaryMin))) {
+      return false;
+    }
+    if (salaryFilter === 'desired' && !meetsDesiredSalary(internship, desiredSalary!)) return false;
     if (q) {
       const skillText = internship.skills
         .map(req => {

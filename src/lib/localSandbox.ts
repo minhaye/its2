@@ -1,4 +1,5 @@
 import {interviewDateError, interviewLocationError} from '../features/applications/interview';
+import {EMPTY_DESIRED_SALARY, UNDISCLOSED_SALARY} from '../features/internships/salary';
 import {CANONICAL_SKILLS, SKILL_IDS, type CanonicalSkill} from '../features/skills/catalog';
 import {
   ServiceError,
@@ -24,6 +25,7 @@ import {
   ALLOWED_COMPANY_TRANSITIONS,
   STUDENT_WITHDRAWABLE_STATUSES,
   type BackendClient,
+  type CreatePracticalTaskInput,
   type LoginInput,
   type RegisterInput,
   type RegisterResult,
@@ -38,8 +40,11 @@ import {
   normalizeEvaluationScores,
   normalizeInternshipInput,
   normalizeProjectInput,
+  normalizeScoutResponse,
   normalizeStudentProfileInput,
   normalizeStudentSkills,
+  normalizeTaskDefinition,
+  normalizeTaskSubmission,
 } from './domainRules';
 import {localDateString} from '../features/matching/engine';
 import {AUTH_STORE, LANG_STORE, readStorage, SESSION, STORE, writeStorage} from './storage';
@@ -157,6 +162,9 @@ export function createSandboxSeed(): SandboxDatabase {
         durationPreference: '3months',
         weeklyHours: 24,
         scheduleNotes: '月・水・金の午後と土曜に参加可能',
+        desiredSalaryMin: 4000000,
+        desiredSalaryUnit: 'monthly',
+        desiredSalaryCurrency: 'VND',
         portfolioVisibility: 'companies',
         templateUsed: '',
         updatedAt: '2026-12-05T09:00:00Z',
@@ -178,6 +186,9 @@ export function createSandboxSeed(): SandboxDatabase {
         durationPreference: '3months',
         weeklyHours: 28,
         scheduleNotes: '週3〜4日出社可能',
+        desiredSalaryMin: null,
+        desiredSalaryUnit: 'monthly',
+        desiredSalaryCurrency: 'VND',
         portfolioVisibility: 'companies',
         templateUsed: 'data-starter',
         updatedAt: '2026-12-05T09:00:00Z',
@@ -199,6 +210,9 @@ export function createSandboxSeed(): SandboxDatabase {
         durationPreference: '6months+',
         weeklyHours: 32,
         scheduleNotes: 'オンライン中心で週32時間参加可能',
+        desiredSalaryMin: 4500000,
+        desiredSalaryUnit: 'monthly',
+        desiredSalaryCurrency: 'VND',
         portfolioVisibility: 'public',
         templateUsed: 'backend-starter',
         updatedAt: '2026-12-05T09:00:00Z',
@@ -220,6 +234,9 @@ export function createSandboxSeed(): SandboxDatabase {
         durationPreference: '1-2months',
         weeklyHours: 16,
         scheduleNotes: '授業の空き時間に週16時間ほど参加可能',
+        desiredSalaryMin: 3500000,
+        desiredSalaryUnit: 'monthly',
+        desiredSalaryCurrency: 'VND',
         portfolioVisibility: 'companies',
         templateUsed: 'qa-ui-starter',
         updatedAt: '2026-12-05T09:00:00Z',
@@ -242,6 +259,9 @@ export function createSandboxSeed(): SandboxDatabase {
         durationPreference: '1-2months',
         weeklyHours: 12,
         scheduleNotes: '授業のない午後に週12時間ほど参加可能',
+        desiredSalaryMin: null,
+        desiredSalaryUnit: 'monthly',
+        desiredSalaryCurrency: 'VND',
         portfolioVisibility: 'companies',
         templateUsed: '',
         updatedAt: '2026-12-05T09:00:00Z',
@@ -288,6 +308,7 @@ export function createSandboxSeed(): SandboxDatabase {
         videoUrl: '',
         coverImageUrl: '',
         galleryUrls: [],
+        attachments: [{title: '設計資料（画面遷移図・ER図）', url: 'https://example.com/demo/event-site-design.pdf'}],
         isFeatured: true,
         skillIds: [SKILL_IDS.HTML, SKILL_IDS.CSS, SKILL_IDS.JAVASCRIPT, SKILL_IDS.GIT],
         createdAt: '2026-11-01T10:00:00Z',
@@ -310,6 +331,7 @@ export function createSandboxSeed(): SandboxDatabase {
         videoUrl: '',
         coverImageUrl: '',
         galleryUrls: [],
+        attachments: [],
         isFeatured: true,
         skillIds: [SKILL_IDS.PYTHON, SKILL_IDS.SQL, SKILL_IDS.DATA_ANALYSIS],
         createdAt: '2026-10-15T10:00:00Z',
@@ -332,6 +354,7 @@ export function createSandboxSeed(): SandboxDatabase {
         videoUrl: '',
         coverImageUrl: '',
         galleryUrls: [],
+        attachments: [],
         isFeatured: true,
         skillIds: [SKILL_IDS.JAVA, SKILL_IDS.SPRING_BOOT, SKILL_IDS.MYSQL, SKILL_IDS.REST_API],
         createdAt: '2026-10-01T10:00:00Z',
@@ -354,6 +377,7 @@ export function createSandboxSeed(): SandboxDatabase {
         videoUrl: '',
         coverImageUrl: '',
         galleryUrls: [],
+        attachments: [],
         isFeatured: true,
         skillIds: [SKILL_IDS.FIGMA, SKILL_IDS.UI_UX, SKILL_IDS.HTML, SKILL_IDS.CSS],
         createdAt: '2026-11-10T10:00:00Z',
@@ -401,6 +425,11 @@ export function createSandboxSeed(): SandboxDatabase {
         description: '日越の企業向けにWebアプリや業務改善ツールを開発するプロダクトチームです。学生の学習成果を重視しています。',
         workEnvironment: 'メンター制度あり・週1回のコードレビュー・日本語とベトナム語のバイリンガル環境',
         cultureTags: ['メンター伴走', 'バイリンガル環境', '未経験歓迎'],
+        products: '中小企業向けの勤怠・シフト管理Webアプリ「SakuraShift」（サンプル）、日越企業向け社内ポータルの受託開発',
+        businessContent: 'React と TypeScript による画面開発、既存機能のUI改善、テストケースの作成とコードレビュー対応',
+        mentorSystem: '現役エンジニアが1名ずつメンターとして伴走します。週1回の1on1と、プルリクエストごとのコードレビューを行います。',
+        selectionSteps: ['書類選考（ポートフォリオ確認）', 'カジュアル面談（オンライン30分）', '技術面接', '内定・受け入れ'],
+        contactMethod: '本サービスのメッセージ機能からご連絡ください（平日 10:00〜18:00、ベトナム時間）。',
         contactPerson: '鈴木 健太',
         contactEmail: 'hr@sakura-demo.local',
         updatedAt: '2026-12-01T09:00:00Z',
@@ -417,6 +446,11 @@ export function createSandboxSeed(): SandboxDatabase {
         description: 'データ活用基盤とエンタープライズシステムの設計・開発を手掛ける企業です。',
         workEnvironment: '実践データを使ったペア分析・丁寧なドキュメント文化',
         cultureTags: ['データ駆動', 'ペアワーク', '明確な評価基準'],
+        products: '製造業向けデータ分析基盤「Mirai Insight」（サンプル）、物流企業向け在庫管理システム',
+        businessContent: 'SQL によるデータ抽出・集計、ダッシュボード作成、分析結果のレポート作成',
+        mentorSystem: 'データアナリストとペアで業務を担当し、毎週のレビュー会でフィードバックします。',
+        selectionSteps: ['書類選考', '課題提出（簡単なデータ分析）', '面接（1回）', '内定'],
+        contactMethod: '応募またはスカウト承諾後、本サービスのメッセージでご質問を受け付けています。',
         contactPerson: 'トラン・リン',
         contactEmail: 'hr@mirai-demo.local',
         updatedAt: '2026-12-01T09:00:00Z',
@@ -433,6 +467,11 @@ export function createSandboxSeed(): SandboxDatabase {
         description: 'フルリモートでモダンWebサービスとUI/UXデザインを提供する開発スタジオです。',
         workEnvironment: 'フルリモート・非同期コミュニケーション重視・柔軟なシフト',
         cultureTags: ['フルリモート', 'デザイン重視', 'フレックス'],
+        products: '',
+        businessContent: 'Figma を用いた画面設計と、デザインに基づくフロントエンド実装の改善',
+        mentorSystem: '',
+        selectionSteps: [],
+        contactMethod: '',
         contactPerson: 'ファム・ナム',
         contactEmail: 'hr@vietbridge-demo.local',
         updatedAt: '2026-12-01T09:00:00Z',
@@ -455,7 +494,11 @@ export function createSandboxSeed(): SandboxDatabase {
         weeklyHoursMax: 32,
         scheduleNotes: '授業時間に合わせて週16〜32時間で調整可能',
         benefits: 'メンターによる1on1フィードバック、交通費補助、実践コードレビュー',
-        allowanceInfo: '月額 4,000,000 VND〜（スキル・時間に応じて調整）',
+        salaryType: 'monthly',
+        salaryMin: 4000000,
+        salaryMax: null,
+        salaryCurrency: 'VND',
+        allowanceInfo: 'スキル・稼働時間に応じて増額あり',
         applicationDeadline: '2027-02-15',
         presentationDate: '2027-01-08T06:00:00Z',
         presentationLocation: 'ハノイ市・社内会議室（サンプル）',
@@ -486,7 +529,11 @@ export function createSandboxSeed(): SandboxDatabase {
         weeklyHoursMax: 24,
         scheduleNotes: '完全オンライン・週12時間から相談可',
         benefits: 'QAエンジニアによるレビュー、修了証明書発行',
-        allowanceInfo: '月額 3,000,000 VND',
+        salaryType: 'monthly',
+        salaryMin: 3000000,
+        salaryMax: null,
+        salaryCurrency: 'VND',
+        allowanceInfo: '',
         applicationDeadline: '2027-02-28',
         presentationDate: '',
         presentationLocation: '',
@@ -515,7 +562,11 @@ export function createSandboxSeed(): SandboxDatabase {
         weeklyHoursMax: 32,
         scheduleNotes: '週3日以上の対面参加',
         benefits: '実データセットでの分析指導、定期フィードバック',
-        allowanceInfo: '月額 4,500,000 VND',
+        salaryType: 'monthly',
+        salaryMin: 4500000,
+        salaryMax: null,
+        salaryCurrency: 'VND',
+        allowanceInfo: '',
         applicationDeadline: '2027-01-31',
         presentationDate: '2027-01-20T02:00:00Z',
         presentationLocation: 'ハノイ市・展示スペース（サンプル）',
@@ -544,7 +595,11 @@ export function createSandboxSeed(): SandboxDatabase {
         weeklyHoursMax: 40,
         scheduleNotes: '長期インターン歓迎',
         benefits: '正社員登用ルート・技術勉強会参加',
-        allowanceInfo: '月額 5,500,000 VND',
+        salaryType: 'monthly',
+        salaryMin: 5500000,
+        salaryMax: null,
+        salaryCurrency: 'VND',
+        allowanceInfo: '',
         applicationDeadline: '2027-03-10',
         presentationDate: '',
         presentationLocation: '',
@@ -574,7 +629,11 @@ export function createSandboxSeed(): SandboxDatabase {
         weeklyHoursMax: 28,
         scheduleNotes: 'フルリモート・非同期中心',
         benefits: 'シニアデザイナーとのレビュー・ポートフォリオ添削',
-        allowanceInfo: '月額 4,200,000 VND',
+        salaryType: 'monthly',
+        salaryMin: 4200000,
+        salaryMax: null,
+        salaryCurrency: 'VND',
+        allowanceInfo: '',
         applicationDeadline: '2027-02-20',
         presentationDate: '',
         presentationLocation: '',
@@ -617,6 +676,7 @@ export function createSandboxSeed(): SandboxDatabase {
         selectionReason: '売上データ分析での整理力と説明力が高く評価されました。',
         message: 'プロジェクトを拝見しました。まずはオンラインでお話ししませんか。',
         status: 'pending',
+        responseMessage: '',
         createdAt: '2026-11-07T10:00:00Z',
         updatedAt: '2026-11-07T10:00:00Z',
       },
@@ -628,6 +688,7 @@ export function createSandboxSeed(): SandboxDatabase {
         selectionReason: 'HTML/CSS/JavaScriptの実績プロジェクトとハッカソン受賞経験が募集条件と高く一致しています。',
         message: '学内イベント管理サイトの完成度を拝見しました。Web開発インターンについてカジュアル面談しませんか？',
         status: 'pending',
+        responseMessage: '',
         createdAt: '2026-12-07T09:00:00Z',
         updatedAt: '2026-12-07T09:00:00Z',
       },
@@ -708,9 +769,12 @@ export function createSandboxSeed(): SandboxDatabase {
         studentId: 's3',
         internshipId: 'j3',
         title: '短い設計課題',
-        description: '自分が作ったシステムの改善案を３つ考えてください。',
+        description: '自分が作ったシステムの改善案を3つ考えてください。',
         resourceUrl: '',
+        dueAt: '2027-02-26T10:00:00Z',
+        evaluationCriteria: '改善案が具体的か、優先順位の理由が説明されているか、実現方法が分かりやすいか',
         submission: '',
+        submissionUrl: '',
         status: 'waiting',
         feedback: '',
         createdAt: '2026-11-07T10:00:00Z',
@@ -761,6 +825,20 @@ function isValidSandboxDb(value: unknown): value is SandboxDatabase {
  * listing from the application/scout link (else the pair's latest application or accepted
  * scout), and empty conversations without a messaging connection are removed.
  */
+/**
+ * 20261222000100 fields missing from browser data saved by an older version: demo rows (same id
+ * as a seed row) take the seed value, other rows the column default.
+ */
+function backfillFields<T extends object>(rows: T[], seedRows: T[], idOf: (row: T) => string, defaults: Partial<T>): void {
+  for (const row of rows) {
+    const stored = row as Record<string, unknown>;
+    const seedRow = seedRows.find(x => idOf(x) === idOf(row)) as Record<string, unknown> | undefined;
+    for (const [key, fallback] of Object.entries(defaults)) {
+      if (stored[key] === undefined) stored[key] = seedRow && seedRow[key] !== undefined ? seedRow[key] : fallback;
+    }
+  }
+}
+
 function upgradeSandboxDb(db: SandboxDatabase): SandboxDatabase {
   if (!Array.isArray(db.savedInternships)) db.savedInternships = [];
   for (const p of db.projects) {
@@ -774,6 +852,26 @@ function upgradeSandboxDb(db: SandboxDatabase): SandboxDatabase {
     if (typeof c.logoUrl !== 'string') c.logoUrl = '';
     if (typeof c.address !== 'string') c.address = '';
   }
+  const seed = createSandboxSeed();
+  for (const j of db.internships) {
+    // A demo listing saved before pay had its own field keeps the amount only in the free text.
+    const seedListing = seed.internships.find(x => x.id === j.id);
+    if (j.salaryType === undefined && seedListing && /^月額 [\d,]+ VND/.test(j.allowanceInfo || '')) {
+      j.allowanceInfo = seedListing.allowanceInfo;
+    }
+  }
+  backfillFields(db.students, seed.students, s => s.userId, {...EMPTY_DESIRED_SALARY});
+  backfillFields(db.projects, seed.projects, p => p.id, {attachments: []});
+  backfillFields(db.companies, seed.companies, c => c.id, {
+    products: '',
+    businessContent: '',
+    mentorSystem: '',
+    selectionSteps: [],
+    contactMethod: '',
+  });
+  backfillFields(db.internships, seed.internships, j => j.id, {...UNDISCLOSED_SALARY});
+  backfillFields(db.scouts, seed.scouts, x => x.id, {responseMessage: ''});
+  backfillFields(db.tasks, seed.tasks, x => x.id, {dueAt: '', evaluationCriteria: '', submissionUrl: ''});
   for (const c of db.conversations as Array<StoredConversation & {unreadCount?: number}>) {
     delete c.unreadCount;
     if (c.internshipId === undefined) {
@@ -1075,6 +1173,11 @@ export class LocalSandboxBackend implements BackendClient {
         description: '',
         workEnvironment: '',
         cultureTags: [],
+        products: '',
+        businessContent: '',
+        mentorSystem: '',
+        selectionSteps: [],
+        contactMethod: '',
         contactPerson: displayName,
         contactEmail: email,
         updatedAt: now,
@@ -1097,6 +1200,7 @@ export class LocalSandboxBackend implements BackendClient {
         durationPreference: '',
         weeklyHours: null,
         scheduleNotes: '',
+        ...EMPTY_DESIRED_SALARY,
         portfolioVisibility: 'companies',
         templateUsed: '',
         updatedAt: now,
@@ -1739,6 +1843,7 @@ export class LocalSandboxBackend implements BackendClient {
       selectionReason: input.selectionReason.trim(),
       message: input.message.trim(),
       status: 'pending',
+      responseMessage: '',
       createdAt: now,
       updatedAt: now,
     };
@@ -1766,7 +1871,12 @@ export class LocalSandboxBackend implements BackendClient {
     return scout;
   }
 
-  async replyScout(studentId: string, scoutId: string, status: 'accepted' | 'declined'): Promise<ScoutModel> {
+  async replyScout(
+    studentId: string,
+    scoutId: string,
+    status: 'accepted' | 'declined',
+    responseMessage = '',
+  ): Promise<ScoutModel> {
     const {db} = this.loadState();
     const actor = this.requireAccount(db);
     if (actor.role !== 'student' || actor.id !== studentId) {
@@ -1777,8 +1887,10 @@ export class LocalSandboxBackend implements BackendClient {
     if (scout.status !== 'pending' || (status !== 'accepted' && status !== 'declined')) {
       throw new ServiceError('validation', 'Scout already answered');
     }
+    const response = normalizeScoutResponse(responseMessage);
     const now = new Date().toISOString();
     scout.status = status;
+    scout.responseMessage = response;
     scout.updatedAt = now;
 
     // D5: scout reply -> company members (after_scout_update). Task 13 ⑥: accepting opens the
@@ -2021,10 +2133,7 @@ export class LocalSandboxBackend implements BackendClient {
     return db.tasks.filter(t => t.companyId === actor.companyId).slice().reverse();
   }
 
-  async createPracticalTask(
-    companyId: string,
-    input: {studentId: string; internshipId: string; title: string; description: string; resourceUrl: string},
-  ): Promise<PracticalTaskModel> {
+  async createPracticalTask(companyId: string, input: CreatePracticalTaskInput): Promise<PracticalTaskModel> {
     const {db} = this.loadState();
     const actor = this.requireAccount(db);
     if (actor.role !== 'company' || actor.companyId !== companyId) {
@@ -2041,6 +2150,7 @@ export class LocalSandboxBackend implements BackendClient {
     if (!input.title.trim() || !input.description.trim()) {
       throw new ServiceError('validation', DOMAIN_ERROR_KEYS.requiredFields);
     }
+    const definition = normalizeTaskDefinition({dueAt: input.dueAt || '', evaluationCriteria: input.evaluationCriteria || ''});
     const now = new Date().toISOString();
     const task: PracticalTaskModel = {
       id: `t_${crypto.randomUUID()}`,
@@ -2050,7 +2160,10 @@ export class LocalSandboxBackend implements BackendClient {
       title: input.title.trim(),
       description: input.description.trim(),
       resourceUrl: input.resourceUrl.trim(),
+      dueAt: definition.dueAt,
+      evaluationCriteria: definition.evaluationCriteria,
       submission: '',
+      submissionUrl: '',
       status: 'waiting',
       feedback: '',
       createdAt: now,
@@ -2071,7 +2184,12 @@ export class LocalSandboxBackend implements BackendClient {
     return task;
   }
 
-  async submitPracticalTask(studentId: string, taskId: string, submission: string): Promise<PracticalTaskModel> {
+  async submitPracticalTask(
+    studentId: string,
+    taskId: string,
+    submission: string,
+    submissionUrl = '',
+  ): Promise<PracticalTaskModel> {
     const {db} = this.loadState();
     const actor = this.requireAccount(db);
     if (actor.role !== 'student' || actor.id !== studentId) {
@@ -2079,8 +2197,10 @@ export class LocalSandboxBackend implements BackendClient {
     }
     const task = db.tasks.find(t => t.id === taskId && t.studentId === studentId);
     if (!task) throw new ServiceError('not_found', 'Task not found');
-    if (!submission.trim()) throw new ServiceError('validation', 'Submission required');
-    task.submission = submission.trim();
+    // Mirrors validate_task_update: text or link required, closed after the deadline.
+    const clean = normalizeTaskSubmission(task, {submission, submissionUrl});
+    task.submission = clean.submission;
+    task.submissionUrl = clean.submissionUrl;
     task.status = 'submitted';
     task.submittedAt = new Date().toISOString();
     this.saveState(db);

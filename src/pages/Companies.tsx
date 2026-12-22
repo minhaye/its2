@@ -1,5 +1,5 @@
 import {useMemo} from 'react';
-import {Link, useParams, useSearchParams} from 'react-router-dom';
+import {Link, useParams} from 'react-router-dom';
 import {
   Avatar,
   ButtonLink,
@@ -9,9 +9,12 @@ import {
   ExternalLink,
   Heading,
   NotFound,
+  SelectionFlow,
   SkillBadges,
+  Status,
 } from '../components/ui';
-import {isListingOpen} from '../features/matching/engine';
+import {computeMatch, isListingOpen, type MatchResult} from '../features/matching/engine';
+import {formatSalary} from '../features/internships/salary';
 import {
   INDUSTRY_OPTIONS,
   LOCATION_OPTIONS,
@@ -20,8 +23,9 @@ import {
   getIndustryLabel,
   getLocationLabel,
 } from '../features/skills/catalog';
-import type {CompanyModel} from '../features/types';
+import type {ApplicationModel, CompanyModel, InternshipModel} from '../features/types';
 import {isContactReleasedToStudent} from '../lib/domainRules';
+import {useUrlFilterState} from '../lib/urlState';
 import {useApp} from '../state/AppContext';
 
 function CultureTags({tags}: {tags: string[]}) {
@@ -38,20 +42,52 @@ function CultureTags({tags}: {tags: string[]}) {
   );
 }
 
+interface CompanyFilters {
+  q: string;
+  industry: string;
+  location: string;
+  open: boolean;
+}
+
+const EMPTY_COMPANY_FILTERS: CompanyFilters = {q: '', industry: '', location: '', open: false};
+
+function readCompanyFilters(params: URLSearchParams): CompanyFilters {
+  return {
+    q: params.get('q') || '',
+    industry: params.get('industry') || '',
+    location: params.get('location') || '',
+    open: params.get('open') === '1',
+  };
+}
+
+function writeCompanyFilters(filters: CompanyFilters): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filters.q) params.set('q', filters.q);
+  if (filters.industry) params.set('industry', filters.industry);
+  if (filters.location) params.set('location', filters.location);
+  if (filters.open) params.set('open', '1');
+  return params;
+}
+
+/** One open listing of a company, as shown on its card in the company list. */
+interface ListingSummary {
+  internship: InternshipModel;
+  match?: MatchResult;
+  application?: ApplicationModel;
+}
+
+/** Roles shown on a company card before "more listings". */
+const CARD_LISTINGS_MAX = 3;
+
 /** Student company directory: search by name/description, filter by industry/location. Filters live in the URL. */
 export function CompaniesList() {
-  const {companies, internships, language, t} = useApp();
-  const [params, setParams] = useSearchParams();
-  const query = params.get('q') || '';
-  const industry = params.get('industry') || '';
-  const location = params.get('location') || '';
-  const onlyOpen = params.get('open') === '1';
+  const {companies, internships, applications, studentBundle, user, language, t} = useApp();
+  // Mirrored to the URL; kept in React state so typing (including IME input) is never lost.
+  const [filters, setFilters] = useUrlFilterState(readCompanyFilters, writeCompanyFilters);
+  const {q: query, industry, location, open: onlyOpen} = filters;
 
-  function update(key: string, value: string) {
-    const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    setParams(next, {replace: true});
+  function update(key: 'q' | 'industry' | 'location' | 'open', value: string) {
+    setFilters(prev => ({...prev, [key]: key === 'open' ? value === '1' : value}));
   }
 
   const openCountByCompany = useMemo(() => {
@@ -62,6 +98,33 @@ export function CompaniesList() {
     return counts;
   }, [internships]);
 
+  // MVP修正方針 UI ②: each card puts the open roles first, with pay, the student's match (the
+  // same computeMatch as the search page) and the student's application status.
+  const listingsByCompany = useMemo(() => {
+    const byCompany = new Map<string, ListingSummary[]>();
+    for (const internship of internships) {
+      if (!isListingOpen(internship)) continue;
+      const match =
+        user?.role === 'student' && studentBundle
+          ? computeMatch({
+              student: studentBundle.profile,
+              studentSkills: studentBundle.skills,
+              projects: studentBundle.projects,
+              achievements: studentBundle.achievements,
+              internship,
+            })
+          : undefined;
+      const application = applications.find(a => a.internshipId === internship.id);
+      const list = byCompany.get(internship.companyId) || [];
+      list.push({internship, match, application});
+      byCompany.set(internship.companyId, list);
+    }
+    for (const list of byCompany.values()) {
+      list.sort((a, b) => (b.match?.score ?? -1) - (a.match?.score ?? -1));
+    }
+    return byCompany;
+  }, [applications, internships, studentBundle, user]);
+
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     return companies
@@ -71,7 +134,7 @@ export function CompaniesList() {
         if (onlyOpen && !openCountByCompany.get(company.id)) return false;
         if (q) {
           const haystack =
-            `${company.name} ${company.description} ${company.workEnvironment} ${company.cultureTags.join(' ')}`.toLowerCase();
+            `${company.name} ${company.description} ${company.products} ${company.businessContent} ${company.workEnvironment} ${company.cultureTags.join(' ')}`.toLowerCase();
           if (!haystack.includes(q)) return false;
         }
         return true;
@@ -124,7 +187,7 @@ export function CompaniesList() {
               <input type="checkbox" checked={onlyOpen} onChange={e => update('open', e.target.checked ? '1' : '')} />
               {t('companies.onlyOpen')}
             </label>
-            <button type="button" className="btn small" onClick={() => setParams(new URLSearchParams(), {replace: true})}>
+            <button type="button" className="btn small" onClick={() => setFilters(EMPTY_COMPANY_FILTERS)}>
               {t('search.resetFilters')}
             </button>
           </div>
@@ -135,13 +198,18 @@ export function CompaniesList() {
       {results.length ? (
         <div className="cards-grid">
           {results.map(company => (
-            <CompanyCard key={company.id} company={company} openCount={openCountByCompany.get(company.id) || 0} />
+            <CompanyCard
+              key={company.id}
+              company={company}
+              openCount={openCountByCompany.get(company.id) || 0}
+              listings={listingsByCompany.get(company.id) || []}
+            />
           ))}
         </div>
       ) : (
         <div className="empty">
           <p>{t('companies.empty')}</p>
-          <button type="button" className="btn" onClick={() => setParams(new URLSearchParams(), {replace: true})}>
+          <button type="button" className="btn" onClick={() => setFilters(EMPTY_COMPANY_FILTERS)}>
             {t('search.resetFilters')}
           </button>
         </div>
@@ -150,8 +218,16 @@ export function CompaniesList() {
   );
 }
 
-function CompanyCard({company, openCount}: {company: CompanyModel; openCount: number}) {
-  const {language, t} = useApp();
+function CompanyCard({
+  company,
+  openCount,
+  listings,
+}: {
+  company: CompanyModel;
+  openCount: number;
+  listings: ListingSummary[];
+}) {
+  const {language, t, user} = useApp();
   const path = `/companies/${encodeURIComponent(company.id)}`;
   return (
     <article className="card-item">
@@ -171,6 +247,44 @@ function CompanyCard({company, openCount}: {company: CompanyModel; openCount: nu
           {openCount ? t('companies.openListings', {count: openCount}) : t('company.statusClosed')}
         </span>
       </div>
+      {listings.length > 0 && (
+        <div className="company-card-listings">
+          <h4 className="tiny muted">{t('companies.openRolesHeading')}</h4>
+          <ul className="plain-list">
+            {listings.slice(0, CARD_LISTINGS_MAX).map(({internship, match, application}) => (
+              <li key={internship.id} className="company-card-listing">
+                <div className="company-card-listing-main">
+                  <Link to={`/internships/${encodeURIComponent(internship.id)}`}>{internship.title}</Link>
+                  <span className="tiny">
+                    <span className="muted">
+                      {t('salary.label')}
+                      {t('app.colon')}
+                    </span>
+                    {formatSalary(internship, language, t)}
+                  </span>
+                </div>
+                <div className="company-card-listing-side">
+                  {match && match.score !== null && (
+                    <span className={`match-pill score-${match.score >= 75 ? 'high' : match.score >= 50 ? 'mid' : 'low'}`}>
+                      {t('companies.matchScore', {score: match.score})}
+                    </span>
+                  )}
+                  {application ? (
+                    <Status value={application.status} context="application" interviewAt={application.interviewAt} />
+                  ) : (
+                    user?.role === 'student' && <span className="tiny muted">{t('companies.notApplied')}</span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {listings.length > CARD_LISTINGS_MAX && (
+            <Link className="tiny" to={path}>
+              {t('companies.moreListings', {count: listings.length - CARD_LISTINGS_MAX})}
+            </Link>
+          )}
+        </div>
+      )}
       <ExpandableText text={company.description} />
       <CultureTags tags={company.cultureTags} />
       <div className="button-row">
@@ -226,8 +340,6 @@ export function CompanyPublicDetail() {
           <dd>{company.sizeBand ? getCompanySizeLabel(company.sizeBand, language) : t('common.undisclosed')}</dd>
           <dt>{t('company.description')}</dt>
           <dd className="text-pre">{company.description || t('common.undisclosed')}</dd>
-          <dt>{t('company.workEnvironment')}</dt>
-          <dd className="text-pre">{company.workEnvironment || t('common.undisclosed')}</dd>
           <dt>{t('companies.culture')}</dt>
           <dd>{company.cultureTags.length ? <CultureTags tags={company.cultureTags} /> : t('common.undisclosed')}</dd>
           {company.websiteUrl && (
@@ -238,6 +350,27 @@ export function CompanyPublicDetail() {
               </dd>
             </>
           )}
+        </dl>
+      </section>
+
+      {/* MVP修正方針 F2 ①②: what interns do and how selection works, in one organized panel. */}
+      <section className="panel">
+        <h2>{t('companies.internInfoHeading')}</h2>
+        <dl className="kv">
+          <dt>{t('company.products')}</dt>
+          <dd className="text-pre">{company.products || t('common.undisclosed')}</dd>
+          <dt>{t('company.businessContent')}</dt>
+          <dd className="text-pre">{company.businessContent || t('common.undisclosed')}</dd>
+          <dt>{t('company.workEnvironment')}</dt>
+          <dd className="text-pre">{company.workEnvironment || t('common.undisclosed')}</dd>
+          <dt>{t('company.mentorSystem')}</dt>
+          <dd className="text-pre">{company.mentorSystem || t('common.undisclosed')}</dd>
+          <dt>{t('company.selectionStepsLabel')}</dt>
+          <dd>
+            <SelectionFlow steps={company.selectionSteps} />
+          </dd>
+          <dt>{t('company.contactMethod')}</dt>
+          <dd className="text-pre">{company.contactMethod || t('common.undisclosed')}</dd>
           {/* Task 07 ①: contact details, only present when the backend released them to this student. */}
           {company.contactPerson || company.contactEmail ? (
             <>
@@ -265,7 +398,7 @@ export function CompanyPublicDetail() {
 
       <section className="panel">
         <h2>
-          {t('companies.listingsHeading')} ({openListings.length})
+          {t('companies.listingsHeading')}{t('app.countSuffix', {count: openListings.length})}
         </h2>
         {openListings.length ? (
           openListings.map(item => {

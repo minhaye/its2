@@ -101,7 +101,7 @@ export default function CompanyApplications() {
       <div className="filter-meta-row">
         <p className="tiny muted">{t('matching.referenceOnly')}</p>
         <strong className="tiny">
-          {filtered.length} {t('search.resultsCount')}
+          {t('search.resultsCount', {count: filtered.length})}
         </strong>
       </div>
 

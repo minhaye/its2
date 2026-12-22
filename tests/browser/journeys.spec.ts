@@ -82,6 +82,10 @@ test('new student and company complete the apply, interview, scout and messaging
   await page.getByRole('button', {name: 'Journey portfolio site'}).click();
   await page.getByLabel('Lời giới thiệu & lý do ứng tuyển *').fill('Journey application cover message');
   await page.getByRole('button', {name: 'Nộp đơn ứng tuyển bằng Portfolio'}).click();
+  // MVP修正方針 F4 ②③: straight to the conversation, which links the projects sent.
+  await expect(page).toHaveURL(/\/messages\?thread=/);
+  await expect(page.locator('.chat-pane-head .chat-sent-projects')).toContainText('Journey portfolio site');
+  await page.goto('/internships/j1');
   await expect(page.getByText('Bạn đã ứng tuyển vị trí này rồi')).toBeVisible();
 
   // 4. Company reviews the new application and invites the student to an interview.
@@ -121,9 +125,13 @@ test('new student and company complete the apply, interview, scout and messaging
   const scoutRow = page.getByRole('row', {name: /ソフトウェアテスト実習/});
   await scoutRow.getByRole('link', {name: 'Chi tiết'}).click();
   await expect(page.getByText('Your HTML/CSS project fits our QA team.')).toBeVisible();
+  // MVP修正方針 F4 ⑤: an optional reply template the student can edit before answering.
+  await page.getByRole('button', {name: 'Chấp nhận (muốn tìm hiểu thêm)'}).click();
+  await expect(page.getByLabel('Tin nhắn phản hồi (không bắt buộc)')).toHaveValue(/^Em xin cảm ơn quý công ty/);
   await page.getByRole('button', {name: 'Chấp nhận', exact: true}).click();
-  await expect(page.getByText('Đã chấp nhận', {exact: true})).toBeVisible();
-  await page.getByRole('button', {name: 'Nhắn tin'}).click();
+  // F4 ②: accepting opens the conversation for that listing.
+  await expect(page).toHaveURL(/\/messages\?thread=/);
+  await expect(page.locator('.chat-pane-head')).toContainText('ソフトウェアテスト実習');
   await page.getByPlaceholder('Nhập tin nhắn...').fill(MESSAGE_FROM_STUDENT);
   await page.getByRole('button', {name: 'Gửi', exact: true}).click();
   await expect(page.getByText(MESSAGE_FROM_STUDENT)).toBeVisible();
@@ -132,7 +140,10 @@ test('new student and company complete the apply, interview, scout and messaging
   await logout(page, testInfo);
   await login(page, 'sakura', '4444');
   await page.goto('/company/scouts');
-  await expect(page.getByRole('row', {name: new RegExp(STUDENT.name)}).locator('.status.accepted')).toBeVisible();
+  const answeredScout = page.getByRole('row', {name: new RegExp(STUDENT.name)});
+  await expect(answeredScout.locator('.status.accepted')).toBeVisible();
+  await answeredScout.getByText('Phản hồi của sinh viên').click();
+  await expect(answeredScout).toContainText('Em xin cảm ơn quý công ty');
   await page.goto('/company/messages');
   await page.getByRole('button', {name: new RegExp(`${STUDENT.name}.*ソフトウェアテスト実習`)}).click();
   await expect(page.getByText(MESSAGE_FROM_STUDENT)).toBeVisible();

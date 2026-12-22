@@ -151,31 +151,31 @@ export function NextActionList({
           <Link to={nextActionPath(act, internshipId)}>{t(`matching.action.${act.code}`)}</Link>
           {act.code === 'complete_project_details' && act.projectIds?.length ? (
             <>
-              {': '}
+              {t('app.colon')}
               {act.projectIds.map((pid, i) => (
                 <span key={pid}>
-                  {i > 0 ? ', ' : ''}
+                  {i > 0 ? t('app.listSeparator') : ''}
                   <Link to={`/projects?edit=${encodeURIComponent(pid)}`}>{projectMap.get(pid)?.title || pid}</Link>
                 </span>
               ))}
             </>
           ) : act.skillIds?.length ? (
             <>
-              {': '}
+              {t('app.colon')}
               {act.code === 'add_project_evidence'
                 ? act.skillIds.map((id, i) => (
                     <span key={id}>
-                      {i > 0 ? ', ' : ''}
+                      {i > 0 ? t('app.listSeparator') : ''}
                       <Link to={`/projects?new=1&skill=${encodeURIComponent(id)}`}>
                         {getSkillLabel(id, language, skills)}
                       </Link>
                     </span>
                   ))
-                : act.skillIds.map(id => getSkillLabel(id, language, skills)).join(', ')}
+                : act.skillIds.map(id => getSkillLabel(id, language, skills)).join(t('app.listSeparator'))}
             </>
           ) : act.conditions?.length ? (
             <>
-              {': '}
+              {t('app.colon')}
               {act.conditions.map(c => t(`matching.cond.${c}`)).join(' / ')}
             </>
           ) : null}
@@ -267,10 +267,11 @@ export default function MatchBreakdown({
             <ProgressBar
               value={match.score}
               label={t('matching.skillScore')}
-              sublabel={`${match.score}% (${t('matching.earnedOf', {
+              sublabel={t('matching.earnedOf', {
+                score: match.score,
                 earned: number.format(match.earnedWeight),
                 total: number.format(match.totalWeight),
-              })})`}
+              })}
             />
             <ProgressBar value={match.evidenceRatio} label={t('matching.evidenceRatio')} />
           </div>
@@ -323,11 +324,13 @@ export default function MatchBreakdown({
                                 if (!proj) return null;
                                 return showActions ? (
                                   <Link key={pid} to={`/projects?edit=${encodeURIComponent(pid)}`}>
-                                    {proj.title} ({t('matching.needsProjectDetails')})
+                                    {proj.title}
+                                    {t('app.parenthetical', {text: t('matching.needsProjectDetails')})}
                                   </Link>
                                 ) : (
                                   <span key={pid} className="muted">
-                                    {proj.title} ({t('matching.needsProjectDetails')})
+                                    {proj.title}
+                                    {t('app.parenthetical', {text: t('matching.needsProjectDetails')})}
                                   </span>
                                 );
                               })}
@@ -378,7 +381,9 @@ export default function MatchBreakdown({
                 <ul className="check-list">
                   {belowMin.map(item => (
                     <li key={item.skillId} className="tiny">
-                      {skillLabel(item.skillId)} ({t(item.importance === 'required' ? '必須' : '歓迎')}):{' '}
+                      {skillLabel(item.skillId)}
+                      {t('app.parenthetical', {text: t(item.importance === 'required' ? '必須' : '歓迎')})}
+                      {t('app.colon')}
                       {t('matching.levelGap', {self: item.selfLevel, min: item.minLevel})}
                     </li>
                   ))}

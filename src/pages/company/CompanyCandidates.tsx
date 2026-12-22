@@ -283,7 +283,7 @@ export default function CompanyCandidates() {
                 )}
               </div>
               <strong className="tiny">
-                {ranked.length + insufficientData.length} {t('search.resultsCount')}
+                {t('search.resultsCount', {count: ranked.length + insufficientData.length})}
               </strong>
             </div>
           </section>
@@ -306,7 +306,7 @@ export default function CompanyCandidates() {
           {insufficientData.length > 0 && (
             <section className="candidate-group">
               <h2 className="section-title">
-                {t('candidates.insufficientGroup')} ({insufficientData.length})
+                {t('candidates.insufficientGroup')}{t('app.countSuffix', {count: insufficientData.length})}
               </h2>
               {activeListing && activeListing.skills.length === 0 ? (
                 // Task 10 ⑦: the listing, not the students, is missing the data; point to the fix.

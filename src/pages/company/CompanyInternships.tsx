@@ -1,6 +1,24 @@
-import {useState, type FormEvent} from 'react';
+import {useRef, useState, type FormEvent} from 'react';
 import {useNavigate, useSearchParams} from 'react-router-dom';
-import {ButtonLink, DateOnly, DeadlineBadge, Field, Heading, NotFound, SkillBadges, Status} from '../../components/ui';
+import {
+  ButtonLink,
+  DateOnly,
+  DeadlineBadge,
+  Field,
+  FieldError,
+  Heading,
+  NotFound,
+  SkillBadges,
+  Status,
+} from '../../components/ui';
+import {
+  CURRENCIES,
+  SALARY_TYPES,
+  formatSalary,
+  isPaidSalaryType,
+  isValidSalaryAmount,
+  parseSalaryAmount,
+} from '../../features/internships/salary';
 import {localDateString} from '../../features/matching/engine';
 import {
   DURATION_OPTIONS,
@@ -8,7 +26,7 @@ import {
   INDUSTRY_OPTIONS,
   LOCATION_OPTIONS,
 } from '../../features/skills/catalog';
-import type {InternshipModel, InternshipSkillReq} from '../../features/types';
+import type {Currency, InternshipModel, InternshipSkillReq, SalaryType} from '../../features/types';
 import type {
   DbExperienceRequirement,
   DbInternshipDuration,
@@ -17,6 +35,7 @@ import type {
 } from '../../lib/database.types';
 import {useApp} from '../../state/AppContext';
 import {isoToLocalInput, localInputToIso} from '../../lib/formUtils';
+import {viewerZoneLabel} from '../../lib/dateFormat';
 
 export default function CompanyInternships() {
   const {user, language, internships, deleteInternship, t} = useApp();
@@ -42,7 +61,7 @@ export default function CompanyInternships() {
 
       <section className="panel">
         <h2>
-          {t('登録した募集')} ({myListings.length})
+          {t('登録した募集')}{t('app.countSuffix', {count: myListings.length})}
         </h2>
         {myListings.length ? (
           myListings.map(item => {
@@ -62,8 +81,24 @@ export default function CompanyInternships() {
                             ? '対面'
                             : 'オンライン＋対面',
                       )}{' '}
-                      · <DateOnly value={item.applicationDeadline} />
+                      · {t('company.deadline')}
+                      {t('app.colon')}
+                      <DateOnly value={item.applicationDeadline} />
                     </span>
+                    <p className="card-salary listing-salary">
+                      <span className="muted">
+                        {t('salary.label')}
+                        {t('app.colon')}
+                      </span>
+                      <strong>{formatSalary(item, language, t)}</strong>
+                    </p>
+                    {item.allowanceInfo && (
+                      <p className="card-allowance tiny muted">
+                        {t('company.allowance')}
+                        {t('app.colon')}
+                        {item.allowanceInfo}
+                      </p>
+                    )}
                   </div>
                   <div className="btn-group">
                     <Status value={item.status} context="listing" />
@@ -78,7 +113,7 @@ export default function CompanyInternships() {
                       type="button"
                       className="btn danger small"
                       onClick={() => {
-                        if (window.confirm(`${item.title} — ${t('削除')}?`)) {
+                        if (window.confirm(t('app.deleteNamedConfirm', {title: item.title}))) {
                           void deleteInternship(item.id);
                         }
                       }}
@@ -133,6 +168,27 @@ function InternshipForm({listing}: {listing?: InternshipModel}) {
   const [scheduleNotes, setScheduleNotes] = useState(listing?.scheduleNotes || '');
   const [benefits, setBenefits] = useState(listing?.benefits || '');
   const [allowanceInfo, setAllowanceInfo] = useState(listing?.allowanceInfo || '');
+  // MVP修正方針 F2 ③: pay is its own field (type, amount range, currency).
+  const [salaryType, setSalaryType] = useState<SalaryType>(listing?.salaryType || 'undisclosed');
+  const [salaryMin, setSalaryMin] = useState(listing?.salaryMin != null ? String(listing.salaryMin) : '');
+  const [salaryMax, setSalaryMax] = useState(listing?.salaryMax != null ? String(listing.salaryMax) : '');
+  const [salaryCurrency, setSalaryCurrency] = useState<Currency>(listing?.salaryCurrency || 'VND');
+  const [salaryError, setSalaryError] = useState<'min' | 'max'>();
+  const salaryMinInput = useRef<HTMLInputElement>(null);
+  const salaryMaxInput = useRef<HTMLInputElement>(null);
+  const paid = isPaidSalaryType(salaryType);
+  const parsedMin = parseSalaryAmount(salaryMin);
+  const parsedMax = parseSalaryAmount(salaryMax);
+  const salaryPreview = formatSalary(
+    {
+      salaryType,
+      salaryMin: paid && isValidSalaryAmount(parsedMin) ? parsedMin : null,
+      salaryMax: paid && isValidSalaryAmount(parsedMax) ? parsedMax : null,
+      salaryCurrency,
+    },
+    language,
+    t,
+  );
   const [applicationDeadline, setApplicationDeadline] = useState(
     listing ? listing.applicationDeadline || '' : localDateString(new Date(Date.now() + 30 * 86_400_000)),
   );
@@ -172,6 +228,16 @@ function InternshipForm({listing}: {listing?: InternshipModel}) {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (saving || !title.trim() || !description.trim()) return;
+    if (paid && !isValidSalaryAmount(parsedMin)) {
+      setSalaryError('min');
+      salaryMinInput.current?.focus();
+      return;
+    }
+    if (paid && parsedMax !== null && (!isValidSalaryAmount(parsedMax) || parsedMax < (parsedMin as number))) {
+      setSalaryError('max');
+      salaryMaxInput.current?.focus();
+      return;
+    }
     // Task 07 ③⑤: an open (published) listing needs an application deadline that has not passed.
     if (status === 'published' && (!applicationDeadline || applicationDeadline.slice(0, 10) < localDateString())) {
       setNotice('company.deadlineRequired', 'error');
@@ -198,6 +264,10 @@ function InternshipForm({listing}: {listing?: InternshipModel}) {
           weeklyHoursMax: weeklyHoursMax.trim() ? Number(weeklyHoursMax) : null,
           scheduleNotes: scheduleNotes.trim(),
           benefits: benefits.trim(),
+          salaryType,
+          salaryMin: paid ? (parsedMin as number) : null,
+          salaryMax: paid ? parsedMax : null,
+          salaryCurrency,
           allowanceInfo: allowanceInfo.trim(),
           applicationDeadline,
           presentationDate: workMode === 'online' ? '' : localInputToIso(presentationDate),
@@ -393,11 +463,97 @@ function InternshipForm({listing}: {listing?: InternshipModel}) {
           value={applicationDeadline}
           onChange={setApplicationDeadline}
         />
+        <fieldset className="field full salary-fieldset">
+          <legend>{t('salary.label')}</legend>
+          <div className="salary-inputs">
+            <div className="field">
+              <label htmlFor="job-salary-type">{t('salary.type')}</label>
+              <select
+                id="job-salary-type"
+                value={salaryType}
+                onChange={e => {
+                  setSalaryType(e.target.value as SalaryType);
+                  setSalaryError(undefined);
+                }}
+              >
+                {SALARY_TYPES.map(value => (
+                  <option key={value} value={value}>
+                    {t(`salary.type.${value}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {paid && (
+              <>
+                <div className="field">
+                  <label htmlFor="job-salary-min">{t('salary.min')}</label>
+                  <input
+                    id="job-salary-min"
+                    ref={salaryMinInput}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    required
+                    maxLength={13}
+                    value={salaryMin}
+                    aria-invalid={salaryError === 'min' ? true : undefined}
+                    aria-describedby={salaryError === 'min' ? 'job-salary-error' : 'job-salary-preview'}
+                    onChange={e => {
+                      setSalaryMin(e.target.value);
+                      setSalaryError(undefined);
+                    }}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="job-salary-max">{t('salary.max')}</label>
+                  <input
+                    id="job-salary-max"
+                    ref={salaryMaxInput}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={13}
+                    value={salaryMax}
+                    aria-invalid={salaryError === 'max' ? true : undefined}
+                    aria-describedby={salaryError === 'max' ? 'job-salary-error' : 'job-salary-preview'}
+                    onChange={e => {
+                      setSalaryMax(e.target.value);
+                      setSalaryError(undefined);
+                    }}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="job-salary-currency">{t('salary.currency')}</label>
+                  <select
+                    id="job-salary-currency"
+                    value={salaryCurrency}
+                    onChange={e => setSalaryCurrency(e.target.value as Currency)}
+                  >
+                    {CURRENCIES.map(value => (
+                      <option key={value} value={value}>
+                        {t(`salary.currency.${value}`)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </>
+            )}
+          </div>
+          <p className="tiny muted" id="job-salary-preview" aria-live="polite">
+            {t('salary.preview')}
+            {t('app.colon')}
+            <strong>{salaryPreview}</strong>
+          </p>
+          {salaryError && (
+            <FieldError id="job-salary-error">
+              {t(salaryError === 'min' ? 'errors.salary_min_required' : 'errors.salary_max_invalid')}
+            </FieldError>
+          )}
+        </fieldset>
         <Field
           name="allowance"
           label="company.allowance"
           value={allowanceInfo}
           onChange={setAllowanceInfo}
+          placeholder="company.allowancePlaceholder"
           maxLength={200}
         />
         <Field
@@ -426,6 +582,7 @@ function InternshipForm({listing}: {listing?: InternshipModel}) {
               type="datetime-local"
               value={presentationDate}
               onChange={setPresentationDate}
+              hint={t('time.inputZoneHint', {zone: viewerZoneLabel()})}
             />
             <Field
               name="presentationLocation"

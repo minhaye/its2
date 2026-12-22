@@ -167,6 +167,11 @@ describe('SupabaseBackend writes (new spec fields)', () => {
     const saved = await backend.saveCompanyProfile('c1', {
       name: 'Alpha', logoUrl: '', industry: 'web_software', sizeBand: '', location: 'hanoi',
       address: '  Synthetic Street 1  ', websiteUrl: '', description: '', workEnvironment: '', cultureTags: [],
+      products: '',
+      businessContent: '',
+      mentorSystem: '',
+      selectionSteps: [],
+      contactMethod: '',
       contactPerson: '', contactEmail: '',
     });
     const update = calls.find(c => c.table === 'companies' && c.method === 'update');
@@ -189,7 +194,7 @@ describe('SupabaseBackend writes (new spec fields)', () => {
     const saved = await backend.saveProject('s1', {
       title: 'App', summary: '', description: 'Desc', role: 'Dev', teamSize: 1, periodLabel: '',
       personalContribution: 'UI', impactOrOutcome: 'Shipped', technologies: ' React, Supabase ', githubUrl: '',
-      demoUrl: '', videoUrl: '', coverImageUrl: '', galleryUrls: [], isFeatured: false, skillIds: [],
+      demoUrl: '', videoUrl: '', coverImageUrl: '', galleryUrls: [], attachments: [], isFeatured: false, skillIds: [],
     });
     const insert = calls.find(c => c.table === 'projects' && c.method === 'insert');
     expect((insert?.args[0] as Record<string, unknown>).technologies).toBe('React, Supabase');

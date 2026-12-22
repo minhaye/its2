@@ -26,6 +26,11 @@ function company(id: string, name: string): CompanyModel {
     description: '',
     workEnvironment: '',
     cultureTags: [],
+    products: '',
+    businessContent: '',
+    mentorSystem: '',
+    selectionSteps: [],
+    contactMethod: '',
     updatedAt: '2026-12-01T00:00:00Z',
   };
 }
@@ -48,6 +53,10 @@ function listing(id: string, patch: Partial<InternshipModel> = {}): InternshipMo
     scheduleNotes: '',
     benefits: '',
     allowanceInfo: '',
+    salaryType: 'undisclosed',
+    salaryMin: null,
+    salaryMax: null,
+    salaryCurrency: 'VND',
     applicationDeadline: '2027-01-31',
     presentationDate: '',
     presentationLocation: '',
@@ -114,6 +123,43 @@ describe('filterAndSortInternships', () => {
     expect(run(items, {query: 'nothing-matches-this'})).toEqual([]);
   });
 
+  it('filters by a required or preferred specialist skill (MVP修正方針 F2 ④)', () => {
+    const items = [
+      item(listing('required', {skills: [{skillId: SKILL_IDS.REACT, importance: 'required', minLevel: 2}]})),
+      item(listing('preferred', {skills: [{skillId: SKILL_IDS.REACT, importance: 'preferred', minLevel: 1}]})),
+      item(listing('other', {skills: [{skillId: SKILL_IDS.FLUTTER, importance: 'required', minLevel: 1}]})),
+      item(listing('none')),
+    ];
+    expect(run(items, {skillId: SKILL_IDS.REACT}).sort()).toEqual(['preferred', 'required']);
+    expect(run(items, {skillId: SKILL_IDS.FLUTTER})).toEqual(['other']);
+    expect(run(items, {skillId: SKILL_IDS.HORENSO})).toEqual([]);
+  });
+
+  it('filters by pay: paid listings only, or at or above the desired pay (MVP修正方針 F2 ④)', () => {
+    const items = [
+      item(listing('undisclosed')),
+      item(listing('unpaid', {salaryType: 'unpaid'})),
+      item(listing('m3', {salaryType: 'monthly', salaryMin: 3_000_000})),
+      item(listing('m3to5', {salaryType: 'monthly', salaryMin: 3_000_000, salaryMax: 5_000_000})),
+      item(listing('m4', {salaryType: 'monthly', salaryMin: 4_000_000})),
+      item(listing('hourly', {salaryType: 'hourly', salaryMin: 50_000})),
+      item(listing('jpy', {salaryType: 'monthly', salaryMin: 200_000, salaryCurrency: 'JPY'})),
+      // Incomplete data (paid type without an amount) is not treated as paid.
+      item(listing('broken', {salaryType: 'monthly', salaryMin: null})),
+    ];
+    expect(run(items, {salary: 'paid'}).sort()).toEqual(['hourly', 'jpy', 'm3', 'm3to5', 'm4']);
+
+    const desired = {desiredSalaryMin: 4_000_000, desiredSalaryUnit: 'monthly', desiredSalaryCurrency: 'VND'} as const;
+    const byDesired = (d: typeof desired | undefined) =>
+      filterAndSortInternships(items, {...DEFAULT_INTERNSHIP_FILTERS, salary: 'desired'}, undefined, TODAY, d)
+        .map(r => r.internship.id)
+        .sort();
+    expect(byDesired(desired)).toEqual(['m3to5', 'm4']);
+    // No desired pay in the profile: the option filters nothing (the UI disables it).
+    expect(byDesired(undefined)).toHaveLength(items.length);
+    expect(byDesired({...desired, desiredSalaryMin: null as never})).toHaveLength(items.length);
+  });
+
   it('filters to saved listings only', () => {
     const items = [item(listing('a'), {saved: true}), item(listing('b'))];
     expect(run(items, {onlySaved: true})).toEqual(['a']);
@@ -145,5 +191,15 @@ describe('search filter URL params', () => {
     expect(filtersFromSearchParams(params)).toEqual(criteria);
     expect(filtersFromSearchParams(new URLSearchParams('sortBy=evil'))).toEqual(DEFAULT_INTERNSHIP_FILTERS);
     expect(filtersToSearchParams(DEFAULT_INTERNSHIP_FILTERS).toString()).toBe('');
+  });
+
+  it('keeps the skill and pay filters in the URL and ignores unknown pay values', () => {
+    const criteria: InternshipFilterCriteria = {...DEFAULT_INTERNSHIP_FILTERS, skillId: SKILL_IDS.REACT, salary: 'desired'};
+    const params = filtersToSearchParams(criteria);
+    expect(params.get('skillId')).toBe(SKILL_IDS.REACT);
+    expect(params.get('salary')).toBe('desired');
+    expect(filtersFromSearchParams(params)).toEqual(criteria);
+    expect(filtersFromSearchParams(new URLSearchParams('salary=yearly'))).toEqual(DEFAULT_INTERNSHIP_FILTERS);
+    expect(filtersFromSearchParams(new URLSearchParams('salary=paid')).salary).toBe('paid');
   });
 });

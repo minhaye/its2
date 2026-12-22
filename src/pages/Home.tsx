@@ -19,6 +19,7 @@ import {
 } from '../components/ui';
 import {hasSkillData, isListingOpen, isProjectEvidence, summarizeStudentSkillEvidence} from '../features/matching/engine';
 import {applicationGuidanceKey, interviewInstant} from '../features/applications/interview';
+import {formatSalary} from '../features/internships/salary';
 import {
   computeCompanyRecommendations,
   computeInternshipRecommendations,
@@ -320,16 +321,32 @@ export default function Home() {
                   </div>
                   <p className="card-salary">
                     <span className="muted">
-                      {t('company.allowance')}
+                      {t('salary.label')}
                       {t('app.colon')}
                     </span>
-                    <strong>{internship.allowanceInfo || t('common.undisclosed')}</strong>
+                    <strong>{formatSalary(internship, language, t)}</strong>
                   </p>
+                  {internship.allowanceInfo && (
+                    <p className="card-allowance tiny muted">
+                      {t('company.allowance')}
+                      {t('app.colon')}
+                      {internship.allowanceInfo}
+                    </p>
+                  )}
+                  {/* Task 15 ④ with UI ①: the main reason stays on the card; the rest is expandable. */}
+                  {match.reasons.length > 0 && (
+                    <div>
+                      <div className="tiny muted">{t('dashboard.recReasonPrefix')}</div>
+                      <ReasonList reasons={match.reasons} limit={1} />
+                    </div>
+                  )}
                   <Disclosure label="cards.matchDetails">
-                  <div>
-                    <div className="tiny muted">{t('dashboard.recReasonPrefix')}</div>
-                    <ReasonList reasons={match.reasons} limit={3} />
-                  </div>
+                  {match.reasons.length > 1 && (
+                    <div>
+                      <div className="tiny muted">{t('dashboard.recReasonMore')}</div>
+                      <ReasonList reasons={match.reasons.slice(1)} limit={2} />
+                    </div>
+                  )}
                   {match.skillBreakdown.length > 0 && (
                     <div>
                       <div className="tiny muted">{t('matching.matchedSkills')}</div>
@@ -402,7 +419,7 @@ export default function Home() {
           <ProgressBar
             value={completeness.percent}
             label={t('dashboard.completeness')}
-            sublabel={`${completeness.percent}% (${completeness.doneCount}/${completeness.totalCount})`}
+            sublabel={`${completeness.percent}%${t('app.progressSuffix', {count: completeness.doneCount, max: completeness.totalCount})}`}
           />
           <div className="tags" style={{marginTop: '10px'}}>
             {completeness.checklist.map(item => (
@@ -489,7 +506,7 @@ export default function Home() {
       <section className="panel">
         <div className="project-row-head">
           <h2>
-            {t('notifications.scoutsHeading')} ({scouts.length})
+            {t('notifications.scoutsHeading')}{t('app.countSuffix', {count: scouts.length})}
           </h2>
           <Link to="/notifications">{t('一覧へ')}</Link>
         </div>
@@ -529,7 +546,7 @@ export default function Home() {
                 )}
                 <div>
                   <div className="tiny muted">
-                    {t('dashboard.matchingCount')} ({rec.recommendedInternships.length})
+                    {t('dashboard.matchingCount')}{t('app.countSuffix', {count: rec.recommendedInternships.length})}
                   </div>
                   <ul className="card-sublist">
                     {rec.recommendedInternships.slice(0, 3).map(({internship, match}) => (

@@ -12,6 +12,8 @@
 -- opened only by an application or an ACCEPTED scout, the message gate, notification
 -- targets (link_path / params ids) and avatar / logo URL checks.
 -- 20261213000100: company address / project technologies limits and the scout selection reason.
+-- 20261222000100: listing pay, desired pay, company information, project attachments, the scout
+-- reply text, and the task deadline / evaluation criteria / deliverable link.
 -- Every assertion raises 'FAIL: ...' on failure; success ends with the notice
 -- 'ALL RLS SECURITY ASSERTIONS PASSED'.
 
@@ -106,6 +108,9 @@ declare
   v_int_b_draft uuid := 'b0000000-0000-4000-8000-000000000007';   -- company B draft
   v_application_id uuid := 'c0000000-0000-4000-8000-000000000001';
   v_scout_id uuid := 'c0000000-0000-4000-8000-000000000002';
+  v_scout_reply uuid := 'c0000000-0000-4000-8000-000000000003';
+  v_task_due uuid := 'c0000000-0000-4000-8000-000000000004';
+  v_task_closed uuid := 'c0000000-0000-4000-8000-000000000005';
   v_skill_html uuid := '00000000-0000-4000-8000-000000000101';
   v_skill_css uuid := '00000000-0000-4000-8000-000000000102';
   v_skill_react uuid := '00000000-0000-4000-8000-000000000105';
@@ -758,6 +763,167 @@ begin
    where proname in ('validate_application_insert', 'validate_scout_insert')
      and array_to_string(proconfig, ',') like '%TimeZone=Asia/Ho_Chi_Minh%';
   if v_count <> 2 then raise exception 'FAIL: deadline validators do not use the Asia/Ho_Chi_Minh date (% of 2)', v_count; end if;
+
+  -- =========================================================================
+  -- 16. Interview 2 revision (20261222000100)
+  -- =========================================================================
+  -- F2 ③④: pay is its own listing field; type, amounts and currency must agree.
+  perform pg_temp.act_as(v_company_user_a);
+  perform pg_temp.expect_fail('paid listing without an amount (F2 ③)',
+    format('update public.internships set salary_type = %L where id = %L', 'monthly', v_int_a2), null, '23514');
+  perform pg_temp.expect_fail('pay maximum below the minimum',
+    format('update public.internships set salary_type = %L, salary_min = 5000000, salary_max = 3000000 where id = %L', 'monthly', v_int_a2), null, '23514');
+  perform pg_temp.expect_fail('undisclosed pay with an amount',
+    format('update public.internships set salary_min = 1000 where id = %L', v_int_a2), null, '23514');
+  perform pg_temp.expect_fail('unpaid listing with an amount',
+    format('update public.internships set salary_type = %L, salary_min = 1000 where id = %L', 'unpaid', v_int_a2), null, '23514');
+  perform pg_temp.expect_fail('unknown pay currency',
+    format('update public.internships set salary_type = %L, salary_min = 1000, salary_currency = %L where id = %L', 'monthly', 'USD', v_int_a2), null, '23514');
+  perform pg_temp.expect_fail('unknown pay type',
+    format('update public.internships set salary_type = %L, salary_min = 1000 where id = %L', 'yearly', v_int_a2), null, '23514');
+  perform pg_temp.expect_rows('monthly pay range',
+    format('update public.internships set salary_type = %L, salary_min = 3000000, salary_max = 5000000, salary_currency = %L where id = %L', 'monthly', 'VND', v_int_a2), 1);
+  perform pg_temp.expect_rows('hourly pay without a maximum',
+    format('update public.internships set salary_type = %L, salary_min = 1200, salary_max = null, salary_currency = %L where id = %L', 'hourly', 'JPY', v_int_a2), 1);
+  perform pg_temp.act_as(v_company_user_b);
+  perform pg_temp.expect_rows('company B edits company A pay',
+    format('update public.internships set salary_type = %L, salary_min = null, salary_max = null where id = %L', 'unpaid', v_int_a2), 0);
+  perform pg_temp.act_as(v_student_b);
+  perform pg_temp.expect_count('students read the pay of a published listing',
+    format('select count(*) from public.internships where id = %L and salary_type = %L and salary_min = 1200 and salary_currency = %L', v_int_a2, 'hourly', 'JPY'), 1);
+
+  -- F1 ③: optional desired pay.
+  perform pg_temp.act_as(v_student_a);
+  perform pg_temp.expect_rows('desired pay (F1 ③)',
+    format('update public.student_profiles set desired_salary_min = 4000000, desired_salary_unit = %L, desired_salary_currency = %L where user_id = %L', 'monthly', 'VND', v_student_a), 1);
+  perform pg_temp.expect_fail('desired pay of zero',
+    format('update public.student_profiles set desired_salary_min = 0 where user_id = %L', v_student_a), null, '23514');
+  perform pg_temp.expect_fail('desired pay with an unknown unit',
+    format('update public.student_profiles set desired_salary_unit = %L where user_id = %L', 'yearly', v_student_a), null, '23514');
+  perform pg_temp.expect_rows('desired pay can be cleared',
+    format('update public.student_profiles set desired_salary_min = null where user_id = %L', v_student_a), 1);
+  perform pg_temp.act_as(v_student_b);
+  perform pg_temp.expect_rows('student B edits student A desired pay',
+    format('update public.student_profiles set desired_salary_min = 1 where user_id = %L', v_student_a), 0);
+
+  -- F2 ①②: public company information. The contact METHOD is public (DEC-010); the contact
+  -- person and email stay in company_contacts, gated by a connection (DEC-008).
+  perform pg_temp.act_as(v_company_user_a);
+  perform pg_temp.expect_rows('company products, work, mentors, selection steps, contact method (F2 ①②)',
+    format('update public.companies set products = %L, business_content = %L, mentor_system = %L, selection_steps = array[%L, %L, %L], contact_method = %L where id = %L',
+      'Synthetic product', 'Synthetic work', 'One mentor per intern', 'Document screening', 'Interview', 'Offer', 'Use the platform messages', v_company_a), 1);
+  perform pg_temp.expect_fail('nine selection steps',
+    format('update public.companies set selection_steps = array_fill(%L::text, array[9]) where id = %L', 'Step', v_company_a), null, '23514');
+  perform pg_temp.expect_fail('blank selection step',
+    format('update public.companies set selection_steps = array[%L] where id = %L', '  ', v_company_a), null, '23514');
+  perform pg_temp.expect_fail('null selection step',
+    format('update public.companies set selection_steps = array[null]::text[] where id = %L', v_company_a), null, '23514');
+  perform pg_temp.expect_fail('selection step over 80 characters',
+    format('update public.companies set selection_steps = array[repeat(%L, 81)] where id = %L', 'a', v_company_a), null, '23514');
+  perform pg_temp.expect_fail('products over 1500 characters',
+    format('update public.companies set products = repeat(%L, 1501) where id = %L', 'a', v_company_a), null, '23514');
+  perform pg_temp.expect_fail('contact method over 500 characters',
+    format('update public.companies set contact_method = repeat(%L, 501) where id = %L', 'a', v_company_a), null, '23514');
+  perform pg_temp.act_as(v_company_user_b);
+  perform pg_temp.expect_rows('company B edits company A selection steps',
+    format('update public.companies set selection_steps = array[%L] where id = %L', 'Hijacked', v_company_a), 0);
+  perform pg_temp.act_as(v_student_b);
+  perform pg_temp.expect_count('an unconnected student reads the public company information',
+    format('select count(*) from public.companies where id = %L and cardinality(selection_steps) = 3 and contact_method <> %L', v_company_a, ''), 1);
+  perform pg_temp.expect_count('an unconnected student still cannot read the contact person',
+    format('select count(*) from public.company_contacts where company_id = %L', v_company_a), 0);
+
+  -- F1 ⑤: project attachments are links (no Storage).
+  perform pg_temp.act_as(v_student_a);
+  perform pg_temp.expect_rows('project attachments (F1 ⑤)',
+    format('update public.projects set attachments = %L::jsonb where id = %L',
+      '[{"title":"Design document","url":"https://example.test/design.pdf"}]', v_project_a), 1);
+  perform pg_temp.expect_fail('attachment with a non-http url',
+    format('update public.projects set attachments = %L::jsonb where id = %L', '[{"title":"X","url":"javascript:alert(1)"}]', v_project_a), null, '23514');
+  perform pg_temp.expect_fail('attachment without a title',
+    format('update public.projects set attachments = %L::jsonb where id = %L', '[{"url":"https://example.test/a.pdf"}]', v_project_a), null, '23514');
+  perform pg_temp.expect_fail('attachment with a blank title',
+    format('update public.projects set attachments = %L::jsonb where id = %L', '[{"title":" ","url":"https://example.test/a.pdf"}]', v_project_a), null, '23514');
+  perform pg_temp.expect_fail('six attachments',
+    format('update public.projects set attachments = (select jsonb_agg(jsonb_build_object(%L, %L, %L, %L)) from generate_series(1, 6)) where id = %L',
+      'title', 'File', 'url', 'https://example.test/f.pdf', v_project_a), null, '23514');
+  perform pg_temp.expect_fail('attachments that are not an array',
+    format('update public.projects set attachments = %L::jsonb where id = %L', '{"title":"X","url":"https://example.test/a.pdf"}', v_project_a), null, '23514');
+  perform pg_temp.act_as(v_student_b);
+  perform pg_temp.expect_rows('student B edits student A attachments',
+    format('update public.projects set attachments = %L::jsonb where id = %L', '[]', v_project_a), 0);
+
+  -- F4 ⑤: the reply text is written once, together with the answer, by the student only.
+  perform pg_temp.act_as(v_company_user_b);
+  insert into public.scouts (id, company_id, student_id, internship_id, selection_reason, message)
+  values (v_scout_reply, v_company_b, v_student_a, v_int_b1, 'Data project evidence', 'Would you like to talk?');
+  perform pg_temp.expect_rows('company writes a reply on its own scout',
+    format('update public.scouts set response_message = %L where id = %L', 'Forged', v_scout_reply), 0);
+  perform pg_temp.act_as(v_student_a);
+  perform pg_temp.expect_fail('reply over 1000 characters',
+    format('update public.scouts set status = %L, response_message = repeat(%L, 1001) where id = %L', 'declined', 'a', v_scout_reply), null, '23514');
+  perform pg_temp.expect_rows('student declines with a reply (F4 ⑤)',
+    format('update public.scouts set status = %L, response_message = %L where id = %L', 'declined', 'Thank you for the offer.', v_scout_reply), 1);
+  perform pg_temp.expect_fail('reply changed after the answer',
+    format('update public.scouts set response_message = %L where id = %L', 'Changed', v_scout_reply));
+  perform pg_temp.act_as(v_company_user_b);
+  perform pg_temp.expect_count('company reads the reply',
+    format('select count(*) from public.scouts where id = %L and status = %L and response_message = %L', v_scout_reply, 'declined', 'Thank you for the offer.'), 1);
+
+  -- Practical tasks ①②: deadline, evaluation criteria and a deliverable link.
+  perform pg_temp.act_as(v_company_user_a);
+  perform pg_temp.expect_fail('task deadline in the past',
+    format('insert into public.practical_tasks (company_id, student_id, internship_id, title, description, due_at) values (%L, %L, %L, %L, %L, now() - interval %L)',
+      v_company_a, v_student_a, v_int_a1, 'Late task', 'X', '1 hour'), 'validation: task due date%');
+  perform pg_temp.expect_fail('evaluation criteria over 1000 characters',
+    format('insert into public.practical_tasks (company_id, student_id, internship_id, title, description, evaluation_criteria) values (%L, %L, %L, %L, %L, repeat(%L, 1001))',
+      v_company_a, v_student_a, v_int_a1, 'Task', 'X', 'a'), null, '23514');
+  perform pg_temp.expect_rows('task with a deadline and criteria',
+    format('insert into public.practical_tasks (id, company_id, student_id, internship_id, title, description, due_at, evaluation_criteria, submission_url) values (%L, %L, %L, %L, %L, %L, now() + interval %L, %L, %L)',
+      v_task_due, v_company_a, v_student_a, v_int_a1, 'Build a form', 'Validate inputs', '7 days', 'Correctness and readability', 'https://example.test/forged'), 1);
+  perform pg_temp.expect_count('a new task starts without a deliverable link',
+    format('select count(*) from public.practical_tasks where id = %L and submission_url = %L and status = %L', v_task_due, '', 'waiting'), 1);
+  perform pg_temp.expect_rows('task that will be closed',
+    format('insert into public.practical_tasks (id, company_id, student_id, internship_id, title, description, due_at) values (%L, %L, %L, %L, %L, %L, now() + interval %L)',
+      v_task_closed, v_company_a, v_student_a, v_int_a1, 'Closed task', 'X', '1 day'), 1);
+
+  perform pg_temp.act_as(v_student_a);
+  perform pg_temp.expect_fail('student moves the deadline',
+    format('update public.practical_tasks set due_at = now() + interval %L where id = %L', '30 days', v_task_due), 'student cannot modify%');
+  perform pg_temp.expect_fail('student edits the criteria',
+    format('update public.practical_tasks set evaluation_criteria = %L where id = %L', 'Easy', v_task_due), 'student cannot modify%');
+  perform pg_temp.expect_fail('empty submission without a link',
+    format('update public.practical_tasks set submission = %L, submission_url = %L where id = %L', ' ', '', v_task_due), 'validation: submission is required%');
+  perform pg_temp.expect_fail('deliverable link that is not http(s)',
+    format('update public.practical_tasks set submission_url = %L where id = %L', 'javascript:alert(1)', v_task_due), null, '23514');
+  perform pg_temp.expect_rows('submission with only a deliverable link (Task ②)',
+    format('update public.practical_tasks set submission_url = %L where id = %L', 'https://example.test/repo', v_task_due), 1);
+  perform pg_temp.expect_count('link-only submission is marked submitted',
+    format('select count(*) from public.practical_tasks where id = %L and status = %L and submitted_at is not null', v_task_due, 'submitted'), 1);
+
+  perform pg_temp.act_as(v_company_user_a);
+  perform pg_temp.expect_fail('company edits the deliverable link',
+    format('update public.practical_tasks set submission_url = %L where id = %L', 'https://example.test/other', v_task_due), 'company cannot modify%');
+  perform pg_temp.expect_fail('company moves the deadline into the past',
+    format('update public.practical_tasks set due_at = now() - interval %L where id = %L', '1 day', v_task_due), 'validation: task due date%');
+  perform pg_temp.expect_rows('company extends the deadline',
+    format('update public.practical_tasks set due_at = now() + interval %L where id = %L', '14 days', v_task_due), 1);
+  perform pg_temp.expect_rows('company removes the deadline',
+    format('update public.practical_tasks set due_at = null where id = %L', v_task_due), 1);
+  perform pg_temp.act_as(v_company_user_b);
+  perform pg_temp.expect_rows('company B edits company A criteria',
+    format('update public.practical_tasks set evaluation_criteria = %L where id = %L', 'Hijacked', v_task_due), 0);
+
+  -- A deadline that has passed closes the submission. now() is the transaction start time, so
+  -- the test moves the deadline back with the update trigger switched off.
+  execute 'reset role';
+  alter table public.practical_tasks disable trigger trg_tasks_before_update;
+  update public.practical_tasks set due_at = now() - interval '1 day' where id = v_task_closed;
+  alter table public.practical_tasks enable trigger trg_tasks_before_update;
+  execute 'set local role authenticated';
+  perform pg_temp.act_as(v_student_a);
+  perform pg_temp.expect_fail('submission after the deadline',
+    format('update public.practical_tasks set submission = %L where id = %L', 'Late work', v_task_closed), 'validation: task deadline has passed%');
 
   -- =========================================================================
   -- 15. Anonymous access (#117, #118)

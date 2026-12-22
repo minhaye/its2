@@ -45,6 +45,20 @@ export interface SaveApplicationInput {
   coverMessage: string;
 }
 
+/**
+ * MVP修正方針 実践課題 ①: the company registers the task, its deadline ('' = none; an ISO instant
+ * in the future) and how the deliverable is evaluated.
+ */
+export interface CreatePracticalTaskInput {
+  studentId: string;
+  internshipId: string;
+  title: string;
+  description: string;
+  resourceUrl: string;
+  dueAt?: string;
+  evaluationCriteria?: string;
+}
+
 export interface UpdateApplicationStatusInput {
   status: DbApplicationStatus;
   interviewAt?: string;
@@ -135,7 +149,13 @@ export interface BackendClient {
     companyId: string,
     input: {studentId: string; internshipId: string; selectionReason: string; message: string},
   ): Promise<ScoutModel>;
-  replyScout(studentId: string, scoutId: string, status: 'accepted' | 'declined'): Promise<ScoutModel>;
+  /** MVP修正方針 F4 ⑤: an optional reply text (<= 1000 chars) is stored with the answer. */
+  replyScout(
+    studentId: string,
+    scoutId: string,
+    status: 'accepted' | 'declined',
+    responseMessage?: string,
+  ): Promise<ScoutModel>;
 
   listConversations(actor: AuthSessionUser): Promise<ConversationModel[]>;
   /**
@@ -159,11 +179,17 @@ export interface BackendClient {
   markAllNotificationsRead(userId: string): Promise<void>;
 
   listPracticalTasks(actor: AuthSessionUser): Promise<PracticalTaskModel[]>;
-  createPracticalTask(
-    companyId: string,
-    input: {studentId: string; internshipId: string; title: string; description: string; resourceUrl: string},
+  createPracticalTask(companyId: string, input: CreatePracticalTaskInput): Promise<PracticalTaskModel>;
+  /**
+   * MVP修正方針 実践課題 ②: a text and/or a deliverable link (http(s)). Rejected after the task
+   * deadline with ServiceError('validation', 'errors.task_deadline_passed').
+   */
+  submitPracticalTask(
+    studentId: string,
+    taskId: string,
+    submission: string,
+    submissionUrl?: string,
   ): Promise<PracticalTaskModel>;
-  submitPracticalTask(studentId: string, taskId: string, submission: string): Promise<PracticalTaskModel>;
   savePracticalTaskFeedback(companyId: string, taskId: string, feedback: string): Promise<PracticalTaskModel>;
 
   listCompanyEvaluations(companyId: string): Promise<EvaluationModel[]>;

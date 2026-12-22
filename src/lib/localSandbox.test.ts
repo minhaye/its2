@@ -775,3 +775,150 @@ describe('LocalSandboxBackend MVP spec alignment', () => {
     expect(editedNote.nextStepNote).toBe('Updated note for historical interview');
   });
 });
+
+describe('LocalSandboxBackend interview 2 revision (migration 20261222000100)', () => {
+  let backend: LocalSandboxBackend;
+  const login = (identifier: string) => backend.login({identifier, password: '4444'});
+  const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+
+  beforeEach(() => {
+    localStorage.clear();
+    backend = new LocalSandboxBackend();
+  });
+
+  it('F4 ⑤: stores the optional scout reply with the answer and shows it to the company', async () => {
+    const student = await login('minhan');
+    await expect(backend.replyScout(student.id, 'i1', 'accepted', 'x'.repeat(1001))).rejects.toMatchObject({
+      code: 'validation',
+      message: 'errors.field_too_long',
+    });
+    // The rejected answer changed nothing.
+    expect((await backend.listScouts(student)).find(s => s.id === 'i1')).toMatchObject({status: 'pending', responseMessage: ''});
+
+    const answered = await backend.replyScout(student.id, 'i1', 'accepted', '  ぜひ一度お話を伺いたく存じます。  ');
+    expect(answered).toMatchObject({status: 'accepted', responseMessage: 'ぜひ一度お話を伺いたく存じます。'});
+
+    const company = await login('sakura');
+    expect((await backend.listScouts(company)).find(s => s.id === 'i1')?.responseMessage).toBe('ぜひ一度お話を伺いたく存じます。');
+  });
+
+  it('実践課題 ①②: deadline and criteria from the company, answer or link from the student, closed after the deadline', async () => {
+    await login('sakura');
+    const base = {studentId: 's1', internshipId: 'j2', title: '画面改善', description: '改善案を提出してください。', resourceUrl: ''};
+    await expect(backend.createPracticalTask('c1', {...base, dueAt: '2020-01-01T00:00:00Z'})).rejects.toMatchObject({
+      code: 'validation',
+      message: 'errors.task_due_past',
+    });
+    await expect(backend.createPracticalTask('c1', {...base, evaluationCriteria: 'x'.repeat(1001)})).rejects.toMatchObject({
+      message: 'errors.field_too_long',
+    });
+    const due = inDays(7);
+    const task = await backend.createPracticalTask('c1', {...base, dueAt: due, evaluationCriteria: ' 具体性・実現可能性 '});
+    expect(task).toMatchObject({dueAt: due, evaluationCriteria: '具体性・実現可能性', submissionUrl: '', status: 'waiting'});
+
+    const student = await login('gakusei');
+    await expect(backend.submitPracticalTask(student.id, task.id, ' ', ' ')).rejects.toMatchObject({
+      message: 'errors.submission_required',
+    });
+    await expect(backend.submitPracticalTask(student.id, task.id, '回答', 'javascript:alert(1)')).rejects.toMatchObject({
+      message: 'errors.submission_url_invalid',
+    });
+    const submitted = await backend.submitPracticalTask(student.id, task.id, '', 'https://github.com/example/answer');
+    expect(submitted).toMatchObject({status: 'submitted', submission: '', submissionUrl: 'https://github.com/example/answer'});
+    expect(submitted.submittedAt).not.toBe('');
+
+    // After the deadline the student can no longer submit or change the submission.
+    const stored = JSON.parse(localStorage.getItem(SANDBOX_STORE)!);
+    stored.tasks.find((x: {id: string}) => x.id === task.id).dueAt = '2020-01-01T00:00:00.000Z';
+    localStorage.setItem(SANDBOX_STORE, JSON.stringify(stored));
+    backend = new LocalSandboxBackend();
+    const again = await login('gakusei');
+    await expect(backend.submitPracticalTask(again.id, task.id, '更新', '')).rejects.toMatchObject({
+      message: 'errors.task_deadline_passed',
+    });
+  });
+
+  it('F2 ③ / F1 ③: stores structured pay for listings and the optional desired pay of a student', async () => {
+    await login('sakura');
+    const j1 = (await backend.getInternship('j1'))!;
+    const {id: _id, companyId: _c, createdAt: _cr, updatedAt: _u, ...input} = j1;
+    await expect(
+      backend.saveInternship('c1', {...input, salaryType: 'monthly', salaryMin: null, salaryMax: null}, 'j1'),
+    ).rejects.toMatchObject({message: 'errors.salary_invalid'});
+    await expect(
+      backend.saveInternship('c1', {...input, salaryType: 'monthly', salaryMin: 5_000_000, salaryMax: 4_000_000}, 'j1'),
+    ).rejects.toMatchObject({message: 'errors.salary_invalid'});
+    const saved = await backend.saveInternship(
+      'c1',
+      {...input, salaryType: 'hourly', salaryMin: 1200, salaryMax: 1500, salaryCurrency: 'JPY'},
+      'j1',
+    );
+    expect(saved).toMatchObject({salaryType: 'hourly', salaryMin: 1200, salaryMax: 1500, salaryCurrency: 'JPY'});
+    const unpaid = await backend.saveInternship('c1', {...input, salaryType: 'unpaid', salaryMin: 9, salaryMax: 9}, 'j1');
+    expect(unpaid).toMatchObject({salaryType: 'unpaid', salaryMin: null, salaryMax: null});
+
+    const student = await login('gakusei');
+    const bundle = (await backend.getStudentBundle(student.id))!;
+    expect(bundle.profile).toMatchObject({desiredSalaryMin: 4_000_000, desiredSalaryUnit: 'monthly', desiredSalaryCurrency: 'VND'});
+    await expect(
+      backend.saveStudentProfile(student.id, {...bundle.profile, desiredSalaryMin: 0}, bundle.skills),
+    ).rejects.toMatchObject({message: 'errors.salary_invalid'});
+    const cleared = await backend.saveStudentProfile(student.id, {...bundle.profile, desiredSalaryMin: null}, bundle.skills);
+    expect(cleared.profile.desiredSalaryMin).toBeNull();
+  });
+
+  it('F1 ⑤ / F2 ②: validates project attachments and company selection steps', async () => {
+    const student = await login('gakusei');
+    const project = (await backend.getStudentBundle(student.id))!.projects[0];
+    const {id: projectId, studentId: _s, createdAt: _c, updatedAt: _u, ...projectInput} = project;
+    await expect(
+      backend.saveProject(student.id, {...projectInput, attachments: [{title: '設計書', url: 'javascript:alert(1)'}]}, projectId),
+    ).rejects.toMatchObject({message: 'errors.attachments_invalid'});
+    const savedProject = await backend.saveProject(
+      student.id,
+      {...projectInput, attachments: [{title: ' 設計書 ', url: ' https://example.com/design.pdf '}, {title: '', url: ''}]},
+      projectId,
+    );
+    expect(savedProject.attachments).toEqual([{title: '設計書', url: 'https://example.com/design.pdf'}]);
+
+    await login('sakura');
+    const company = (await backend.listCompanies()).find(c => c.id === 'c1')!;
+    const {id: _id, updatedAt: _cu, ...companyInput} = company;
+    await expect(
+      backend.saveCompanyProfile('c1', {...companyInput, selectionSteps: Array.from({length: 9}, (_, i) => `step ${i}`)}),
+    ).rejects.toMatchObject({message: 'errors.selection_steps_invalid'});
+    const savedCompany = await backend.saveCompanyProfile('c1', {...companyInput, selectionSteps: [' 書類選考 ', '', '面接']});
+    expect(savedCompany.selectionSteps).toEqual(['書類選考', '面接']);
+  });
+
+  it('upgrades browser data saved before the revision without inventing values', async () => {
+    const seed = createSandboxSeed() as unknown as Record<string, Array<Record<string, unknown>>>;
+    const strip = (rows: Array<Record<string, unknown>>, keys: string[]) => rows.forEach(row => keys.forEach(k => delete row[k]));
+    strip(seed.students, ['desiredSalaryMin', 'desiredSalaryUnit', 'desiredSalaryCurrency']);
+    strip(seed.projects, ['attachments']);
+    strip(seed.companies, ['products', 'businessContent', 'mentorSystem', 'selectionSteps', 'contactMethod']);
+    strip(seed.internships, ['salaryType', 'salaryMin', 'salaryMax', 'salaryCurrency']);
+    strip(seed.scouts, ['responseMessage']);
+    strip(seed.tasks, ['dueAt', 'evaluationCriteria', 'submissionUrl']);
+    // A demo listing still holding the old free-text pay, and a listing a user created.
+    const j1 = seed.internships.find(j => j.id === 'j1')!;
+    j1.allowanceInfo = '月額 4,000,000 VND〜（スキル・時間に応じて調整）';
+    seed.internships.push({...j1, id: 'user-listing', allowanceInfo: '交通費支給'});
+    localStorage.setItem(SANDBOX_STORE, JSON.stringify(seed));
+    backend = new LocalSandboxBackend();
+
+    const upgradedJ1 = (await backend.getInternship('j1'))!;
+    expect(upgradedJ1).toMatchObject({salaryType: 'monthly', salaryMin: 4_000_000, salaryCurrency: 'VND'});
+    expect(upgradedJ1.allowanceInfo).toBe('スキル・稼働時間に応じて増額あり');
+    // Rows that are not demo data get the column defaults (未公開), never a made-up amount.
+    expect(await backend.getInternship('user-listing')).toMatchObject({
+      salaryType: 'undisclosed',
+      salaryMin: null,
+      salaryMax: null,
+      allowanceInfo: '交通費支給',
+    });
+    const companies = await backend.listCompanies();
+    expect(companies.find(c => c.id === 'c3')).toMatchObject({products: '', selectionSteps: [], contactMethod: ''});
+    expect(companies.find(c => c.id === 'c1')?.selectionSteps.length).toBeGreaterThan(0);
+  });
+});

@@ -1,6 +1,9 @@
 import {useEffect, useState, type FormEvent} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
-import {ButtonLink, ExternalLink, Field, Heading, Status} from '../../components/ui';
+import {ButtonLink, DateTime, ExternalLink, Field, Heading, ScheduleDateTime, Status} from '../../components/ui';
+import {viewerZoneLabel} from '../../lib/dateFormat';
+import {TASK_CRITERIA_MAX_LENGTH, isTaskClosed} from '../../lib/domainRules';
+import {localInputToIso} from '../../lib/formUtils';
 import {useApp} from '../../state/AppContext';
 
 export default function CompanyTasksAndEvals() {
@@ -15,6 +18,7 @@ export default function CompanyTasksAndEvals() {
     createPracticalTask,
     savePracticalTaskFeedback,
     saveEvaluation,
+    setNotice,
     t,
   } = useApp();
   const [query] = useSearchParams();
@@ -53,6 +57,9 @@ export default function CompanyTasksAndEvals() {
   const [taskTitle, setTaskTitle] = useState('');
   const [taskDesc, setTaskDesc] = useState('');
   const [taskResource, setTaskResource] = useState('');
+  // MVP修正方針 実践課題 ①: submission deadline (local wall-clock input) and evaluation criteria.
+  const [taskDueAt, setTaskDueAt] = useState('');
+  const [taskCriteria, setTaskCriteria] = useState('');
   const [feedbackDrafts, setFeedbackDrafts] = useState<Record<string, string>>({});
 
   // Evaluation form state
@@ -93,17 +100,27 @@ export default function CompanyTasksAndEvals() {
   async function handleSendTask(event: FormEvent) {
     event.preventDefault();
     if (!studentId || !internshipId || !taskTitle.trim() || !taskDesc.trim()) return;
+    const dueAt = taskDueAt ? localInputToIso(taskDueAt) : '';
+    if (taskDueAt && (!dueAt || Date.parse(dueAt) <= Date.now())) {
+      setNotice('errors.task_due_past', 'error');
+      document.getElementById('task-due-at')?.focus();
+      return;
+    }
     const ok = await createPracticalTask({
       studentId,
       internshipId,
       title: taskTitle.trim(),
       description: taskDesc.trim(),
       resourceUrl: taskResource.trim(),
+      dueAt,
+      evaluationCriteria: taskCriteria.trim(),
     });
     if (ok) {
       setTaskTitle('');
       setTaskDesc('');
       setTaskResource('');
+      setTaskDueAt('');
+      setTaskCriteria('');
     }
   }
 
@@ -204,6 +221,25 @@ export default function CompanyTasksAndEvals() {
                 full
                 placeholder="https://..."
               />
+              <Field
+                name="taskDueAt"
+                inputId="task-due-at"
+                label="tasks.dueAt"
+                type="datetime-local"
+                value={taskDueAt}
+                onChange={setTaskDueAt}
+                hint={`${t('tasks.dueAtHint')} ${t('time.inputZoneHint', {zone: viewerZoneLabel()})}`}
+              />
+              <Field
+                name="taskCriteria"
+                label="tasks.evaluationCriteria"
+                value={taskCriteria}
+                onChange={setTaskCriteria}
+                multiline
+                full
+                maxLength={TASK_CRITERIA_MAX_LENGTH}
+                placeholder="tasks.evaluationCriteriaPlaceholder"
+              />
               <div className="field full">
                 <button type="submit" className="btn primary">
                   {t('課題を送る')}
@@ -214,7 +250,7 @@ export default function CompanyTasksAndEvals() {
 
           <section className="panel">
             <h2>
-              {t('送った課題')} ({tasks.length})
+              {t('送った課題')}{t('app.countSuffix', {count: tasks.length})}
             </h2>
             {tasks.length ? (
               tasks.map(task => (
@@ -227,20 +263,42 @@ export default function CompanyTasksAndEvals() {
                         {internshipMap.get(task.internshipId)?.title || '—'}
                       </span>
                     </div>
-                    <Status value={task.status} context="task" />
+                    <div className="heading-badges">
+                      {isTaskClosed(task) && task.status === 'waiting' && (
+                        <span className="status rejected">{t('tasks.closed')}</span>
+                      )}
+                      <Status value={task.status} context="task" />
+                    </div>
                   </div>
                   <p className="text-pre">{task.description}</p>
-                  <p className="tiny">
-                    <strong>{t('学生の回答：')}</strong>{' '}
-                    {task.submission ? (
-                      <span className="text-pre">
-                        {task.submission}{' '}
-                        <ExternalLink url={task.submission}>{t('提出リンクを開く')}</ExternalLink>
-                      </span>
-                    ) : (
-                      <span className="muted">{t('未提出')}</span>
-                    )}
-                  </p>
+                  <dl className="kv">
+                    <dt>{t('tasks.dueAt')}</dt>
+                    <dd>{task.dueAt ? <ScheduleDateTime value={task.dueAt} /> : t('tasks.noDueAt')}</dd>
+                    <dt>{t('tasks.evaluationCriteria')}</dt>
+                    <dd className="text-pre">{task.evaluationCriteria || t('common.undisclosed')}</dd>
+                    <dt>{t('tasks.submissionLabel')}</dt>
+                    <dd>
+                      {task.submission || task.submissionUrl ? (
+                        <>
+                          {task.submission && <span className="text-pre">{task.submission}</span>}
+                          {task.submissionUrl && (
+                            <div>
+                              <ExternalLink url={task.submissionUrl}>{t('tasks.openDeliverable')}</ExternalLink>
+                            </div>
+                          )}
+                          {task.submittedAt && (
+                            <div className="tiny muted">
+                              {t('tasks.submittedAt')}
+                              {t('app.colon')}
+                              <DateTime value={task.submittedAt} />
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <span className="muted">{t('未提出')}</span>
+                      )}
+                    </dd>
+                  </dl>
                   <form
                     onSubmit={e => {
                       e.preventDefault();
@@ -271,7 +329,7 @@ export default function CompanyTasksAndEvals() {
 
           <section className="panel">
             <h2>{t('評価を入力・編集')}</h2>
-            <p className="help">{t('自動採点ではありません。評価はこの企業のデモ内に保存されます。')}</p>
+            <p className="help">{t('tasks.company.evaluationPrivate')}</p>
             <form className="form-grid" onSubmit={handleSaveEval} style={{marginTop: '12px'}}>
               {(
                 [

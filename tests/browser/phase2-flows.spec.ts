@@ -22,6 +22,10 @@ test('end-to-end Phase 2 student and company workflows across roles', async ({pa
   await page.getByRole('button', {name: '学内イベント管理サイト'}).click();
   await page.getByLabel('Lời giới thiệu & lý do ứng tuyển *').fill('E2E Portfolio Application');
   await page.getByRole('button', {name: 'Nộp đơn ứng tuyển bằng Portfolio'}).click();
+  // MVP修正方針 F4 ②: after applying, the conversation with the company opens.
+  await expect(page).toHaveURL(/\/messages\?thread=/);
+  await expect(page.locator('.chat-pane-head')).toContainText('Web開発インターン');
+  await page.goto('/internships/j1');
   await expect(page.getByText('Bạn đã ứng tuyển vị trí này rồi')).toBeVisible();
 
   // Switch to Japanese and verify clean translation without crashing

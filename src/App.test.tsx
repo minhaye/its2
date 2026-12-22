@@ -232,21 +232,50 @@ describe('Phase 2 Student & Company Platform', () => {
     expect(screen.queryByRole('button', {name: 'Chấp nhận'})).not.toBeInTheDocument();
   });
 
-  it('submits and updates a practical task', async () => {
+  it('submits and updates a practical task with an answer and a deliverable link (実践課題 ②)', async () => {
     const {user} = await mount('/tasks?id=t1', 's3');
-    await user.type(screen.getByLabelText('Bài làm hoặc URL sản phẩm *'), 'My answer');
+    // The company's deadline and evaluation criteria are shown before submitting (実践課題 ①②).
+    expect(screen.getByText('Hạn nộp')).toBeInTheDocument();
+    expect(screen.getByText('Tiêu chí đánh giá')).toBeInTheDocument();
+
+    // Neither an answer nor a link: nothing is stored.
+    await user.click(screen.getByRole('button', {name: 'Nộp bài'}));
+    expect(screen.getByText('Vui lòng nhập câu trả lời hoặc URL sản phẩm.')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(SANDBOX_STORE) || '{"tasks":[{}]}').tasks[0].submission || '').toBe('');
+
+    // A link must be http(s).
+    await user.type(screen.getByLabelText('URL sản phẩm'), 'javascript:alert(1)');
+    await user.click(screen.getByRole('button', {name: 'Nộp bài'}));
+    expect(screen.getByText('URL sản phẩm phải bắt đầu bằng http:// hoặc https://.')).toBeInTheDocument();
+    await user.clear(screen.getByLabelText('URL sản phẩm'));
+
+    await user.type(screen.getByLabelText('Câu trả lời'), 'My answer');
     await user.click(screen.getByRole('button', {name: 'Nộp bài'}));
 
     await waitFor(() => {
       expect(JSON.parse(localStorage.getItem(SANDBOX_STORE)!).tasks[0].submission).toBe('My answer');
     });
 
-    await user.type(screen.getByLabelText('Bài làm hoặc URL sản phẩm *'), ' updated');
+    await user.type(screen.getByLabelText('Câu trả lời'), ' updated');
+    await user.type(screen.getByLabelText('URL sản phẩm'), 'https://github.com/example/answer');
     await user.click(screen.getByRole('button', {name: 'Cập nhật bài nộp'}));
 
     await waitFor(() => {
-      expect(JSON.parse(localStorage.getItem(SANDBOX_STORE)!).tasks[0].submission).toBe('My answer updated');
+      const task = JSON.parse(localStorage.getItem(SANDBOX_STORE)!).tasks[0];
+      expect(task.submission).toBe('My answer updated');
+      expect(task.submissionUrl).toBe('https://github.com/example/answer');
     });
+  });
+
+  it('closes a practical task after its deadline and keeps the earlier submission visible (実践課題 ①②)', async () => {
+    const seed = createSandboxSeed();
+    seed.tasks[0] = {...seed.tasks[0], dueAt: '2020-01-01T00:00:00.000Z', submission: 'Earlier answer', status: 'submitted'};
+    localStorage.setItem(SANDBOX_STORE, JSON.stringify(seed));
+    await mount('/tasks?id=t1', 's3');
+    expect(screen.getByText('Đã quá hạn nộp nên bài tập này không còn nhận bài.')).toBeInTheDocument();
+    expect(screen.getByText('Earlier answer')).toBeInTheDocument();
+    expect(screen.queryByRole('button', {name: 'Cập nhật bài nộp'})).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Câu trả lời')).not.toBeInTheDocument();
   });
 
   it('reports storage errors and keeps form data available', async () => {

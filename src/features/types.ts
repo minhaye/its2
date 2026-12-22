@@ -1,6 +1,7 @@
 import type {
   DbAchievementCategory,
   DbApplicationStatus,
+  DbCurrency,
   DbDurationPreference,
   DbExperienceRequirement,
   DbInternshipDuration,
@@ -8,6 +9,8 @@ import type {
   DbLanguage,
   DbNotificationKind,
   DbPortfolioVisibility,
+  DbSalaryType,
+  DbSalaryUnit,
   DbScoutStatus,
   DbSkillImportance,
   DbTaskStatus,
@@ -16,6 +19,9 @@ import type {
 } from '../lib/database.types';
 
 export type UserRole = DbUserRole;
+export type SalaryType = DbSalaryType;
+export type SalaryUnit = DbSalaryUnit;
+export type Currency = DbCurrency;
 export type AppLanguage = DbLanguage;
 export type ServiceErrorCode =
   | 'unauthenticated'
@@ -77,6 +83,13 @@ export interface StudentProfileModel {
   durationPreference: DbDurationPreference;
   weeklyHours: number | null;
   scheduleNotes: string;
+  /**
+   * MVP修正方針 F1 ③: optional desired pay (null = not entered). A condition shown to companies and
+   * used by the listing pay filter; it does not change the Task 09 match score.
+   */
+  desiredSalaryMin: number | null;
+  desiredSalaryUnit: SalaryUnit;
+  desiredSalaryCurrency: Currency;
   portfolioVisibility: DbPortfolioVisibility;
   templateUsed: string;
   updatedAt: string;
@@ -105,11 +118,16 @@ export interface ProjectModel {
   coverImageUrl: string;
   /** D9: up to 6 http(s) image URLs (each <= 2000 chars). */
   galleryUrls: string[];
+  /** MVP修正方針 F1 ⑤: up to 5 links to files (slides, documents); no file upload in the MVP. */
+  attachments: ProjectAttachment[];
   isFeatured: boolean;
   skillIds: string[];
   createdAt: string;
   updatedAt: string;
 }
+
+/** A type alias (not an interface) so it stays assignable to the Supabase Json type. */
+export type ProjectAttachment = {title: string; url: string};
 
 export interface AchievementModel {
   id: string;
@@ -146,6 +164,19 @@ export interface CompanyModel {
   description: string;
   workEnvironment: string;
   cultureTags: string[];
+  /** MVP修正方針 F2 ①: representative projects and products ('' = 未公開). */
+  products: string;
+  /** MVP修正方針 F2 ①: the actual work interns do ('' = 未公開). */
+  businessContent: string;
+  /** MVP修正方針 F2 ②: mentor system ('' = 未公開). */
+  mentorSystem: string;
+  /** MVP修正方針 F2 ②: selection flow, in order (up to 8 steps, each <= 80 chars). */
+  selectionSteps: string[];
+  /**
+   * MVP修正方針 F2 ②: public way to contact the recruiter (DEC-010). The contact person and email
+   * below stay gated by an application or scout (DEC-008).
+   */
+  contactMethod: string;
   contactPerson?: string;
   contactEmail?: string;
   updatedAt: string;
@@ -173,6 +204,12 @@ export interface InternshipModel {
   weeklyHoursMax: number | null;
   scheduleNotes: string;
   benefits: string;
+  /** MVP修正方針 F2 ③: pay as its own field. undisclosed/unpaid have no amount. */
+  salaryType: SalaryType;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  salaryCurrency: Currency;
+  /** Allowances (交通費 etc.) as free text, shown next to the pay. */
   allowanceInfo: string;
   applicationDeadline: string;
   presentationDate: string;
@@ -207,6 +244,8 @@ export interface ScoutModel {
   selectionReason: string;
   message: string;
   status: DbScoutStatus;
+  /** MVP修正方針 F4 ⑤: optional reply text sent with 承諾 / 辞退 ('' = none). */
+  responseMessage: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -257,7 +296,13 @@ export interface PracticalTaskModel {
   title: string;
   description: string;
   resourceUrl: string;
+  /** MVP修正方針 実践課題 ①: submission deadline (ISO instant, '' = none). */
+  dueAt: string;
+  /** MVP修正方針 実践課題 ①: how the company evaluates the deliverable. */
+  evaluationCriteria: string;
   submission: string;
+  /** MVP修正方針 実践課題 ②: deliverable link (http(s), '' = none). */
+  submissionUrl: string;
   status: DbTaskStatus;
   feedback: string;
   createdAt: string;

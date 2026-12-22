@@ -1,7 +1,8 @@
 import {useEffect, useRef, useState, type FormEvent, type KeyboardEvent} from 'react';
 import {Link, useNavigate, useSearchParams} from 'react-router-dom';
-import {DateTime, Heading} from '../components/ui';
-import type {ConversationModel, MessageModel} from '../features/types';
+import {DateTime, Heading, ScheduleDateTime, Status} from '../components/ui';
+import {applicationGuidanceKey, interviewInstant} from '../features/applications/interview';
+import type {ApplicationModel, ConversationModel, MessageModel} from '../features/types';
 import {notificationTitleKey} from '../lib/i18n';
 import {INBOX_POLL_MS, useApp} from '../state/AppContext';
 
@@ -20,6 +21,7 @@ export default function Messages() {
     companies,
     internships,
     visibleStudents,
+    studentBundle,
     applications,
     scouts,
     notifications,
@@ -137,9 +139,36 @@ export default function Messages() {
     } else {
       links.push({to: `/portfolio?student=${encodeURIComponent(conv.studentId)}`, label: 'messages.viewPortfolio'});
       if (app) links.push({to: `/company/applications?id=${encodeURIComponent(app.id)}`, label: 'messages.viewApplication'});
-      if (scout) links.push({to: '/company/scouts', label: 'messages.viewScout'});
+      if (scout) links.push({to: `/company/scouts?id=${encodeURIComponent(scout.id)}`, label: 'messages.viewScout'});
     }
     return links;
+  }
+
+  /** MVP修正方針 F4 ④: the application of this thread, whose selection status is shown in the chat. */
+  function threadApplication(conv: ConversationModel): ApplicationModel | undefined {
+    return applications.find(
+      item =>
+        item.studentId === conv.studentId && item.companyId === conv.companyId && item.internshipId === conv.internshipId,
+    );
+  }
+
+  /**
+   * MVP修正方針 F4 ③: the projects the student sent with the application for this listing, so both
+   * sides can open the submitted portfolio from the conversation. Removed projects are skipped.
+   */
+  function sentProjects(conv: ConversationModel): Array<{id: string; title: string}> {
+    const app = applications.find(
+      item =>
+        item.studentId === conv.studentId && item.companyId === conv.companyId && item.internshipId === conv.internshipId,
+    );
+    if (!app || !app.selectedProjectIds.length) return [];
+    const bundle =
+      user?.role === 'student' ? studentBundle : visibleStudents.find(b => b.profile.userId === conv.studentId);
+    const projects = bundle?.profile.userId === conv.studentId ? bundle.projects : [];
+    return app.selectedProjectIds
+      .map(pid => projects.find(p => p.id === pid))
+      .filter((p): p is NonNullable<typeof p> => Boolean(p))
+      .map(p => ({id: p.id, title: p.title}));
   }
 
   // Task 14 ①: sending needs an application to this listing (any status) or an accepted scout.
@@ -189,6 +218,8 @@ export default function Messages() {
   );
   const visibleNotifs = showAllNotifs ? orderedNotifs : orderedNotifs.slice(0, NOTIF_PREVIEW);
   const composerEnabled = activeConv ? canSend(activeConv) : false;
+  const activeApp = activeConv ? threadApplication(activeConv) : undefined;
+  const activeInterviewSet = Boolean(activeApp) && Number.isFinite(interviewInstant(activeApp?.interviewAt || ''));
 
   return (
     <>
@@ -198,7 +229,7 @@ export default function Messages() {
         <section className="panel">
           <div className="project-row-head">
             <h2>
-              {t('notifications.title')} ({notifications.length})
+              {t('notifications.title')}{t('app.countSuffix', {count: notifications.length})}
             </h2>
             {unreadNotifs.length > 0 && (
               <button type="button" className="btn small" onClick={() => void markAllNotificationsRead()}>
@@ -282,6 +313,30 @@ export default function Messages() {
             <div className="chat-pane-head">
               {partnerLabel(activeConv)}
               <div className="tiny muted">{listingLabel(activeConv)}</div>
+              {activeApp && (
+                <p className="chat-thread-status tiny">
+                  <span>
+                    <span className="muted">
+                      {t('messages.selectionStatus')}
+                      {t('app.colon')}
+                    </span>
+                    <Status value={activeApp.status} context="application" interviewAt={activeApp.interviewAt} />
+                  </span>
+                  {activeInterviewSet && (
+                    <span>
+                      <span className="muted">
+                        {t(
+                          applicationGuidanceKey(activeApp) === 'applications.guidance.interview'
+                            ? 'applications.interviewSchedule'
+                            : 'applications.recordedInterview',
+                        )}
+                        {t('app.colon')}
+                      </span>
+                      <ScheduleDateTime value={activeApp.interviewAt} />
+                    </span>
+                  )}
+                </p>
+              )}
               {threadLinks(activeConv).length > 0 && (
                 <nav className="chat-context-links" aria-label={t('messages.contextLinks')}>
                   {threadLinks(activeConv).map(link => (
@@ -290,6 +345,24 @@ export default function Messages() {
                     </Link>
                   ))}
                 </nav>
+              )}
+              {sentProjects(activeConv).length > 0 && (
+                <p className="chat-sent-projects tiny">
+                  <span className="muted">
+                    {t('messages.sentProjects')}
+                    {t('app.colon')}
+                  </span>
+                  {sentProjects(activeConv).map((project, index) => (
+                    <span key={project.id}>
+                      {index > 0 && t('app.listSeparator')}
+                      <Link
+                        to={`/portfolio?student=${encodeURIComponent(activeConv.studentId)}&project=${encodeURIComponent(project.id)}`}
+                      >
+                        {project.title}
+                      </Link>
+                    </span>
+                  ))}
+                </p>
               )}
             </div>
             <div className="chat-messages" ref={listRef}>

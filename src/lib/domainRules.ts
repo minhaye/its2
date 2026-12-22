@@ -1,6 +1,7 @@
 /**
  * Shared write-validation rules. They mirror the PostgreSQL CHECK constraints and
- * triggers (schema + 20261212000100_phase2_hardening.sql) so the browser demo
+ * triggers (schema + 20261212000100_phase2_hardening.sql + 20261222000100_interview2_revision.sql)
+ * so the browser demo
  * (localSandbox) rejects exactly what Supabase rejects, and so the Supabase backend
  * can fail fast before a multi-request save would leave partial data.
  *
@@ -10,11 +11,20 @@
  */
 import {SKILL_BY_ID, INDUSTRY_OPTIONS, LOCATION_OPTIONS} from '../features/skills/catalog';
 import {
+  CURRENCIES,
+  SALARY_TYPES,
+  SALARY_UNITS,
+  isPaidSalaryType,
+  isValidSalaryAmount,
+  type SalaryFields,
+} from '../features/internships/salary';
+import {
   ServiceError,
   type AchievementModel,
   type ApplicationModel,
   type CompanyModel,
   type InternshipModel,
+  type ProjectAttachment,
   type ProjectModel,
   type ScoutModel,
   type StudentProfileModel,
@@ -65,6 +75,13 @@ export const DOMAIN_ERROR_KEYS = {
   fieldTooLong: 'errors.field_too_long',
   invalidOption: 'errors.invalid_option',
   invalidSkill: 'errors.invalid_skill',
+  salaryInvalid: 'errors.salary_invalid',
+  attachmentsInvalid: 'errors.attachments_invalid',
+  selectionStepsInvalid: 'errors.selection_steps_invalid',
+  taskDuePast: 'errors.task_due_past',
+  taskDeadlinePassed: 'errors.task_deadline_passed',
+  submissionRequired: 'errors.submission_required',
+  submissionUrlInvalid: 'errors.submission_url_invalid',
 } as const;
 
 export const WEEKLY_HOURS_MIN = 1;
@@ -79,6 +96,19 @@ export const PROJECT_TECHNOLOGIES_MAX_LENGTH = 300;
 export const TEAM_SIZE_MAX = 100;
 export const PRACTICE_MONTHS_MAX = 240;
 export const DESIRED_ROLES_MAX = 20;
+/** MVP修正方針 (20261222000100): company information, attachments, scout reply, task fields. */
+export const COMPANY_PRODUCTS_MAX_LENGTH = 1500;
+export const COMPANY_BUSINESS_CONTENT_MAX_LENGTH = 1500;
+export const COMPANY_MENTOR_SYSTEM_MAX_LENGTH = 1000;
+export const COMPANY_CONTACT_METHOD_MAX_LENGTH = 500;
+export const SELECTION_STEPS_MAX = 8;
+export const SELECTION_STEP_MAX_LENGTH = 80;
+export const PROJECT_ATTACHMENTS_MAX = 5;
+export const ATTACHMENT_TITLE_MAX_LENGTH = 100;
+export const ATTACHMENT_URL_MAX_LENGTH = 2000;
+export const SCOUT_RESPONSE_MAX_LENGTH = 1000;
+export const TASK_CRITERIA_MAX_LENGTH = 1000;
+export const TASK_SUBMISSION_URL_MAX_LENGTH = 2000;
 
 export const STUDENT_TEXT_LIMITS = {
   fullName: 100,
@@ -175,6 +205,119 @@ export function isValidOptionalImageUrl(url: string): boolean {
   return url === '' || (url.length <= IMAGE_URL_MAX_LENGTH && /^https?:\/\/\S+$/i.test(url));
 }
 
+function isHttpUrl(url: string, max: number): boolean {
+  return url.length > 0 && url.length <= max && /^https?:\/\/\S+$/i.test(url);
+}
+
+/**
+ * F2 ③ (internships_salary_check): undisclosed / unpaid have no amount; a paid type needs a whole
+ * minimum of 1..1,000,000,000 and an optional maximum that is not below it.
+ */
+export function normalizeSalaryInput(input: SalaryFields): SalaryFields {
+  oneOf(input.salaryType, SALARY_TYPES, 'salaryType');
+  oneOf(input.salaryCurrency, CURRENCIES, 'salaryCurrency');
+  if (!isPaidSalaryType(input.salaryType)) {
+    return {salaryType: input.salaryType, salaryMin: null, salaryMax: null, salaryCurrency: input.salaryCurrency};
+  }
+  if (!isValidSalaryAmount(input.salaryMin)) fail(DOMAIN_ERROR_KEYS.salaryInvalid, 'salaryMin');
+  if (input.salaryMax !== null && (!isValidSalaryAmount(input.salaryMax) || input.salaryMax < input.salaryMin)) {
+    fail(DOMAIN_ERROR_KEYS.salaryInvalid, 'salaryMax');
+  }
+  return {...input};
+}
+
+/**
+ * F1 ⑤ (projects_attachments_check): up to 5 links, each with a title (<= 100) and an http(s)
+ * URL (<= 2000). Rows left completely empty are dropped; a half-filled row is an error.
+ */
+export function normalizeProjectAttachments(items: ProjectAttachment[] | undefined): ProjectAttachment[] {
+  const out: ProjectAttachment[] = [];
+  for (const item of items || []) {
+    const title = (item.title || '').trim();
+    const url = (item.url || '').trim();
+    if (!title && !url) continue;
+    if (!title || title.length > ATTACHMENT_TITLE_MAX_LENGTH || !isHttpUrl(url, ATTACHMENT_URL_MAX_LENGTH)) {
+      fail(DOMAIN_ERROR_KEYS.attachmentsInvalid, 'attachments');
+    }
+    out.push({title, url});
+  }
+  if (out.length > PROJECT_ATTACHMENTS_MAX) fail(DOMAIN_ERROR_KEYS.attachmentsInvalid, 'attachments');
+  return out;
+}
+
+/** Reads attachments from storage (jsonb / browser data), keeping only well-formed entries. */
+export function readStoredAttachments(value: unknown): ProjectAttachment[] {
+  if (!Array.isArray(value)) return [];
+  const out: ProjectAttachment[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const {title, url} = item as Record<string, unknown>;
+    if (typeof title === 'string' && typeof url === 'string') out.push({title, url});
+  }
+  return out;
+}
+
+/** F2 ② (is_valid_selection_steps): up to 8 non-empty steps of at most 80 characters, in order. */
+export function normalizeSelectionSteps(steps: string[] | undefined): string[] {
+  const out = (steps || []).map(step => step.trim()).filter(Boolean);
+  if (out.length > SELECTION_STEPS_MAX || out.some(step => step.length > SELECTION_STEP_MAX_LENGTH)) {
+    fail(DOMAIN_ERROR_KEYS.selectionStepsInvalid, 'selectionSteps');
+  }
+  return out;
+}
+
+/** F4 ⑤ (scouts_response_message_check): optional reply text of at most 1000 characters. */
+export function normalizeScoutResponse(message: string | undefined): string {
+  const out = (message || '').trim();
+  maxLength(out, SCOUT_RESPONSE_MAX_LENGTH, 'responseMessage');
+  return out;
+}
+
+/**
+ * 実践課題 ① (validate_task_insert / validate_task_update): the deadline is '' (none) or an
+ * instant after `now`; the evaluation criteria are at most 1000 characters.
+ */
+export function normalizeTaskDefinition(
+  input: {dueAt: string; evaluationCriteria: string},
+  now: number = Date.now(),
+): {dueAt: string; evaluationCriteria: string} {
+  const dueAt = (input.dueAt || '').trim();
+  const evaluationCriteria = (input.evaluationCriteria || '').trim();
+  if (dueAt) {
+    const instant = Date.parse(dueAt);
+    if (!Number.isFinite(instant)) fail(DOMAIN_ERROR_KEYS.invalidOption, 'dueAt');
+    if (instant <= now) fail(DOMAIN_ERROR_KEYS.taskDuePast, 'dueAt');
+  }
+  maxLength(evaluationCriteria, TASK_CRITERIA_MAX_LENGTH, 'evaluationCriteria');
+  return {dueAt: dueAt ? new Date(Date.parse(dueAt)).toISOString() : '', evaluationCriteria};
+}
+
+/** True when the task has a deadline and it has passed (submissions are closed). */
+export function isTaskClosed(task: {dueAt: string}, now: number = Date.now()): boolean {
+  if (!task.dueAt) return false;
+  const instant = Date.parse(task.dueAt);
+  return Number.isFinite(instant) && now > instant;
+}
+
+/**
+ * 実践課題 ② (validate_task_update): a submission needs a text or a deliverable link; the link is
+ * '' or an http(s) URL (practical_tasks_submission_url_check). Closed after the deadline.
+ */
+export function normalizeTaskSubmission(
+  task: {dueAt: string},
+  input: {submission: string; submissionUrl: string},
+  now: number = Date.now(),
+): {submission: string; submissionUrl: string} {
+  if (isTaskClosed(task, now)) fail(DOMAIN_ERROR_KEYS.taskDeadlinePassed, 'submission');
+  const submission = (input.submission || '').trim();
+  const submissionUrl = (input.submissionUrl || '').trim();
+  if (!submission && !submissionUrl) fail(DOMAIN_ERROR_KEYS.submissionRequired, 'submission');
+  if (submissionUrl && !isHttpUrl(submissionUrl, TASK_SUBMISSION_URL_MAX_LENGTH)) {
+    fail(DOMAIN_ERROR_KEYS.submissionUrlInvalid, 'submissionUrl');
+  }
+  return {submission, submissionUrl};
+}
+
 export function normalizeStudentProfileInput<T extends Omit<StudentProfileModel, 'userId' | 'updatedAt'>>(profile: T): T {
   const next = {
     ...profile,
@@ -200,6 +343,12 @@ export function normalizeStudentProfileInput<T extends Omit<StudentProfileModel,
   oneOf(next.portfolioVisibility, VISIBILITIES, 'portfolioVisibility');
   if (!isValidWeeklyHours(next.weeklyHours)) fail(DOMAIN_ERROR_KEYS.weeklyHours, 'weeklyHours');
   if (!isValidOptionalImageUrl(next.avatarUrl)) fail(DOMAIN_ERROR_KEYS.imageUrlInvalid, 'avatarUrl');
+  // F1 ③ (student_profiles_desired_salary_check)
+  oneOf(next.desiredSalaryUnit, SALARY_UNITS, 'desiredSalaryUnit');
+  oneOf(next.desiredSalaryCurrency, CURRENCIES, 'desiredSalaryCurrency');
+  if (next.desiredSalaryMin !== null && !isValidSalaryAmount(next.desiredSalaryMin)) {
+    fail(DOMAIN_ERROR_KEYS.salaryInvalid, 'desiredSalaryMin');
+  }
   return next;
 }
 
@@ -233,6 +382,7 @@ export function normalizeProjectInput<T extends Omit<ProjectModel, 'id' | 'stude
     videoUrl: input.videoUrl.trim(),
     coverImageUrl: input.coverImageUrl.trim(),
     galleryUrls: (input.galleryUrls || []).map(u => u.trim()).filter(Boolean),
+    attachments: normalizeProjectAttachments(input.attachments),
   };
   if (isBlank(next.title)) fail(DOMAIN_ERROR_KEYS.requiredFields, 'title');
   if (isBlank(next.description)) fail(DOMAIN_ERROR_KEYS.requiredFields, 'description');
@@ -270,12 +420,22 @@ export function normalizeCompanyInput<T extends Omit<CompanyModel, 'id' | 'updat
     websiteUrl: input.websiteUrl.trim(),
     description: input.description.trim(),
     workEnvironment: input.workEnvironment.trim(),
+    products: (input.products || '').trim(),
+    businessContent: (input.businessContent || '').trim(),
+    mentorSystem: (input.mentorSystem || '').trim(),
+    contactMethod: (input.contactMethod || '').trim(),
+    selectionSteps: normalizeSelectionSteps(input.selectionSteps),
     contactPerson: (input.contactPerson || '').trim(),
     contactEmail: (input.contactEmail || '').trim(),
   };
   if (isBlank(next.name)) fail(DOMAIN_ERROR_KEYS.requiredFields, 'name');
   if (!isValidOptionalImageUrl(next.logoUrl)) fail(DOMAIN_ERROR_KEYS.imageUrlInvalid, 'logoUrl');
   maxLength(next.address, COMPANY_ADDRESS_MAX_LENGTH, 'address');
+  // F2 ①② (companies_profile_text_length_check; steps: companies_selection_steps_check)
+  maxLength(next.products, COMPANY_PRODUCTS_MAX_LENGTH, 'products');
+  maxLength(next.businessContent, COMPANY_BUSINESS_CONTENT_MAX_LENGTH, 'businessContent');
+  maxLength(next.mentorSystem, COMPANY_MENTOR_SYSTEM_MAX_LENGTH, 'mentorSystem');
+  maxLength(next.contactMethod, COMPANY_CONTACT_METHOD_MAX_LENGTH, 'contactMethod');
   return next;
 }
 
@@ -303,6 +463,7 @@ export function normalizeInternshipInput<
   if (!isValidWeeklyHoursRange(next.weeklyHoursMin, next.weeklyHoursMax)) {
     fail(DOMAIN_ERROR_KEYS.weeklyHours, 'weeklyHours');
   }
+  Object.assign(next, normalizeSalaryInput(next));
   const skills: InternshipModel['skills'] = [];
   for (const s of next.skills) {
     if (!known(s.skillId)) fail(DOMAIN_ERROR_KEYS.invalidSkill, 'skills');

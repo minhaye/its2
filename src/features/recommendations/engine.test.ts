@@ -22,14 +22,17 @@ const student: StudentProfileModel = {
   durationPreference: '3months',
   weeklyHours: 24,
   scheduleNotes: '',
+  desiredSalaryMin: null,
+  desiredSalaryUnit: 'monthly',
+  desiredSalaryCurrency: 'VND',
   portfolioVisibility: 'companies',
   templateUsed: '',
   updatedAt: '2026-12-01T00:00:00Z',
 };
 
 const companies: CompanyModel[] = [
-  {id: 'c1', name: 'Alpha Tech', logoUrl: '', industry: 'web_software', sizeBand: '50-100', location: 'hanoi', address: '', websiteUrl: '', description: '', workEnvironment: '', cultureTags: [], updatedAt: ''},
-  {id: 'c2', name: 'Beta Data', logoUrl: '', industry: 'data_ai', sizeBand: '10-50', location: 'hanoi', address: '', websiteUrl: '', description: '', workEnvironment: '', cultureTags: [], updatedAt: ''},
+  {id: 'c1', name: 'Alpha Tech', logoUrl: '', industry: 'web_software', sizeBand: '50-100', location: 'hanoi', address: '', websiteUrl: '', description: '', workEnvironment: '', cultureTags: [], products: '', businessContent: '', mentorSystem: '', selectionSteps: [], contactMethod: '', updatedAt: ''},
+  {id: 'c2', name: 'Beta Data', logoUrl: '', industry: 'data_ai', sizeBand: '10-50', location: 'hanoi', address: '', websiteUrl: '', description: '', workEnvironment: '', cultureTags: [], products: '', businessContent: '', mentorSystem: '', selectionSteps: [], contactMethod: '', updatedAt: ''},
 ];
 
 const internships: InternshipModel[] = [
@@ -37,6 +40,10 @@ const internships: InternshipModel[] = [
     id: 'i1', companyId: 'c1', title: 'React Intern', industry: 'web_software', description: 'React UI',
     responsibilities: '', evaluationCriteria: '', experienceRequirement: 'none', workMode: 'hybrid', location: 'hanoi',
     duration: '3months', weeklyHoursMin: 16, weeklyHoursMax: 32, scheduleNotes: '', benefits: '', allowanceInfo: '',
+    salaryType: 'undisclosed',
+    salaryMin: null,
+    salaryMax: null,
+    salaryCurrency: 'VND',
     applicationDeadline: '2026-12-30', presentationDate: '', presentationLocation: '', status: 'published',
     skills: [{skillId: SKILL_IDS.REACT, importance: 'required', minLevel: 1}],
     createdAt: '', updatedAt: '',
@@ -45,6 +52,10 @@ const internships: InternshipModel[] = [
     id: 'i2', companyId: 'c2', title: 'Python Draft', industry: 'data_ai', description: 'Draft role',
     responsibilities: '', evaluationCriteria: '', experienceRequirement: 'none', workMode: 'online', location: 'remote',
     duration: '3months', weeklyHoursMin: 16, weeklyHoursMax: 32, scheduleNotes: '', benefits: '', allowanceInfo: '',
+    salaryType: 'undisclosed',
+    salaryMin: null,
+    salaryMax: null,
+    salaryCurrency: 'VND',
     applicationDeadline: '2026-12-30', presentationDate: '', presentationLocation: '', status: 'draft',
     skills: [{skillId: SKILL_IDS.PYTHON, importance: 'required', minLevel: 1}],
     createdAt: '', updatedAt: '',
@@ -53,6 +64,10 @@ const internships: InternshipModel[] = [
     id: 'i3', companyId: 'c2', title: 'Python Data Intern', industry: 'data_ai', description: 'SQL + Python',
     responsibilities: '', evaluationCriteria: '', experienceRequirement: 'none', workMode: 'online', location: 'remote',
     duration: '3months', weeklyHoursMin: 16, weeklyHoursMax: 32, scheduleNotes: '', benefits: '', allowanceInfo: '',
+    salaryType: 'undisclosed',
+    salaryMin: null,
+    salaryMax: null,
+    salaryCurrency: 'VND',
     applicationDeadline: '2026-12-30', presentationDate: '', presentationLocation: '', status: 'published',
     skills: [{skillId: SKILL_IDS.PYTHON, importance: 'required', minLevel: 1}, {skillId: SKILL_IDS.SQL, importance: 'required', minLevel: 1}],
     createdAt: '', updatedAt: '',
@@ -63,7 +78,7 @@ const internships: InternshipModel[] = [
 const reactProject: ProjectModel = {
   id: 'p1', studentId: 'stu-1', title: 'React Site', summary: '', description: 'React app', role: 'Frontend',
   teamSize: 1, periodLabel: '', personalContribution: 'Built the UI', impactOrOutcome: 'Shipped to 50 users', technologies: '',
-  githubUrl: '', demoUrl: '', videoUrl: '', coverImageUrl: '', galleryUrls: [], isFeatured: true,
+  githubUrl: '', demoUrl: '', videoUrl: '', coverImageUrl: '', galleryUrls: [], attachments: [], isFeatured: true,
   skillIds: [SKILL_IDS.REACT], createdAt: '', updatedAt: '',
 };
 

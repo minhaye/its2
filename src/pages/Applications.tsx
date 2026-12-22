@@ -14,6 +14,7 @@ import {isListingOpen} from '../features/matching/engine';
 import {applicationGuidanceKey, interviewInstant} from '../features/applications/interview';
 import type {ApplicationModel} from '../features/types';
 import {STUDENT_WITHDRAWABLE_STATUSES} from '../lib/backend';
+import {isTaskClosed} from '../lib/domainRules';
 import {useApp} from '../state/AppContext';
 
 const PROGRESS_STEPS = ['submitted', 'reviewing', 'interview'] as const;
@@ -180,6 +181,16 @@ export default function Applications() {
                           <li key={task.id}>
                             <Link to={`/tasks?id=${encodeURIComponent(task.id)}`}>{task.title}</Link>{' '}
                             <Status value={task.status} context="task" />
+                            {isTaskClosed(task) && <span className="status rejected">{t('tasks.closed')}</span>}
+                            {task.dueAt && (
+                              <div className="tiny">
+                                <span className="muted">
+                                  {t('tasks.dueAt')}
+                                  {t('app.colon')}
+                                </span>
+                                <ScheduleDateTime value={task.dueAt} />
+                              </div>
+                            )}
                             {task.feedback && (
                               <div className="tiny">
                                 <span className="muted">
