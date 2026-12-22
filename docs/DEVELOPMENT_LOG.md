@@ -588,7 +588,7 @@ No entries have been added by this handoff package. Add real issues below as the
     - ① is unchanged, and ⑥ stays deferred as the policy states.
 - Responsible person/role: unassigned
 - Target date: not set
-- Status: Open. Phase 2 is implemented and verified in the sandbox build and on a local PostgreSQL 17 database. The migration is not applied to the hosted Supabase project, and the hosted site is not verified.
+- Status: Open. Phase 2 is implemented, verified in the sandbox build and on a local PostgreSQL 17 database, and deployed on 2026-12-22: the hosted migration was applied and checked, and the new frontend is live. Signed-in screens on the hosted site are not yet verified.
 - Resolution date: not resolved
 - Verification and results:
   - Code inspection.
@@ -625,7 +625,7 @@ No entries have been added by this handoff package. Add real issues below as the
     - ⑥ Empty fields show 未公開.
 - Responsible person/role: unassigned
 - Target date: not set
-- Status: Open. Phase 2 is implemented and verified in the sandbox build and on a local PostgreSQL 17 database; the migration is not applied to the hosted project.
+- Status: Open. Phase 2 is implemented, verified in the sandbox build and on a local PostgreSQL 17 database, and deployed on 2026-12-22: the hosted migration was applied and checked, and the new frontend is live. Signed-in screens on the hosted site are not yet verified.
 - Resolution date: not resolved
 - Verification and results: Code and schema inspection. In the sandbox audit, no salary appeared on any listing card or company card, and no 未公開 text appeared on student pages.
 - History / follow-up:
@@ -659,7 +659,7 @@ No entries have been added by this handoff package. Add real issues below as the
     - ④ (final pass): the chat header also shows 選考状況 with the status badge for the thread's application. It also shows the interview date and time once the company has set them, so both sides see the current state without leaving the conversation. The form label 選考ステータスを更新 now reads 選考状況を更新, the term used by the policy and the rest of the UI.
 - Responsible person/role: unassigned
 - Target date: not set
-- Status: Open. Phase 2 is implemented and verified in the sandbox build and on a local PostgreSQL 17 database; the migration is not applied to the hosted project.
+- Status: Open. Phase 2 is implemented, verified in the sandbox build and on a local PostgreSQL 17 database, and deployed on 2026-12-22: the hosted migration was applied and checked, and the new frontend is live. Signed-in screens on the hosted site are not yet verified.
 - Resolution date: not resolved
 - Verification and results: Code inspection. The sandbox audit found 0 links in the chat header and no template control on the scout detail. After Phase 2, the audit checks 「選考状況：応募済み」 in the student's chat header after applying. On the company side, after the interview is set, it checks 「選考状況：面接予定 面接日時：2027/01/20(水) 10:00（日本時間） ／ 08:00（ベトナム時間）」. Both pass on desktop and Pixel 7.
 - History / follow-up:
@@ -688,7 +688,7 @@ No entries have been added by this handoff package. Add real issues below as the
     - DEC-003 is unchanged and still awaits a decision.
 - Responsible person/role: unassigned
 - Target date: not set
-- Status: Open. Phase 2 is implemented and verified in the sandbox build and on a local PostgreSQL 17 database; the migration is not applied to the hosted project.
+- Status: Open. Phase 2 is implemented, verified in the sandbox build and on a local PostgreSQL 17 database, and deployed on 2026-12-22: the hosted migration was applied and checked, and the new frontend is live. Signed-in screens on the hosted site are not yet verified.
 - Resolution date: not resolved
 - Verification and results: Code and schema inspection, plus the sandbox audit of `/tasks` and the company task page. The Supabase-mode error for an unconnected student was not exercised.
 - History / follow-up:
@@ -831,6 +831,7 @@ No entries have been added by this handoff package. Add real issues below as the
 - DEC-009 (Tasks 05–08, 12–14), recorded 2026-12-22: The interview 2 summary (`[A]2回目のソリューションインタビューサマリ`, section 2 "MVP修正方針") asks for changes that `docs/MVP_SPEC.md` does not contain. Examples: desired salary, salary and skill filters, file attachments, structured company fields, scout reply templates, and practical task deadlines and criteria (the policy marks practical tasks 追加・保留). For this audit, the user asked to prioritise the interview 2 summary over the progress sheet. Which policy items are now in implementation scope, in what order, and do they need migrations and Storage? Nothing has been implemented yet (ISSUE-031 to ISSUE-035).
   - 2026-12-22 user decision: implement every item of the interview 2 revision policy, checked strictly against that document. Implementation runs in two phases: Phase 1 is frontend only; Phase 2 needs a schema migration. File attachments are stored as links (no Supabase Storage). F1⑥ (CV/GitHub import) and practical task ④⑤ stay deferred, as the policy states.
   - 2026-12-22: Phase 1 was committed as `90aa9fd`. Phase 2 is implemented with migration `20261222000100_interview2_revision.sql`, which is not yet applied to the hosted project (see the Phase 2 session summary).
+  - 2026-12-22 (later): at the owner's request, the migration was applied to the hosted project and Phase 2 was pushed to `main` as `3832c14`. Vercel deployed it (see the Phase 2 session summary).
 - DEC-010 (Task 07 ①, with DEC-008), recorded 2026-12-22: F2② asks for a structured HR contact method on the company profile. DEC-008 hides the contact person and email until interview, accepted application or accepted scout. Options:
   - show a public contact method and flow, such as "in-app messages after applying", and keep the personal contact gated;
   - or show contact details to every signed-in student.
@@ -1350,20 +1351,39 @@ Add one entry per meaningful work session. Update before ending or handing off t
     - 28 page scans (14 per device) found no Vietnamese text in the Japanese UI, no raw keys and no horizontal overflow. Every full-page screenshot was captured without the fallback.
     - The follow-up desktop audit passed: delete and reset dialogs, list separators, parentheses, the 募集管理 pay line and the scout table headers.
   - Earlier in the session, while memory was short, the stock suite passed 9/10 and the audit 49/49. The only failure was a full-page screenshot (ISSUE-013).
-- **Hosted check (read-only, publishable key, 2026-12-22):** the Data API answers `column internships.salary_type does not exist` and `column companies.products does not exist`, so the migration is not applied. Skill 121 still reads 自動テスト (E2E), and skill 126 is still in `testing`. This matches the state after `20261213000100_phase2_spec_fields.sql`, the migration that the new one is written to follow.
-- **Not verified:** the hosted Supabase site, because the migration is not applied. Also not verified: real IME input on a physical device, browsers other than Chromium, and a native-speaker review.
-- **Deployment order:**
-  1. Apply the migration on the hosted project.
-  2. Run `supabase/seed.sql` as an install check.
-  3. Only then push the frontend, because Vercel deploys `main` automatically and the new code reads the new columns.
-  - Hosted companies and listings will show 未公開 for the new fields until the company accounts fill them in.
-- **Git:**
-  - Committed on local `main` on top of `origin/main` (`a157b5f`, which changes only `README.md`).
-  - Not pushed. Vercel deploys `main` automatically, and the new frontend would fail on the hosted database until the migration is applied.
-  - This machine has no Supabase CLI, no project link and no database credentials, so the owner runs the migration (SQL Editor).
-  - The push then goes straight to `main` at the owner's request, without teammate review.
+- **Hosted check before the migration (read-only, publishable key, 2026-12-22):** the Data API answered `column internships.salary_type does not exist` and `column companies.products does not exist`, so the migration was not applied. Skill 121 still read 自動テスト (E2E), and skill 126 was still in `testing`. This matches the state after `20261213000100_phase2_spec_fields.sql`, the migration that the new one is written to follow.
+- **Rehearsal on local PostgreSQL 17:**
+  - Started from the first five migrations, which give 26 skills, the hosted state.
+  - Ran the new migration in one transaction (`psql --single-transaction`), then `seed.sql`, then a second single-transaction run.
+  - All passed, with 53 skills and the 17 new columns.
+- **Hosted migration (2026-12-22, at the owner's request):**
+  - The coding agent applied it through the Supabase Management API SQL endpoint, which is the endpoint the SQL Editor uses.
+  - The owner supplied a personal access token for this task and is to revoke it afterwards. The token is not recorded anywhere.
+  - Preflight (read-only):
+    - PostgreSQL 17.12, 26 skills, none of the 17 new columns;
+    - 6 companies, 8 listings, 9 projects, 5 scouts, 1 practical task and 8 student profiles;
+    - no CLI migration history table: earlier migrations were applied as SQL, so this one is not recorded there either.
+  - The migration ran as one transaction (`begin; … commit;`). Then `seed.sql` passed, and a schema reload was sent to the Data API.
+  - Afterwards:
+    - 53 skills and all 17 new columns;
+    - skill 121 reads 自動テスト（E2E）, and skill 126 is in `general`;
+    - every table's row count is unchanged.
+  - Read as the `authenticated` role, with an existing student as the JWT subject (read-only; counts only):
+    - 8 listings and 6 companies are visible, all with the new defaults (pay 未公開, empty company fields);
+    - 18 skills are in the new groups.
+  - Signed-out (anon) reads of listings and companies are denied with `42501`, as designed. Before the migration they failed on the missing column.
+  - All 209 columns of the 21 tables declared in `src/lib/database.types.ts` exist on the hosted database.
+- **Deployment:**
+  - `3832c14` was pushed to `origin/main` after the hosted migration: fast-forward `a157b5f..3832c14`, no force push.
+  - Vercel served the new bundle `/assets/index-Ch2Tkagi.js` about 20 seconds after the first check. The bundle contains the chat status code and the label 選考状況を更新.
+  - `https://its2-omega.vercel.app/login` returned HTTP 200 and showed the Japanese login form. There was no console error, no page error and no failed request.
+  - No sign-in was attempted and no account was created.
+- **Not verified:** signed-in pages on the hosted site (no test account was used), real IME input on a physical device, browsers other than Chromium, and a native-speaker review.
+- **Git:** `3832c14` was pushed straight to `main` at the owner's request, without teammate review. This log update follows as a separate commit.
 - **Remaining:**
-  - Owner: apply the migration and run `seed.sql` on the hosted project. Then push, and verify the hosted site read-only.
+  - Owner: revoke the personal access token used for the migration.
+  - Team: sign in on the hosted site as a student and as a company. Check the Phase 2 screens: pay, company information, chat status, scout reply and tasks.
+  - Hosted companies and listings show 未公開 for the new fields until the company accounts fill them in.
   - Outside the policy: the project editor, the company task form and the application message keep no draft across a reload. Their input is kept when a save fails.
   - Policy items that are not code:
     - F1 ⑥: CV/GitHub import, to be considered after checking demand and feasibility;
