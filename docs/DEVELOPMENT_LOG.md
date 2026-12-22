@@ -260,6 +260,12 @@ No entries have been added by this handoff package. Add real issues below as the
   - 2026-12-18 (local connection check): the fresh checkout served `/login` at `http://127.0.0.1:5173` with HTTP 200, but the runtime reported `isSupabaseConfigured=false` and backend mode `demo`. The browser displayed the local-demo badge with zero page errors or failed requests. Current code requires a nonempty `VITE_SUPABASE_URL` with an HTTP(S) prefix and a nonempty `VITE_SUPABASE_PUBLISHABLE_KEY`; at least one runtime requirement is not met. Environment file values were not inspected or changed. Auth/Data API probes were skipped because no configured client exists; this does not establish the health or existence of a remote database. Correct public frontend configuration is needed before repeating the connected check. Sanitized evidence: ignored `test-results/local-connection-check.json`.
   - 2026-12-18 (Supabase connection requested): added the previously supplied public URL and publishable key for the same project to ignored `.env.local`, without reading existing values. The browser now uses backend mode `supabase`, Auth settings returned HTTP 200, and PostgreSQL connected successfully with trusted TLS in a READ ONLY transaction. Catalog inspection confirms nine legacy `itss_*` tables and none of the 21 tables this checkout requires; five sampled new table names returned `PGRST205` / 404. The prepared five-migration transaction and all repository RLS assertions passed on isolated PGlite with an Auth shim (ISSUE-025), including preservation checks. Remote schema installation awaits explicit approval for this different 21-table scope; the earlier nine-table schema approval was for the previous checkout. No remote schema or user data was changed.
   - 2026-12-18 (authorized schema replacement and sample import): installed the current schema and statically seeded its fixtures with eight synthetic Auth identities. Real Chromium login passed 8/8 accounts against hosted Auth, followed by raw Data API counts, source-specific portfolio/application/Scout/conversation/message/task/evaluation reads, denial of another account's owner-only `profiles` row, role-route redirects and current-session sign-out. Twenty-four feature-route renders passed with zero page errors or Supabase HTTP errors. Screenshots of the student conversation and company task page were reviewed. This verifies the local connected frontend; production deployment, full mutation journeys and physical cross-device/mobile checks remain outside this completed setup.
+  - 2026-12-22 (read-only live check):
+    - `https://its2-omega.vercel.app/login` returned HTTP 200 and rendered the login form in Supabase mode. There were zero page errors and no non-GET requests. The configuration error recorded on 2026-12-21 is no longer shown.
+    - The deployed app chunk (`index-DL4Fo867.js`) differs from a local build of `fb5908c` (`index-CM-2TjRc.js`). The CSS, react, router and supabase chunks match.
+    - A different hash can come from a different commit or from different build-time public values, so the deployed commit is not confirmed.
+    - No live login or write was performed.
+    - The stock Playwright suite registers accounts (e.g. `tests/browser/journeys.spec.ts:12`). It was therefore run only against an isolated sandbox build, not against hosted Supabase.
 
 ### ISSUE-012 — New theme layer broke the mobile shell and the next-action rows
 - Related task IDs: 04
@@ -553,6 +559,151 @@ No entries have been added by this handoff package. Add real issues below as the
 - Verification and results: All six known accounts and their Auth metadata passed a read-only recheck. Across 85 text columns in the public app schema, the only remaining question marks found by a heuristic were six valid notification URL query separators; no replacement characters were found by that scan. The exact company detail was visually reviewed on desktop and mobile. Four Chromium contexts covered 36 role/device route visits without alerts, viewport overflow, replacement characters or Supabase HTTP errors. `npm test`: 146/146 passed. `npm run build`: passed, 131 modules.
 - History / follow-up: The scan is a heuristic, not proof that all possible textual content is valid. The old sandbox-only Playwright suite and deployed Vercel remain outside this hosted smoke check; ISSUE-027 remains open.
 
+### ISSUE-031 - Interview 2 revision policy: portfolio and profile items not implemented (F1)
+- Related task IDs: 05, 06, 09
+- Date discovered: 2026-12-22
+- Problem: Checked against section 2 "MVP修正方針" (F1) of the user-supplied `MVP資料_水2_イチイチ - [A]2回目のソリューションインタビューサマリ.pdf`, which the user asked to prioritise over the progress sheet.
+  - ② There is no hard/soft skill grouping. Until the student searches, the profile picker shows only the first 14 unselected catalog skills (`src/pages/Profile.tsx:593`), and there is no "show all" control. The Supabase backend orders skills by slug (`src/lib/supabaseBackend.ts:602`). A new student therefore sees communication … nextjs, but not React, Python, TypeScript, SQL, Node.js or teamwork. The catalog has 26 skills, two of them `soft`. `it-fundamentals` is categorised as `testing` (`src/features/skills/catalog.ts:48`). Skill categories are not used anywhere in the UI.
+  - ③ The student profile has no desired salary or allowance field: none exists in the type, the schema or the form.
+  - ④ 希望職種 is still comma-separated free text (`src/pages/Profile.tsx:161`). The other conditions already use chips or selects.
+  - ⑤ Projects accept URLs for GitHub, a demo, a video, a cover image and gallery images, plus a contribution text. There is no file attachment, no embedded video and no structured contribution field.
+  - Implemented: ① badges that separate evidence-based skills from self-declared ones. ⑥ (CV/GitHub import) is deferred by the policy.
+- Cause: Confirmed. Since `99aa2a4` (2026-12-14), source changes only cover the Supabase configuration guard, backend selection, the login badge and grants (`git diff --stat 99aa2a4 HEAD -- src supabase`: 9 files). The revision items have not been implemented.
+- Countermeasure: 2026-12-22 (Phase 1, frontend only, no schema change):
+  - ② Skills are grouped as ハードスキル（専門・技術・語学）and ソフトスキル, with category headings, in the profile picker, the selected-skill list and the portfolio chart. The picker shows up to 6 chips per category with a "show all" toggle; a search shows every match.
+  - ④ 希望職種 is a set of 12 predefined role chips plus an optional "other roles" text field. Roles are stored as language-neutral keys; older text equal to a role label is mapped to its key. The portfolio now shows 希望職種.
+  - ⑤ YouTube, Vimeo and direct MP4/WebM demo videos are embedded on the portfolio; the personal contribution is highlighted.
+  - Still open, needing the Phase 2 migration: ② more skills and the `it-fundamentals` category, ③ desired salary, ⑤ file attachments.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Open (partly addressed on 2026-12-22)
+- Resolution date: not resolved
+- Verification and results:
+  - Code inspection.
+  - A Chromium audit of an isolated sandbox build (desktop and Pixel 7, ja-JP, Asia/Tokyo) found:
+    - no file input and no salary input on `/profile` or the project form;
+    - 14 skill chips before any search;
+    - no category headings.
+  - The Supabase skill order is derived from the query and the seeded slugs. It was not observed in the hosted UI in this session.
+- History / follow-up:
+  - 2026-12-22: Phase 1 changes above. Verified with Vitest 167/167, the build, legacy 6/6, the sandbox Playwright suite 8/8 and sandbox screenshots (desktop and Pixel 7). Not verified on the hosted site.
+
+### ISSUE-032 - Interview 2 revision policy: company and listing information gaps (F2)
+- Related task IDs: 07, 08
+- Date discovered: 2026-12-22
+- Problem: Checked against F2 of the same policy:
+  - ① Company profiles have no field for representative projects or products. Work content exists per listing (仕事内容 and responsibilities), not on the company profile.
+  - ② The work environment is a single free-text field plus culture tags. There are no structured fields for the mentor system, the selection/interview flow or the HR contact method. The contact person and email stay hidden until an application reaches interview or accepted, or a scout is accepted (DEC-008).
+  - ③ The allowance is free text (`internships.allowance_info`). It appears only on the listing detail, and only when filled in (`src/pages/Internships.tsx:530`). It appears on neither listing cards nor company cards: 0 of 5 listing cards showed it in the audit.
+  - ④ There is no salary filter and no skill filter. A skill can be matched only through the keyword query (`src/features/internships/filters.ts:5-13`).
+  - ⑥ The string 未公開 does not occur in `src`. Empty fields are hidden or shown as 未設定, e.g. `src/pages/Internships.tsx:511` and `:577`.
+  - Implemented: ⑤ search, favorites and detail views (the E2E suite passes).
+- Cause: Confirmed: not yet implemented (see the cause in ISSUE-031). Item ② partly conflicts with DEC-008.
+- Countermeasure: 2026-12-22 (Phase 1, frontend only, no schema change):
+  - ⑥ Empty company and listing fields show 未公開 instead of being hidden or showing 未設定.
+  - ③ (partial) Listing cards show the allowance line, or 未公開.
+  - Company size is chosen from standard bands (1〜10名 … 1,001名以上) and shown in the viewer's language; older free-text values stay as entered. This prevents mixed-language values such as `50–150名 / 50–150 nhân sự`.
+  - Still open, needing the Phase 2 migration: ① products and work content, ② mentor system, selection flow and HR contact method, ③ structured salary, ④ salary and skill filters.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Open
+- Resolution date: not resolved
+- Verification and results: Code and schema inspection. In the sandbox audit, no salary appeared on any listing card or company card, and no 未公開 text appeared on student pages.
+- History / follow-up:
+  - 2026-12-22: Phase 1 changes above, verified in the sandbox (see ISSUE-031). Status stays Open.
+
+### ISSUE-033 - Interview 2 revision policy: application, scout and message gaps (F4)
+- Related task IDs: 12, 13, 14
+- Date discovered: 2026-12-22
+- Problem: Checked against F4 of the same policy:
+  - ② After applying, the listing panel offers only 応募進捗を確認 (`src/pages/Internships.tsx:637`). Messages can be reached from the applications page, but not directly. After a scout is accepted, メッセージを開く appears (`src/pages/Notifications.tsx:303-307`).
+  - ③ The chat header shows the partner name and the listing title as plain text (`src/pages/Messages.tsx:248-251`). It links neither to the listing nor to the submitted application and portfolio.
+  - ⑤ A scout reply consists only of the 承諾する / 辞退する buttons (`src/pages/Notifications.tsx:283-302`). There are no reply templates and no reply text.
+  - The message composer is a single-line text input (`src/pages/Messages.tsx:287`), which is unsuitable for multi-line Japanese business messages.
+  - Implemented:
+    - ① application details and status;
+    - ④ status, interview date/time and next-step guidance;
+    - ⑥ apply, accept, decline and notifications.
+- Cause: Confirmed: not yet implemented.
+- Countermeasure: 2026-12-22 (Phase 1, frontend only, no schema change):
+  - ② After applying, the listing panel offers メッセージを開く, which opens the conversation for that listing.
+  - ③ The chat header links to the listing, the application or scout, and (for companies) the student's portfolio.
+  - The composer is a multi-line text area. Ctrl/⌘+Enter sends; Enter adds a line, and IME composition is ignored.
+  - ④ The interview status is refined to 面接日程調整中, 面接予定 or 面接済み. Interview times are shown in Japan time and Vietnam time.
+  - Still open, needing the Phase 2 migration: ⑤ scout reply templates and reply text.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Open (partly addressed on 2026-12-22)
+- Resolution date: not resolved
+- Verification and results: Code inspection. The sandbox audit found 0 links in the chat header and no template control on the scout detail.
+- History / follow-up:
+  - 2026-12-22: Phase 1 changes above, verified in the sandbox (see ISSUE-031).
+
+### ISSUE-034 - Interview 2 revision policy: practical task extensions missing (marked 追加・保留)
+- Related task IDs: 12, 13, 14
+- Date discovered: 2026-12-22
+- Problem: The policy item on practical tasks is not met.
+  - ① The task form has only student, listing, 課題名, 課題内容 and 参考資料 URL (`src/pages/company/CompanyTasksAndEvals.tsx:144-163`). `practical_tasks` has no deadline and no per-task evaluation criteria (`supabase/migrations/20261209000100_phase2_schema.sql:347-360`). Only a listing-level 評価基準 exists.
+  - ② The student submits text or a URL only (`src/pages/Tasks.tsx:43`). File submission is not possible.
+  - ③ Task status and feedback do not appear on the student's applications page.
+  - The company form's student select lists every visible student (`src/pages/company/CompanyTasksAndEvals.tsx:121`). This includes students with no application or scout with that company. In the sandbox, sending to such a student fails with 「応募またはスカウトでつながっている学生にのみ実行できます。」 (related to DEC-003).
+  - ④ The small-scale demand test is a process item and cannot be checked in code. ⑤ No auto-grading exists, which is consistent with the policy.
+- Cause: Confirmed: not yet implemented. The policy marks this item as an addition on hold.
+- Countermeasure: 2026-12-22 (Phase 1, frontend only, no schema change):
+  - ③ Tasks for the same student and listing, with status and company comment, appear on the student's and the company's application cards.
+  - The company task form lists only students in an active selection with the company: an application that is not withdrawn or rejected, or an accepted scout. It lists only that student's listings. The server rule is unchanged.
+  - Still open, needing the Phase 2 migration: ① deadline and evaluation criteria per task, ② a deliverable link field.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Open (partly addressed on 2026-12-22)
+- Resolution date: not resolved
+- Verification and results: Code and schema inspection, plus the sandbox audit of `/tasks` and the company task page. The Supabase-mode error for an unconnected student was not exercised.
+- History / follow-up:
+  - 2026-12-22: Phase 1 changes above, verified in the sandbox (see ISSUE-031).
+
+### ISSUE-035 - Common UI/UX revision items and Japanese wording problems for Japanese users
+- Related task IDs: 04, 08, 10, 12, 13, 14, 16
+- Date discovered: 2026-12-22
+- Problem:
+  - **UI/UX policy:**
+    - ① Cards cannot be expanded or collapsed. There is no `<details>`, no `aria-expanded` outside the mobile menu, and no text clamp. Listing cards show the full description.
+    - ② Listing cards show the match score and application status, but no salary.
+    - ③ Profile, projects and portfolio are still three separate pages. They link to each other, but have not been simplified.
+    - ④ (icons, progress bars, score rings) and ⑤ (JA/VN switching, onboarding) are implemented.
+  - **Japanese wording and presentation:**
+    - Internal project labels appear in the product chrome: the header subtitle 大学プロジェクト · MVP Phase 2 (`src/lib/i18n.ts:9`) and the tab title `… | インターンシップ・マッチング MVP Phase 2` (`src/components/Layout.tsx:120`, `index.html:8`).
+    - The listing detail labels the company's required skills 希望するスキル (`src/pages/Internships.tsx:503`). This reads as the student's wish; 求めるスキル is the expected term.
+    - A required-field asterisk appears in a read-only label: 志望動機・自己PRメッセージ * (`src/lib/i18n.ts:397`, used at `src/pages/Applications.tsx:154`). The narrow column breaks the word as メッセー/ジ.
+    - The Japanese next action suggests カジュアル相談 (`src/lib/i18n.ts:336`). This feature does not exist, and the Vietnamese text does not mention it.
+    - 面談 and 面接 are mixed: the company dashboard says 面接予定 (`:776`) and the student dashboard says 面談予定 (`:858`). The status label 面談・面接調整 (`:409`) still reads as "being arranged" after a date is fixed.
+    - Okurigana is inconsistent: 辞退・取下げ (`:412`) versus 応募を取り下げる.
+    - The generic error message uses the developer term 状態遷移 (`:445`).
+    - The hours label uses an ASCII unit: 週あたりの参加可能時間 (h) (`:205`).
+    - An empty project selection is shown as 未設定 (`src/pages/Applications.tsx:177`).
+    - KPI tile labels on the desktop home page break mid-word.
+  - **Dates:** Times are formatted in the viewer's local time zone without a time-zone label (`src/components/ui.tsx:150`). In the audit, one stored instant showed as 23:00 in Asia/Tokyo and 21:00 in Asia/Ho_Chi_Minh.
+  - **Locale data:** The Vietnamese `matching.formulaNote` contains the Japanese 「・」 (`src/lib/i18n.ts:829`).
+  - **Sample data:** `sizeBand` values contain Vietnamese text that is shown in the Japanese UI, e.g. `50–150名 / 50–150 nhân sự` (`src/lib/localSandbox.ts:397`). Listing j1 has a presentation date of 2026-12-20, already past, while its application deadline is 2027-02-15 (`:460`).
+  - **Minor:** On application cards the status appears three times. The 保存済み bookmark state uses the same filled style as primary buttons.
+- Cause: Confirmed for the code-level items by inspection; the wording was not reviewed by a native Japanese speaker. The hosted data was seeded from the repository fixtures on 2026-12-18, but the hosted values were not re-read in this session.
+- Countermeasure: 2026-12-22 (Phase 1, frontend only, no schema change):
+  - UI ① Long card descriptions are clamped to three lines with 続きを読む／閉じる. Recommendation details (reasons, skills, conditions, next action) are behind a 推薦理由・スキルの詳細 toggle.
+  - UI ② Listing cards show the allowance line, score, and application status beside the score.
+  - UI ③ Profile, projects and portfolio share a tab bar.
+  - Wording: the header subtitle is 日越インターンシップ・プラットフォーム and the tab title no longer contains "MVP Phase 2". Other fixes: 求めるスキル; no asterisk in read-only labels; カジュアル相談 removed; 面談 replaced by 面接; 応募取り下げ; the error message no longer says 状態遷移; 週あたりの参加可能時間（時間）; an empty project selection shows 選択なし. Japanese labels use full-width colons and parentheses.
+  - Dates: timestamps carry the zone label (JST, UTC+7). Appointments (interviews, presentations) show Japan time and Vietnam time, with the weekday. Deadline dates state "Vietnam time, until 23:59". Date-time inputs explain which zone to type in.
+  - Japanese line breaking uses `word-break: auto-phrase` for headings, KPI labels, tabs, chips and help texts.
+  - Locale and sample data: the vi `matching.formulaNote` uses " / "; sandbox size bands, demo account labels and a schedule note are no longer bilingual; sandbox presentation dates are in the future. The status no longer appears three times on application cards, and the saved bookmark has its own style.
+- Responsible person/role: unassigned
+- Target date: not set
+- Status: Open. The code changes are verified in the sandbox. The hosted site and a native Japanese wording review are not done.
+- Resolution date: not resolved
+- Verification and results:
+  - Static i18n scan: 540 namespaced keys, all with ja and vi values. There are no missing keys and no Vietnamese UI text in the Japanese UI except the language switch.
+  - Chromium sandbox audit with screenshots on desktop and Pixel 7: no horizontal overflow on any student or company page, no page errors and no console errors.
+- History / follow-up:
+  - 2026-12-22: Phase 1 changes above. A sandbox scan of 10 student and 6 company pages in both layouts found no raw i18n keys, no Vietnamese text in the Japanese UI and no horizontal overflow, after the bilingual sample schedule note was fixed.
+
 ### Decisions awaiting confirmation (recorded 2026-12-12 and later, current behaviour kept)
 - DEC-001 (Tasks 03 ⑤, 06 ⑥): Any self-registered company account can view student portfolios whose visibility is `companies`. There is no company verification step. Should this be accepted for the MVP?
 - DEC-002 (Task 12 ③): A withdrawn application permanently blocks re-applying to the same listing, because of `unique(student_id, internship_id)`. Is that acceptable, or should re-applying after withdrawal be allowed?
@@ -562,6 +713,12 @@ No entries have been added by this handoff package. Add real issues below as the
 - DEC-006 (Tasks 08 ③, 09 ⑤), recorded 2026-12-13: The "Đã từng đi thực tập" (`prior_intern`) experience requirement is approximated. There is no student field for internship or work history. The engine counts 2 or more projects, or an `activity`/`hackathon` achievement, as meeting it. A student with real internship experience recorded nowhere is reported as not meeting it. Options: accept the approximation; or add an internship/work-experience field (migration, profile form, matching). Current behaviour is kept until the team decides.
 - DEC-007 (Task 12 ④), recorded 2026-12-13: The spec lists five application states (submitted, reviewing, interview, accepted, rejected). The app also has `withdrawn`: a student can withdraw their own application, including from `interview`. Accept this extra state, or remove it (DB check, both backends, Applications and CompanyApplications pages, triggers)?
 - DEC-008 (Task 07 ①), recorded 2026-12-13: The spec lists contact information on the company profile. The app shows a company's contact person and email to a student only after one of their applications to that company reaches `interview` or `accepted`, or after they accept its scout (RLS `company_contacts_select_authorized`). Before that, students see a note saying when contact details appear. Keep this privacy rule, or show contact details to every signed-in student?
+- DEC-009 (Tasks 05–08, 12–14), recorded 2026-12-22: The interview 2 summary (`[A]2回目のソリューションインタビューサマリ`, section 2 "MVP修正方針") asks for changes that `docs/MVP_SPEC.md` does not contain. Examples: desired salary, salary and skill filters, file attachments, structured company fields, scout reply templates, and practical task deadlines and criteria (the policy marks practical tasks 追加・保留). For this audit, the user asked to prioritise the interview 2 summary over the progress sheet. Which policy items are now in implementation scope, in what order, and do they need migrations and Storage? Nothing has been implemented yet (ISSUE-031 to ISSUE-035).
+  - 2026-12-22 user decision: implement every item of the interview 2 revision policy, checked strictly against that document. Implementation runs in two phases: Phase 1 is frontend only; Phase 2 needs a schema migration. File attachments are stored as links (no Supabase Storage). F1⑥ (CV/GitHub import) and practical task ④⑤ stay deferred, as the policy states.
+- DEC-010 (Task 07 ①, with DEC-008), recorded 2026-12-22: F2② asks for a structured HR contact method on the company profile. DEC-008 hides the contact person and email until interview, accepted application or accepted scout. Options:
+  - show a public contact method and flow, such as "in-app messages after applying", and keep the personal contact gated;
+  - or show contact details to every signed-in student.
+  - 2026-12-22: the first option is being implemented as the reversible default (a public contact method on the company profile; DEC-008 unchanged). Confirmation is still requested.
 - Design changes made on 2026-12-12 for review (Task 04 ①④⑤):
   - The sidebar navigation is grouped, with icons, and replaces the S01/C01 codes.
   - Below 850px the sidebar becomes an off-canvas drawer opened with ☰. Logout and data reset are inside the drawer.
@@ -950,3 +1107,75 @@ Add one entry per meaningful work session. Update before ending or handing off t
 - **Request / implementation:** Hid the Supabase connection badge from the login header and authenticated layout while preserving the sandbox-only badge used by component tests. Japanese/Vietnamese controls and backend selection remain unchanged. Work is on `fix/remove-connection-badge`; the owner subsequently requested merge to `main`.
 - **Verification:** `npm run build` passed (131 modules). In Chromium against the local frontend and real Supabase, student and company logins passed; the badge was absent on login and home, both language controls remained present, no page errors occurred, and backend mode remained `supabase`. The first smoke attempt found the Vite server stopped; it passed after starting the server at `http://127.0.0.1:5173`. No business data changed. No new product issue discovered.
 - **Remaining at this entry:** Commit, merge and push were not yet performed. The preceding uncommitted export and deployment-check log entries were preserved.
+
+### 2026-12-22 - Tasks 01–17: strict audit against the interview 2 revision policy
+- **Request / Git:**
+  - Fast-forwarded local `main` from `450f883` to `fb5908c`. The remote branch `feat/supabase-only-demo-accounts` was fetched but not checked out.
+  - The user asked for a strict pass/fail audit for a Japanese audience. Two user-supplied PDFs were used:
+    - `MVP資料_水2_イチイチ - [A]2回目のソリューションインタビューサマリ.pdf`, section 2 "MVP修正方針" (given priority);
+    - `[A] MVP(Phase2)開発進捗管理シート (1).pdf`.
+  - Audit only: no application code changed.
+- **Method:**
+  - Static inspection of code, schema and locales.
+  - The standard build and unit suites.
+  - Static i18n key and dictionary checks.
+  - The stock Playwright suite plus an extra policy audit spec, both run against a separately built sandbox bundle. The bundle was built with the Vite JS API from the session scratchpad, the backend factory was swapped for the local sandbox, and dummy public values pointed at the unreachable `127.0.0.1:9`. No hosted data was written.
+  - A read-only HTTP and Chromium check of the live `/login` page.
+- **Results:**
+  - `npm run build` passed (131 modules).
+  - Vitest run from `D:\GitHub\its2` passed 146/146 across 11 files. `npm test` from Git Bash on `d:\` fails as described in ISSUE-010.
+  - `npm run test:legacy` passed 6/6.
+  - The stock Playwright suite on the sandbox build (`--workers=1`) passed 8/8 in 1.8 min.
+  - The policy audit spec passed 4/4 on desktop and Pixel 7 (ja-JP, Asia/Tokyo). It recorded zero page errors and zero console errors, no external requests other than fonts, and no horizontal overflow on student or company pages.
+  - i18n: 540 namespaced keys with ja and vi values and no missing key. One vi string contains 「・」 (ISSUE-035).
+- **Policy verdicts:** 25 items assessed. Details are in ISSUE-031 to ISSUE-035.
+  - Implemented (7): F1①, F2⑤, F4①④⑥, UI④⑤. All seven already existed before interview 2.
+  - Partial (8): F1④⑤, F2①③, F4②, UI②③, practical task ②.
+  - Not implemented (10): F1②③, F2②④⑥, F4③⑤, UI①, practical task ①③.
+  - Not assessed (3): deferred by the policy (F1⑥, practical task ⑤), and a process item that cannot be checked in code (practical task ④).
+  - Secondary Q-analysis notes:
+    - F3 already shows per-skill points, weights and improvement actions, but the skill catalog was not expanded.
+    - F5 has no salary filter on recommendations, because no salary data exists.
+- **Not verified:**
+  - The RLS assertion suite: no isolated PGlite/Auth-shim helper was present this session.
+  - Real Supabase mutation journeys and live login.
+  - Browsers other than Chromium, and Japanese IME input.
+  - The deployed commit (ISSUE-011).
+  - Native-speaker review of the Japanese wording.
+- **Changed files:** `docs/DEVELOPMENT_LOG.md` only (local, uncommitted). The audit scripts, screenshots and fact files are in the session scratchpad, outside the repository.
+- **Decisions needed:** DEC-009 (revision scope) and DEC-010 (HR contact method).
+- **Suggested spreadsheet notes:** The interview 2 revision items are not yet reflected in code. The baseline features of Tasks 05–08 and 12–14 still pass automated tests in sandbox mode. Tasks 16 and 17 still lack hosted mutation-journey and multi-device verification. No completion percentage is claimed.
+
+### 2026-12-22 - Tasks 04–08, 10, 12–14, 16: interview 2 revision, Phase 1 (frontend only)
+- **Request:** The user asked to fix every audit finding to a Japanese-enterprise standard, checked strictly against the interview 2 "MVP修正方針" (decision recorded under DEC-009). The user also pasted the project's environment values. Only the public Supabase URL and publishable key are relevant, and they were not written to any file. The Vercel token was not used or stored.
+- **Implementation (no schema change):**
+  - New modules:
+    - `src/lib/dateFormat.ts`: zone-labelled timestamps, and Japan plus Vietnam time for appointments.
+    - `src/lib/media.ts`: video embeds.
+    - `src/features/students/roles.ts`: the role list.
+    - `src/components/PortfolioNav.tsx`: profile, projects and portfolio tabs.
+  - New UI components in `src/components/ui.tsx`: `ScheduleDateTime`, `VideoEmbed`, `ExpandableText` and `Disclosure`.
+  - The changes per policy item are listed under ISSUE-031 to ISSUE-035.
+  - The company task form now offers only students with an active application or an accepted scout.
+  - Company size is a select.
+  - Hard and soft skill groups are shared helpers in `src/features/skills/catalog.ts`. The new categories `mobile` and `general` are display-only until the migration adds skills.
+  - Matching: the score formula is unchanged. The desired-role signal (informational, no score) recognises role keys through aliases.
+- **Changed files:**
+  - `index.html`, `src/theme.css`
+  - Components: `src/components/{Layout,PortfolioNav,ui}.tsx`
+  - Features: `src/features/{matching/engine,skills/catalog,students/roles,students/templates}.ts`
+  - Lib: `src/lib/{dateFormat,media,i18n,localSandbox}.ts`
+  - Pages: `src/pages/{Applications,Companies,Home,Internships,Messages,Notifications,Portfolio,Profile,Projects}.tsx` and `src/pages/company/{CompanyApplications,CompanyProfile,CompanyTasksAndEvals}.tsx`
+  - Tests:
+    - new: `src/lib/{dateFormat,media}.test.ts`, `src/features/students/roles.test.ts`;
+    - updated for changed copy: `src/App.test.tsx`, `src/features/matching/engine.test.ts`, `tests/browser/{demo-journey,journeys,phase2-flows}.spec.ts`.
+- **Tests and verification:**
+  - `npx tsc -b` passed.
+  - Vitest from `D:\GitHub\its2` passed 167/167 across 14 files. Before the copy updates, 3 App tests failed on the old interview labels. One failure showed that moving the sample presentation date had removed the availability-mismatch scenario; the date was reset to 2027-01-08 rather than changing the test.
+  - `npm run build` passed (135 modules).
+  - `npm run test:legacy` passed 6/6.
+  - The stock Playwright suite against the sandbox bundle (`--workers=1`, desktop and Pixel 7) passed 8/8.
+  - Sandbox screenshots and a text scan in both languages: no raw keys, no horizontal overflow, and no Vietnamese text in the Japanese UI after the sample-data fix.
+- **Not verified:** the hosted Supabase site, browsers other than Chromium, Japanese IME input with a real IME, and a native-speaker wording review.
+- **Git:** Committed and pushed straight to `main` under the owner's standing instruction, without teammate review.
+- **Remaining:** Phase 2 (migration) for desired salary, structured salary with filters, the skill filter, more skills, structured company fields, project attachments, task deadlines, criteria and deliverable links, and scout reply templates.

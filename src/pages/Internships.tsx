@@ -1,16 +1,17 @@
 import {useEffect, useMemo, useRef, useState, type FormEvent} from 'react';
-import {Link, useLocation, useParams, useSearchParams} from 'react-router-dom';
+import {Link, useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import MatchBreakdown from '../components/MatchBreakdown';
 import {
   Avatar,
   ButtonLink,
   DateOnly,
-  DateTime,
   DeadlineBadge,
+  ExpandableText,
   ExternalLink,
   FieldError,
   Heading,
   NotFound,
+  ScheduleDateTime,
   ScoreRing,
   SkillBadges,
   Status,
@@ -34,6 +35,7 @@ import {
   getIndustryLabel,
   getLocationLabel,
 } from '../features/skills/catalog';
+import Icon from '../components/Icon';
 import {useApp} from '../state/AppContext';
 
 const defaultFilters: InternshipFilterCriteria = DEFAULT_INTERNSHIP_FILTERS;
@@ -45,7 +47,7 @@ function BookmarkButton({internshipId, isSaved, small = false}: {internshipId: s
   return (
     <button
       type="button"
-      className={`btn${small ? ' small' : ''}${isSaved ? ' primary' : ''}`}
+      className={`btn${small ? ' small' : ''}${isSaved ? ' bookmarked' : ''}`}
       aria-pressed={isSaved}
       disabled={pending}
       onClick={() => {
@@ -53,7 +55,8 @@ function BookmarkButton({internshipId, isSaved, small = false}: {internshipId: s
         void toggleSavedInternship(internshipId).finally(() => setPending(false));
       }}
     >
-      {t(isSaved ? 'search.savedBookmark' : 'search.saveBookmark')}
+      <Icon name="bookmark" size={16} className={isSaved ? 'icon-filled' : undefined} />
+      <span>{t(isSaved ? 'search.savedBookmark' : 'search.saveBookmark')}</span>
     </button>
   );
 }
@@ -332,9 +335,21 @@ export function InternshipsSearch() {
                       · {getIndustryLabel(internship.industry, language)}
                     </span>
                   </div>
-                  {match && <ScoreRing score={match.score} label={t('matching.scoreLabel')} />}
+                  <div className="card-head-side">
+                    {match && <ScoreRing score={match.score} label={t('matching.scoreLabel')} />}
+                    {existingApp && (
+                      <Status value={existingApp.status} context="application" interviewAt={existingApp.interviewAt} />
+                    )}
+                  </div>
                 </div>
-                <p className="tiny text-pre">{internship.description}</p>
+                <p className="card-salary">
+                  <span className="muted">
+                    {t('company.allowance')}
+                    {t('app.colon')}
+                  </span>
+                  <strong>{internship.allowanceInfo || t('common.undisclosed')}</strong>
+                </p>
+                <ExpandableText text={internship.description} />
                 <SkillBadges
                   skillIds={internship.skills.map(s => s.skillId)}
                   requiredSet={requiredSet}
@@ -353,7 +368,9 @@ export function InternshipsSearch() {
                 </div>
                 <div className="tiny muted heading-badges">
                   <span>
-                    {t('company.deadline')}: <DateOnly value={internship.applicationDeadline} />
+                    {t('company.deadline')}
+                    {t('app.colon')}
+                    <DateOnly value={internship.applicationDeadline} />
                   </span>
                   <DeadlineBadge deadline={internship.applicationDeadline} />
                 </div>
@@ -364,7 +381,6 @@ export function InternshipsSearch() {
                   {user?.role === 'student' && (
                     <BookmarkButton internshipId={internship.id} isSaved={isSaved} small />
                   )}
-                  {existingApp && <Status value={existingApp.status} context="application" />}
                 </div>
               </article>
             );
@@ -393,9 +409,11 @@ export function InternshipDetail() {
     savedInternshipIds,
     applications,
     createApplication,
+    ensureConversation,
     t,
   } = useApp();
   const location = useLocation();
+  const navigate = useNavigate();
 
   const internship = internships.find(item => item.id === id);
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
@@ -500,7 +518,7 @@ export function InternshipDetail() {
               <dd className="text-pre">{internship.responsibilities}</dd>
             </>
           )}
-          <dt>{t('希望するスキル')}</dt>
+          <dt>{t('internship.requiredSkills')}</dt>
           <dd>
             <SkillBadges
               skillIds={internship.skills.map(s => s.skillId)}
@@ -508,7 +526,7 @@ export function InternshipDetail() {
             />
           </dd>
           <dt>{t('評価基準')}</dt>
-          <dd className="text-pre">{internship.evaluationCriteria || t('未設定')}</dd>
+          <dd className="text-pre">{internship.evaluationCriteria || t('common.undisclosed')}</dd>
           <dt>{t('company.experienceReq')}</dt>
           <dd>{getExperienceLabel(internship.experienceRequirement, language)}</dd>
           <dt>{t('company.workMode')}</dt>
@@ -521,27 +539,20 @@ export function InternshipDetail() {
             {hoursLabel(internship, t) ? ` (${hoursLabel(internship, t)})` : ''}
             {internship.scheduleNotes ? ` · ${internship.scheduleNotes}` : ''}
           </dd>
-          {internship.benefits && (
-            <>
-              <dt>{t('company.benefits')}</dt>
-              <dd className="text-pre">{internship.benefits}</dd>
-            </>
-          )}
-          {internship.allowanceInfo && (
-            <>
-              <dt>{t('company.allowance')}</dt>
-              <dd>{internship.allowanceInfo}</dd>
-            </>
-          )}
+          <dt>{t('company.allowance')}</dt>
+          <dd className="text-pre">{internship.allowanceInfo || t('common.undisclosed')}</dd>
+          <dt>{t('company.benefits')}</dt>
+          <dd className="text-pre">{internship.benefits || t('common.undisclosed')}</dd>
           <dt>{t('company.deadline')}</dt>
           <dd>
             <DateOnly value={internship.applicationDeadline} />
+            {internship.applicationDeadline && <span className="tiny muted">{t('time.deadlineZone')}</span>}
           </dd>
           {internship.workMode !== 'online' && internship.presentationLocation && (
             <>
               <dt>{t('対面発表')}</dt>
               <dd>
-                <DateTime value={internship.presentationDate} />
+                <ScheduleDateTime value={internship.presentationDate} />
                 <br />
                 {internship.presentationLocation}
               </dd>
@@ -574,11 +585,11 @@ export function InternshipDetail() {
               </>
             )}
             <dt>{t('company.sizeBand')}</dt>
-            <dd>{company.sizeBand || t('未設定')}</dd>
+            <dd>{company.sizeBand || t('common.undisclosed')}</dd>
             <dt>{t('company.description')}</dt>
-            <dd className="text-pre">{company.description || t('未入力')}</dd>
+            <dd className="text-pre">{company.description || t('common.undisclosed')}</dd>
             <dt>{t('company.workEnvironment')}</dt>
-            <dd className="text-pre">{company.workEnvironment || t('未入力')}</dd>
+            <dd className="text-pre">{company.workEnvironment || t('common.undisclosed')}</dd>
             {company.cultureTags.length > 0 && (
               <>
                 <dt>{t('companies.culture')}</dt>
@@ -634,7 +645,23 @@ export function InternshipDetail() {
               <strong>{t('applications.alreadyApplied')}</strong> —{' '}
               <Status value={existingApp.status} context="application" />
               <div style={{marginTop: '8px'}}>
-                <ButtonLink to={`/applications?id=${encodeURIComponent(existingApp.id)}`}>{t('applications.viewProgress')}</ButtonLink>
+                <div className="button-row">
+                  <button
+                    type="button"
+                    className="btn primary"
+                    onClick={() => {
+                      if (!user) return;
+                      void ensureConversation(user.id, internship.companyId, internship.id).then(conv => {
+                        if (conv) navigate(`/messages?thread=${encodeURIComponent(conv.id)}`);
+                      });
+                    }}
+                  >
+                    {t('messages.openChat')}
+                  </button>
+                  <ButtonLink to={`/applications?id=${encodeURIComponent(existingApp.id)}`}>
+                    {t('applications.viewProgress')}
+                  </ButtonLink>
+                </div>
               </div>
             </div>
           ) : !isPublished || deadlinePassed ? (

@@ -454,3 +454,99 @@ tr.row-highlight td, .row-highlight { background: var(--accent-soft); }
 @media (hover: none) {
   .summary-item:hover, .card-item:hover { transform: none; }
 }
+
+/* ---------- Interview 2 revision (2026-12-22): cards, disclosure, tabs, chat, skills ---------- */
+/* Japanese line breaking: keep phrases (文節) together where the browser supports it. */
+:lang(ja) :is(h1, h2, h3, .summary-item, .kv dt, .section-tab, .chip-toggle, .skill-picker-category, .empty p, .help) {
+  word-break: auto-phrase;
+}
+.summary-item > a > span:last-child { text-wrap: balance; }
+
+/* Cards: salary line, score and status column, clamped text with an expand toggle */
+.card-head-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.card-salary { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.card-salary .muted { font-weight: 500; font-size: 13px; }
+.clamp-3 {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+}
+.expandable p { margin: 0; }
+.link-btn {
+  background: none; border: 0; padding: 2px 0; margin-top: 2px; color: var(--accent); font: inherit;
+  font-size: 13px; font-weight: 600; cursor: pointer; text-align: left;
+}
+.link-btn:hover { text-decoration: underline; }
+.disclosure { border-top: 1px solid var(--line); padding-top: 8px; }
+.disclosure-toggle {
+  display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 4px 0;
+  color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.disclosure-toggle:hover { text-decoration: underline; }
+.disclosure-icon { width: 14px; height: 14px; transition: transform 0.15s ease; }
+.disclosure.open .disclosure-icon { transform: rotate(90deg); }
+.disclosure-body { display: grid; gap: 8px; margin-top: 8px; }
+.btn.bookmarked { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+.icon-filled path { fill: currentColor; }
+
+/* Profile / projects / portfolio tabs (same look as the language switch) */
+.section-tabs {
+  display: flex; flex-wrap: wrap; gap: 2px; width: fit-content; max-width: 100%;
+  margin: 0 0 18px; padding: 3px; background: #eceff3; border-radius: 11px;
+}
+.section-tab { padding: 6px 14px; border-radius: 8px; font-size: 13.5px; font-weight: 600; color: var(--sub); }
+.section-tab:hover { background: rgba(255, 255, 255, 0.6); color: var(--ink); text-decoration: none; }
+.section-tab.active { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(16, 24, 40, 0.12); }
+
+/* Messages: related links and a multi-line composer */
+.chat-context-links {
+  display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 8px 18px; font-size: 13px;
+  border-bottom: 1px solid var(--line); background: var(--surface-2);
+}
+.chat-context-links a { font-weight: 600; }
+.chat-pane-head .chat-context-links { padding: 10px 0 0; background: none; border: 0; }
+.chat-compose { align-items: flex-end; }
+.chat-compose textarea {
+  flex: 1; min-width: 0; min-height: 66px; max-height: 240px; resize: vertical; padding: 9px 12px;
+  border: 1px solid var(--line-2); border-radius: 10px; background: #fff; color: var(--ink);
+  font: inherit; font-size: 14px; line-height: 1.55;
+}
+.chat-compose textarea:hover { border-color: #b8bfca; }
+.chat-compose textarea:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
+.chat-compose-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.chat-compose-actions .tiny { font-size: 11.5px; text-align: right; white-space: pre-line; }
+
+/* Dates, media, lists */
+.schedule-time { font-variant-numeric: tabular-nums; }
+.schedule-time .muted { font-size: 13px; }
+.video-embed {
+  position: relative; width: 100%; max-width: 720px; aspect-ratio: 16 / 9; margin: 8px 0;
+  border-radius: var(--radius-md); overflow: hidden; background: #0b1620;
+}
+.video-embed iframe, .video-embed video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.contribution-highlight {
+  background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 8px 12px;
+}
+.plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+
+/* Skills: hard / soft groups and categories */
+.skill-picker { display: grid; gap: 14px; margin-top: 10px; }
+.skill-picker-group { display: grid; gap: 8px; }
+.skill-picker-title { margin: 0; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.skill-picker-row { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 6px 12px; align-items: start; }
+.skill-picker-category { padding-top: 5px; font-size: 12.5px; color: var(--sub); }
+.skill-editor-group { display: grid; gap: 8px; }
+.skill-editor-group + .skill-editor-group { margin-top: 14px; }
+.skill-chart-groups { display: grid; gap: 18px; }
+.skill-chart-group .skill-picker-title { margin-bottom: 8px; }
+
+@media (max-width: 850px) {
+  .chat-compose textarea { font-size: 16px; }
+}
+@media (max-width: 550px) {
+  .skill-picker-row { grid-template-columns: minmax(0, 1fr); }
+  .skill-picker-category { padding-top: 0; }
+  .chat-compose { flex-direction: column; align-items: stretch; }
+  .chat-compose-actions { flex-direction: row; justify-content: space-between; align-items: center; }
+  .chat-compose-actions .tiny { text-align: left; }
+  .section-tabs { width: 100%; }
+  .section-tab { flex: 1 1 auto; text-align: center; padding: 6px 10px; }
+}

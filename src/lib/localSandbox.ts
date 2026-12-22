@@ -119,12 +119,12 @@ export const DEMO_ACCOUNT_DIRECTORY: Array<{
   labelJa: string;
   labelVi: string;
 }> = [
-  {username: 'gakusei', email: 'mirai.student@demo.local', passwordHint: '4444', role: 'student', labelJa: '高橋 未来 (学生 / Webフロント)', labelVi: 'Takahashi Mirai (Sinh viên / Web Frontend)'},
-  {username: 'minhan', email: 'minhan.student@demo.local', passwordHint: '4444', role: 'student', labelJa: 'グエン・ミン・アン (学生 / データ)', labelVi: 'Nguyễn Minh An (Sinh viên / Dữ liệu)'},
-  {username: 'haruka', email: 'haruka.student@demo.local', passwordHint: '4444', role: 'student', labelJa: '佐藤 はるか (学生 / バックエンド)', labelVi: 'Satō Haruka (Sinh viên / Backend)'},
-  {username: 'linh', email: 'linh.student@demo.local', passwordHint: '4444', role: 'student', labelJa: 'ファム・トゥイ・リン (学生 / 未経験・プロジェクトなし)', labelVi: 'Phạm Thùy Linh (Sinh viên / Chưa có kinh nghiệm, chưa có dự án)'},
-  {username: 'sakura', email: 'hr@sakura-demo.local', passwordHint: '4444', role: 'company', labelJa: 'さくらテック株式会社 (採用担当)', labelVi: 'Công ty Sakura Tech (Nhà tuyển dụng)'},
-  {username: 'mirai', email: 'hr@mirai-demo.local', passwordHint: '4444', role: 'company', labelJa: 'みらいシステムズ株式会社 (採用担当)', labelVi: 'Công ty Mirai Systems (Nhà tuyển dụng)'},
+  {username: 'gakusei', email: 'mirai.student@demo.local', passwordHint: '4444', role: 'student', labelJa: '高橋 未来（学生／Webフロントエンド）', labelVi: 'Takahashi Mirai (Sinh viên / Web Frontend)'},
+  {username: 'minhan', email: 'minhan.student@demo.local', passwordHint: '4444', role: 'student', labelJa: 'グエン・ミン・アン（学生／データ分析）', labelVi: 'Nguyễn Minh An (Sinh viên / Dữ liệu)'},
+  {username: 'haruka', email: 'haruka.student@demo.local', passwordHint: '4444', role: 'student', labelJa: '佐藤 はるか（学生／バックエンド）', labelVi: 'Satō Haruka (Sinh viên / Backend)'},
+  {username: 'linh', email: 'linh.student@demo.local', passwordHint: '4444', role: 'student', labelJa: 'ファム・トゥイ・リン（学生／未経験・プロジェクトなし）', labelVi: 'Phạm Thùy Linh (Sinh viên / Chưa có kinh nghiệm, chưa có dự án)'},
+  {username: 'sakura', email: 'hr@sakura-demo.local', passwordHint: '4444', role: 'company', labelJa: 'さくらテック株式会社（採用担当）', labelVi: 'Công ty Sakura Tech (Nhà tuyển dụng)'},
+  {username: 'mirai', email: 'hr@mirai-demo.local', passwordHint: '4444', role: 'company', labelJa: 'みらいシステムズ株式会社（採用担当）', labelVi: 'Công ty Mirai Systems (Nhà tuyển dụng)'},
 ];
 
 export function createSandboxSeed(): SandboxDatabase {
@@ -156,7 +156,7 @@ export function createSandboxSeed(): SandboxDatabase {
         availableFrom: '2027-01-10',
         durationPreference: '3months',
         weeklyHours: 24,
-        scheduleNotes: '月・水・金の午後と土曜に参加可能 / Có thể thực tập chiều T2, T4, T6 và T7',
+        scheduleNotes: '月・水・金の午後と土曜に参加可能',
         portfolioVisibility: 'companies',
         templateUsed: '',
         updatedAt: '2026-12-05T09:00:00Z',
@@ -394,7 +394,7 @@ export function createSandboxSeed(): SandboxDatabase {
         name: 'さくらテック株式会社（サンプル）',
         logoUrl: '',
         industry: 'web_software',
-        sizeBand: '50–150名 / 50–150 nhân sự',
+        sizeBand: '51-100',
         location: 'hanoi',
         address: 'ハノイ市カウザイ区ズイタン通り（サンプル住所）',
         websiteUrl: 'https://sakura-tech.example.com',
@@ -410,7 +410,7 @@ export function createSandboxSeed(): SandboxDatabase {
         name: 'みらいシステムズ株式会社（サンプル）',
         logoUrl: '',
         industry: 'data_ai',
-        sizeBand: '100–300名 / 100–300 nhân sự',
+        sizeBand: '101-300',
         location: 'hanoi',
         address: 'ハノイ市ドンダー区（サンプル住所）',
         websiteUrl: 'https://mirai-systems.example.com',
@@ -426,7 +426,7 @@ export function createSandboxSeed(): SandboxDatabase {
         name: 'VietBridge Labs（サンプル）',
         logoUrl: '',
         industry: 'ui_ux_design',
-        sizeBand: '20–50名 / 20–50 nhân sự',
+        sizeBand: '11-50',
         location: 'remote',
         address: '',
         websiteUrl: 'https://vietbridge.example.com',
@@ -457,7 +457,7 @@ export function createSandboxSeed(): SandboxDatabase {
         benefits: 'メンターによる1on1フィードバック、交通費補助、実践コードレビュー',
         allowanceInfo: '月額 4,000,000 VND〜（スキル・時間に応じて調整）',
         applicationDeadline: '2027-02-15',
-        presentationDate: '2026-12-20T14:00:00Z',
+        presentationDate: '2027-01-08T06:00:00Z',
         presentationLocation: 'ハノイ市・社内会議室（サンプル）',
         status: 'published',
         skills: [
@@ -517,7 +517,7 @@ export function createSandboxSeed(): SandboxDatabase {
         benefits: '実データセットでの分析指導、定期フィードバック',
         allowanceInfo: '月額 4,500,000 VND',
         applicationDeadline: '2027-01-31',
-        presentationDate: '2026-12-22T09:30:00Z',
+        presentationDate: '2027-01-20T02:00:00Z',
         presentationLocation: 'ハノイ市・展示スペース（サンプル）',
         status: 'published',
         skills: [
@@ -1068,7 +1068,7 @@ export class LocalSandboxBackend implements BackendClient {
         name: input.companyName?.trim() || displayName,
         logoUrl: '',
         industry: 'web_software',
-        sizeBand: '10–50',
+        sizeBand: '',
         location: 'hanoi',
         address: '',
         websiteUrl: '',

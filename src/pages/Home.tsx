@@ -6,11 +6,12 @@ import OnboardingGuide from '../components/OnboardingGuide';
 import {
   Avatar,
   ButtonLink,
-  DateTime,
   DeadlineBadge,
+  Disclosure,
   Heading,
   PageState,
   ProgressBar,
+  ScheduleDateTime,
   ScoreRing,
   SkillBadges,
   SkillLevelChart,
@@ -147,7 +148,7 @@ export default function Home() {
         extra: (
           <>
             {' · '}
-            <DateTime value={app.interviewAt} />
+            <ScheduleDateTime value={app.interviewAt} />
           </>
         ),
       });
@@ -317,6 +318,14 @@ export default function Home() {
                     <MatchFitBadges match={match} />
                     <DeadlineBadge deadline={internship.applicationDeadline} />
                   </div>
+                  <p className="card-salary">
+                    <span className="muted">
+                      {t('company.allowance')}
+                      {t('app.colon')}
+                    </span>
+                    <strong>{internship.allowanceInfo || t('common.undisclosed')}</strong>
+                  </p>
+                  <Disclosure label="cards.matchDetails">
                   <div>
                     <div className="tiny muted">{t('dashboard.recReasonPrefix')}</div>
                     <ReasonList reasons={match.reasons} limit={3} />
@@ -360,6 +369,7 @@ export default function Home() {
                       projects={projects}
                     />
                   )}
+                  </Disclosure>
                   <div className="button-row">
                     <ButtonLink to={path} primary small>
                       {t('詳細を見る')}
@@ -453,12 +463,12 @@ export default function Home() {
                       </Link>
                     </td>
                     <td data-label={t('状態')}>
-                      <Status value={app.status} context="application" />
+                      <Status value={app.status} context="application" interviewAt={app.interviewAt} />
                     </td>
                     <td className="tiny" data-label={t('applications.nextStep')}>
                        {app.status === 'interview' && interviewInstant(app.interviewAt) > now && (
                         <div>
-                          <DateTime value={app.interviewAt} />
+                          <ScheduleDateTime value={app.interviewAt} />
                         </div>
                       )}
                        <span>{t(applicationGuidanceKey(app, now))}</span>

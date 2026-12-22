@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
+import PortfolioNav from '../components/PortfolioNav';
 import MatchBreakdown from '../components/MatchBreakdown';
 import {
   Avatar,
@@ -14,6 +15,7 @@ import {
   SafeGallery,
   SkillBadges,
   SkillLevelChart,
+  VideoEmbed,
   isSafeHttpUrl,
 } from '../components/ui';
 import {
@@ -23,6 +25,7 @@ import {
   summarizeStudentSkillEvidence,
 } from '../features/matching/engine';
 import {getDurationLabel, getLocationLabel, getSkillLabel} from '../features/skills/catalog';
+import {getRoleLabel} from '../features/students/roles';
 import type {DbAchievementCategory, DbPortfolioVisibility} from '../lib/database.types';
 import type {ProjectModel, StudentPortfolioBundle} from '../features/types';
 import {isScoutableVisibility} from '../lib/domainRules';
@@ -57,16 +60,17 @@ function ProjectDetail({project, highlight}: {project: ProjectModel; highlight: 
         {project.isFeatured && <span className="status accepted">{t('portfolio.featured')}</span>}
       </div>
       <SafeCoverPreview url={project.coverImageUrl} alt={project.title} />
+      <VideoEmbed url={project.videoUrl} title={`${t('portfolio.videoTitle')}${t('app.colon')}${project.title}`} />
       <p className="text-pre">{project.description}</p>
       <dl className="project-meta">
         <dt>{t('担当した役割')}</dt>
         <dd>
           {project.role || t('未設定')}
-          {project.teamSize > 1 ? ` (${t('portfolio.teamSize')}: ${project.teamSize})` : ''}
+          {project.teamSize > 1 ? t('portfolio.teamSizeInline', {n: project.teamSize}) : ''}
           {project.periodLabel ? ` · ${project.periodLabel}` : ''}
         </dd>
         <dt>{t('portfolio.contribution')}</dt>
-        <dd className="text-pre">{project.personalContribution || t('未入力')}</dd>
+        <dd className="text-pre contribution-highlight">{project.personalContribution || t('未入力')}</dd>
         <dt>{t('portfolio.outcome')}</dt>
         <dd className="text-pre">{project.impactOrOutcome || t('未入力')}</dd>
         {project.technologies && (
@@ -234,6 +238,7 @@ export default function Portfolio() {
 
   return (
     <>
+      {isSelf && <PortfolioNav />}
       <Heading
         title="公開プロフィール・プロジェクト詳細"
         description="CVや職歴を必須にしない、学習内容を中心としたプロフィールです。"
@@ -263,31 +268,42 @@ export default function Portfolio() {
           <dd className="text-pre">{profile.careerGoal || t('未入力')}</dd>
           <dt>{t('自己紹介')}</dt>
           <dd className="text-pre">{profile.bio || t('未入力')}</dd>
+          <dt>{t('profile.desiredRoles')}</dt>
+          <dd>
+            {profile.desiredRoles.length
+              ? profile.desiredRoles.map(role => getRoleLabel(role, language)).join(t('app.listSeparator'))
+              : t('未設定')}
+          </dd>
           <dt>{t('profile.preferredWorkModes')}</dt>
           <dd>
             {profile.preferredWorkModes.length
               ? profile.preferredWorkModes
                   .map(m => t(m === 'online' ? 'オンライン' : m === 'offline' ? '対面' : 'オンライン＋対面'))
-                  .join(' / ')
+                  .join(t('app.listSeparator'))
               : t('未設定')}
           </dd>
           <dt>{t('profile.preferredLocations')}</dt>
           <dd>
             {profile.preferredLocations.length
-              ? profile.preferredLocations.map(loc => getLocationLabel(loc, language)).join(', ')
+              ? profile.preferredLocations.map(loc => getLocationLabel(loc, language)).join(t('app.listSeparator'))
               : t('未設定')}
           </dd>
           <dt>{t('profile.durationPreference')}</dt>
-          <dd>
-            {profile.durationPreference ? getDurationLabel(profile.durationPreference, language) : t('未設定')}
-            {profile.weeklyHours ? ` (${t('common.hoursPerWeekSingle', {n: profile.weeklyHours})})` : ''}
-            {profile.availableFrom ? (
-              <>
-                {' · '}
+          <dd>{profile.durationPreference ? getDurationLabel(profile.durationPreference, language) : t('未設定')}</dd>
+          {profile.weeklyHours ? (
+            <>
+              <dt>{t('portfolio.weeklyHours')}</dt>
+              <dd>{t('common.hoursPerWeekSingle', {n: profile.weeklyHours})}</dd>
+            </>
+          ) : null}
+          {profile.availableFrom ? (
+            <>
+              <dt>{t('profile.availableFrom')}</dt>
+              <dd>
                 <DateOnly value={profile.availableFrom} />
-              </>
-            ) : null}
-          </dd>
+              </dd>
+            </>
+          ) : null}
           {profile.scheduleNotes && (
             <>
               <dt>{t('profile.scheduleNotes')}</dt>
@@ -300,7 +316,7 @@ export default function Portfolio() {
       <section className="panel">
         <h2>{t('portfolio.skillChart')}</h2>
         <p className="tiny muted">{t('portfolio.skillChartDesc')}</p>
-        <SkillLevelChart items={studentSkills} evidencedSet={evidencedSet} />
+        <SkillLevelChart items={studentSkills} evidencedSet={evidencedSet} grouped />
       </section>
 
       <section className="panel">

@@ -6,6 +6,7 @@ import type {
   StudentProfileModel,
   StudentSkillItem,
 } from '../types';
+import {roleSearchTerms} from '../students/roles';
 
 /**
  * Matching engine (MVP spec Task 09). The score is a portfolio-fit indicator for
@@ -696,14 +697,20 @@ export function computeMatch(input: ComputeMatchInput): MatchResult {
   };
 }
 
-/** Case-insensitive check whether any desired role (>= 2 chars) appears in the listing title. */
+/**
+ * Case-insensitive check whether any desired role (>= 2 chars) appears in the listing title.
+ * A predefined role key (students/roles.ts) is looked up through its ja / vi / en aliases.
+ * This is a 希望条件 signal only; it never changes the score.
+ */
 function matchesDesiredRole(desiredRoles: string[], title: string): boolean {
   const haystack = (title || '').toLowerCase();
   if (!haystack) return false;
-  return desiredRoles.some(role => {
-    const needle = role.trim().toLowerCase();
-    return needle.length >= 2 && haystack.includes(needle);
-  });
+  return desiredRoles.some(role =>
+    roleSearchTerms(role.trim()).some(term => {
+      const needle = term.trim().toLowerCase();
+      return needle.length >= 2 && haystack.includes(needle);
+    }),
+  );
 }
 
 function compareIds(a: string, b: string): number {

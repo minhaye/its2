@@ -93,7 +93,7 @@ test('new student and company complete the apply, interview, scout and messaging
   await expect(application).toContainText(STUDENT.name);
   await expect(application).toContainText('Journey portfolio site');
   await application.getByLabel('Cập nhật trạng thái xét tuyển').selectOption('interview');
-  await application.getByLabel('Lịch phỏng vấn / trao đổi').fill('2027-01-20T10:00');
+  await application.getByLabel('Lịch phỏng vấn', {exact: true}).fill('2027-01-20T10:00');
   await application.getByLabel('Địa điểm / Link phỏng vấn').fill('Online meeting room A');
   await application.getByRole('button', {name: 'Lưu'}).click();
   await expect(page.getByText('Đã cập nhật trạng thái ứng tuyển')).toBeVisible();

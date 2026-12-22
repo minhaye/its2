@@ -1,6 +1,6 @@
 import {useState, type FormEvent} from 'react';
 import {Avatar, ButtonLink, Field, Heading, PageState} from '../../components/ui';
-import {INDUSTRY_OPTIONS, LOCATION_OPTIONS} from '../../features/skills/catalog';
+import {COMPANY_SIZE_OPTIONS, INDUSTRY_OPTIONS, LOCATION_OPTIONS} from '../../features/skills/catalog';
 import type {CompanyModel} from '../../features/types';
 import {COMPANY_ADDRESS_MAX_LENGTH, isValidOptionalImageUrl} from '../../lib/domainRules';
 import {useApp} from '../../state/AppContext';
@@ -116,14 +116,21 @@ function CompanyProfileForm({company}: {company: CompanyModel}) {
               ))}
             </select>
           </div>
-          <Field
-            name="sizeBand"
-            label="company.sizeBand"
-            value={sizeBand}
-            onChange={setSizeBand}
-            maxLength={60}
-            placeholder="50–150"
-          />
+          <div className="field">
+            <label htmlFor="comp-size">{t('company.sizeBand')}</label>
+            <select id="comp-size" value={sizeBand} onChange={e => setSizeBand(e.target.value)}>
+              <option value="">{t('選択してください')}</option>
+              {COMPANY_SIZE_OPTIONS.map(opt => (
+                <option key={opt.value} value={opt.value}>
+                  {language === 'vi' ? opt.labelVi : opt.labelJa}
+                </option>
+              ))}
+              {/* A free-text value saved before the list existed stays selectable until changed. */}
+              {company.sizeBand && !COMPANY_SIZE_OPTIONS.some(opt => opt.value === company.sizeBand) && (
+                <option value={company.sizeBand}>{company.sizeBand}</option>
+              )}
+            </select>
+          </div>
           <div className="field">
             <label htmlFor="comp-location">{t('company.location')}</label>
             <select

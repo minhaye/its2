@@ -3,12 +3,71 @@ import type {Language} from '../../types';
 export type SkillCategory =
   | 'frontend'
   | 'backend'
+  | 'mobile'
   | 'data'
   | 'design'
   | 'devops'
   | 'testing'
+  | 'general'
   | 'soft'
   | 'language';
+
+/**
+ * Interview 2 MVP revision (F1 ②): skills are shown in two groups. Hard skills are technical,
+ * tool and language skills that can be learned and checked; soft skills are interpersonal and
+ * work-style skills. SKILL_CATEGORY_ORDER is the display order inside each group.
+ */
+export type SkillGroup = 'hard' | 'soft';
+
+export const SKILL_GROUP_ORDER: SkillGroup[] = ['hard', 'soft'];
+
+export const SKILL_CATEGORY_ORDER: SkillCategory[] = [
+  'frontend',
+  'backend',
+  'mobile',
+  'data',
+  'design',
+  'devops',
+  'testing',
+  'general',
+  'language',
+  'soft',
+];
+
+/** A category the UI does not know (e.g. added in the database later) is shown under 'general'. */
+export function displayCategory(category: string | undefined): SkillCategory {
+  return SKILL_CATEGORY_ORDER.includes(category as SkillCategory) ? (category as SkillCategory) : 'general';
+}
+
+export function skillGroupOf(category: string | undefined): SkillGroup {
+  return displayCategory(category) === 'soft' ? 'soft' : 'hard';
+}
+
+export interface SkillCategorySection<T> {
+  category: SkillCategory;
+  items: T[];
+}
+
+export interface SkillGroupSection<T> {
+  group: SkillGroup;
+  categories: SkillCategorySection<T>[];
+}
+
+/**
+ * Splits items into hard / soft groups and categories, keeping the input order inside each
+ * category. Empty groups and categories are left out.
+ */
+export function groupBySkillCategory<T>(
+  items: T[],
+  categoryOf: (item: T) => string | undefined,
+): SkillGroupSection<T>[] {
+  return SKILL_GROUP_ORDER.map(group => ({
+    group,
+    categories: SKILL_CATEGORY_ORDER.filter(category => skillGroupOf(category) === group)
+      .map(category => ({category, items: items.filter(item => displayCategory(categoryOf(item)) === category)}))
+      .filter(section => section.items.length > 0),
+  })).filter(section => section.categories.length > 0);
+}
 
 export interface CanonicalSkill {
   id: string;
@@ -132,6 +191,25 @@ export const INDUSTRY_OPTIONS = [
   {value: 'ui_ux_design', labelJa: 'UI/UX・デザイン', labelVi: 'Thiết kế UI/UX'},
   {value: 'cloud_enterprise', labelJa: '業務システム・クラウド', labelVi: 'Hệ thống doanh nghiệp & Cloud'},
 ] as const;
+
+/**
+ * Company size bands (Task 07 ①). The value is stored in companies.size_band; a value entered
+ * as free text before this list existed is shown as it was entered.
+ */
+export const COMPANY_SIZE_OPTIONS = [
+  {value: '1-10', labelJa: '1〜10名', labelVi: '1–10 nhân sự'},
+  {value: '11-50', labelJa: '11〜50名', labelVi: '11–50 nhân sự'},
+  {value: '51-100', labelJa: '51〜100名', labelVi: '51–100 nhân sự'},
+  {value: '101-300', labelJa: '101〜300名', labelVi: '101–300 nhân sự'},
+  {value: '301-1000', labelJa: '301〜1,000名', labelVi: '301–1.000 nhân sự'},
+  {value: '1001+', labelJa: '1,001名以上', labelVi: 'Trên 1.000 nhân sự'},
+] as const;
+
+export function getCompanySizeLabel(value: string, language: Language): string {
+  const found = COMPANY_SIZE_OPTIONS.find(option => option.value === value);
+  if (!found) return value;
+  return language === 'vi' ? found.labelVi : found.labelJa;
+}
 
 export const LOCATION_OPTIONS = [
   {value: 'hanoi', labelJa: 'ハノイ', labelVi: 'Hà Nội'},

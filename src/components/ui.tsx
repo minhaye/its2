@@ -1,8 +1,10 @@
 import {useId, useState, type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
 import {isDeadlinePassed, localDateString} from '../features/matching/engine';
-import {getSkillLabel} from '../features/skills/catalog';
+import {getSkillLabel, SKILL_GROUP_ORDER, skillGroupOf} from '../features/skills/catalog';
 import type {StudentSkillItem} from '../features/types';
+import {formatDateOnly, formatDateTime, formatSchedule} from '../lib/dateFormat';
+import {videoEmbedSource} from '../lib/media';
 import {useApp} from '../state/AppContext';
 import Icon from './Icon';
 
@@ -129,45 +131,65 @@ const statusLabels: Record<string, string> = {
   closed: 'company.statusClosed',
 };
 
-export function Status({value, context}: {value: string; context?: 'scout' | 'task' | 'application' | 'listing'}) {
+export function Status({
+  value,
+  context,
+  interviewAt,
+}: {
+  value: string;
+  context?: 'scout' | 'task' | 'application' | 'listing';
+  /** Application context only: refines "interview" into scheduling / scheduled / done. */
+  interviewAt?: string;
+}) {
   const {t} = useApp();
   let key = statusLabels[value] || value;
   if (context === 'scout' && value === 'accepted') key = '承諾';
   if (context === 'task' && value === 'submitted') key = '提出済み';
+  if (context === 'application' && value === 'interview' && interviewAt !== undefined) {
+    const at = interviewAt ? new Date(interviewAt).getTime() : Number.NaN;
+    key = Number.isNaN(at)
+      ? 'applications.status.interview.scheduling'
+      : at > Date.now()
+        ? 'applications.status.interview.scheduled'
+        : 'applications.status.interview.done';
+  }
   const cssClass = Object.hasOwn(statusLabels, value) ? value : '';
   return <span className={`status ${cssClass}`}>{t(key)}</span>;
 }
 
+/** Timestamp in the viewer's own time zone, with the zone label (e.g. "2026/12/22 14:00 JST"). */
 export function DateTime({value}: {value: string}) {
   const {t, language} = useApp();
-  const date = new Date(value);
+  if (!value) return <>{t('未設定')}</>;
+  return <>{formatDateTime(value, language) ?? value}</>;
+}
+
+/**
+ * Appointment time (interview, briefing, task deadline) in both Japan time and Vietnam time,
+ * e.g. "2026/12/22(火) 14:00（日本時間） ／ 12:00（ベトナム時間）".
+ */
+export function ScheduleDateTime({value}: {value: string}) {
+  const {t, language} = useApp();
+  if (!value) return <>{t('未設定')}</>;
+  const parts = formatSchedule(value, language);
+  if (!parts) return <>{value}</>;
   return (
-    <>
-      {!value
-        ? t('未設定')
-        : Number.isNaN(date.getTime())
-          ? value
-          : new Intl.DateTimeFormat(language === 'vi' ? 'vi-VN' : 'ja-JP', {
-              dateStyle: 'short',
-              timeStyle: 'short',
-            }).format(date)}
-    </>
+    <span className="schedule-time">
+      {parts.primary}
+      {t(`time.zone.${parts.primaryZone}`)}
+      <span className="muted">
+        {' ／ '}
+        {parts.secondary}
+        {t(`time.zone.${parts.secondaryZone}`)}
+      </span>
+    </span>
   );
 }
 
 export function DateOnly({value}: {value: string}) {
   const {t, language} = useApp();
   if (!value) return <>{t('未設定')}</>;
-  const date = new Date(value.length === 10 ? `${value}T00:00:00` : value);
-  return (
-    <>
-      {Number.isNaN(date.getTime())
-        ? value
-        : new Intl.DateTimeFormat(language === 'vi' ? 'vi-VN' : 'ja-JP', {
-            dateStyle: 'medium',
-          }).format(date)}
-    </>
-  );
+  return <>{formatDateOnly(value, language) ?? value}</>;
 }
 
 export function isSafeHttpUrl(url: string): boolean {
@@ -305,10 +327,13 @@ export function SkillLevelChart({
   items,
   evidencedSet,
   limit,
+  grouped = false,
 }: {
   items: StudentSkillItem[];
   evidencedSet: Set<string>;
   limit?: number;
+  /** Interview 2 (F1 ②): show hard and soft skills as two labelled lists. */
+  grouped?: boolean;
 }) {
   const {language, skills, t} = useApp();
   if (!items.length) return <p className="tiny muted">{t('portfolio.noSkills')}</p>;
@@ -320,6 +345,23 @@ export function SkillLevelChart({
       (a.skillId < b.skillId ? -1 : a.skillId > b.skillId ? 1 : 0),
   );
   const shown = limit ? sorted.slice(0, limit) : sorted;
+  if (grouped) {
+    const categoryById = new Map(skills.map(skill => [skill.id, skill.category]));
+    const sections = SKILL_GROUP_ORDER.map(group => ({
+      group,
+      items: shown.filter(item => skillGroupOf(categoryById.get(item.skillId)) === group),
+    })).filter(section => section.items.length > 0);
+    return (
+      <div className="skill-chart-groups">
+        {sections.map(section => (
+          <div className="skill-chart-group" key={section.group}>
+            <p className="skill-picker-title">{t(`skills.group.${section.group}`)}</p>
+            <SkillLevelChart items={section.items} evidencedSet={evidencedSet} />
+          </div>
+        ))}
+      </div>
+    );
+  }
   return (
     <ul className="skill-chart" aria-label={t('portfolio.skillChart')}>
       {shown.map(item => {
@@ -386,6 +428,87 @@ export function PageState({
         </div>
       </div>
     </>
+  );
+}
+
+/** Demo video played on the page (YouTube / Vimeo / direct file); other URLs render nothing. */
+export function VideoEmbed({url, title}: {url: string; title: string}) {
+  const source = videoEmbedSource(url);
+  if (!source) return null;
+  return (
+    <div className="video-embed">
+      {source.kind === 'iframe' ? (
+        <iframe
+          src={source.src}
+          title={title}
+          loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allow="encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+        />
+      ) : (
+        <video src={source.src} controls preload="metadata" aria-label={title} />
+      )}
+    </div>
+  );
+}
+
+/** Long user text clamped to three lines in cards, with an accessible expand/collapse toggle. */
+export function ExpandableText({text, className = 'tiny'}: {text: string; className?: string}) {
+  const {t} = useApp();
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  if (!text) return null;
+  const long = text.length > 80 || text.includes('\n');
+  return (
+    <div className="expandable">
+      <p id={id} className={`${className} text-pre${long && !open ? ' clamp-3' : ''}`}>
+        {text}
+      </p>
+      {long && (
+        <button
+          type="button"
+          className="link-btn"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen(value => !value)}
+        >
+          {t(open ? 'app.showLess' : 'app.showMore')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Secondary card details behind a toggle (interview 2 policy: cards with expandable details). */
+export function Disclosure({
+  label,
+  children,
+  defaultOpen = false,
+}: {
+  label: string;
+  children: ReactNode;
+  defaultOpen?: boolean;
+}) {
+  const {t} = useApp();
+  const [open, setOpen] = useState(defaultOpen);
+  const id = useId();
+  return (
+    <div className={`disclosure${open ? ' open' : ''}`}>
+      <button
+        type="button"
+        className="disclosure-toggle"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(value => !value)}
+      >
+        <Icon name="chevron" className="disclosure-icon" />
+        <span>{t(label)}</span>
+      </button>
+      <div id={id} className="disclosure-body" hidden={!open}>
+        {children}
+      </div>
+    </div>
   );
 }
 

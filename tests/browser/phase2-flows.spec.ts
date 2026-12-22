@@ -59,7 +59,7 @@ test('end-to-end Phase 2 student and company workflows across roles', async ({pa
   await page.goto('/company/applications');
   await expect(page.getByText('E2E Portfolio Application')).toBeVisible();
   await page.getByLabel('Cập nhật trạng thái xét tuyển').first().selectOption('interview');
-  await page.getByLabel('Lịch phỏng vấn / trao đổi').first().fill('2027-01-20T10:00');
+  await page.getByLabel('Lịch phỏng vấn', {exact: true}).first().fill('2027-01-20T10:00');
   await page.getByRole('button', {name: 'Lưu'}).first().click();
   await expect(page.getByRole('status')).toContainText('Đã cập nhật trạng thái ứng tuyển');
 

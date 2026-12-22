@@ -231,11 +231,15 @@ export function InvitationDetail() {
     <>
       <Heading title="スカウト詳細" />
       <p className="muted">
-        {t('受信日')}: <DateTime value={scout.createdAt} />
+        {t('受信日')}
+        {t('app.colon')}
+        <DateTime value={scout.createdAt} />
         {scout.status !== 'pending' && (
           <>
             {' · '}
-            {t('scouts.repliedAt')}: <DateTime value={scout.updatedAt} />
+            {t('scouts.repliedAt')}
+            {t('app.colon')}
+            <DateTime value={scout.updatedAt} />
           </>
         )}
       </p>

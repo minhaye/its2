@@ -1,6 +1,15 @@
 import {useEffect} from 'react';
 import {Link, useNavigate, useSearchParams} from 'react-router-dom';
-import {ButtonLink, DateTime, DeadlineBadge, ExternalLink, Heading, Status, isSafeHttpUrl} from '../components/ui';
+import {
+  ButtonLink,
+  DateTime,
+  DeadlineBadge,
+  ExternalLink,
+  Heading,
+  ScheduleDateTime,
+  Status,
+  isSafeHttpUrl,
+} from '../components/ui';
 import {isListingOpen} from '../features/matching/engine';
 import {applicationGuidanceKey, interviewInstant} from '../features/applications/interview';
 import type {ApplicationModel} from '../features/types';
@@ -33,11 +42,18 @@ function StatusTimeline({app}: {app: ApplicationModel}) {
       </ol>
       <ul className="timeline">
         <li>
-          <span className="muted">{t('applications.appliedAt')}:</span> <DateTime value={app.createdAt} />
+          <span className="muted">
+            {t('applications.appliedAt')}
+            {t('app.colon')}
+          </span>
+          <DateTime value={app.createdAt} />
         </li>
         <li>
-          <span className="muted">{t('applications.lastUpdated')}:</span> <DateTime value={app.updatedAt || app.createdAt} />{' '}
-          <Status value={app.status} context="application" />
+          <span className="muted">
+            {t('applications.lastUpdated')}
+            {t('app.colon')}
+          </span>
+          <DateTime value={app.updatedAt || app.createdAt} />
         </li>
       </ul>
     </div>
@@ -45,7 +61,7 @@ function StatusTimeline({app}: {app: ApplicationModel}) {
 }
 
 export default function Applications() {
-  const {user, studentBundle, applications, companies, internships, withdrawApplication, ensureConversation, t} =
+  const {user, studentBundle, applications, companies, internships, tasks, withdrawApplication, ensureConversation, t} =
     useApp();
   const navigate = useNavigate();
   const [query] = useSearchParams();
@@ -88,6 +104,10 @@ export default function Applications() {
           const canWithdraw = STUDENT_WITHDRAWABLE_STATUSES.includes(app.status);
           const guidance = applicationGuidanceKey(app);
           const isUpcoming = guidance === 'applications.guidance.interview';
+          // Interview 2 policy (practical tasks ③): show the tasks of this listing with the application.
+          const relatedTasks = tasks.filter(
+            task => task.internshipId === app.internshipId && task.studentId === app.studentId,
+          );
 
           return (
             <section
@@ -110,7 +130,7 @@ export default function Applications() {
                   {listing && !isListingOpen(listing) && (
                     <DeadlineBadge deadline={listing.applicationDeadline} status={listing.status} />
                   )}
-                  <Status value={app.status} context="application" />
+                  <Status value={app.status} context="application" interviewAt={app.interviewAt} />
                 </div>
               </div>
 
@@ -121,7 +141,7 @@ export default function Applications() {
                   <>
                     <dt>{t(isUpcoming ? 'applications.interviewSchedule' : 'applications.recordedInterview')}</dt>
                     <dd>
-                      <DateTime value={app.interviewAt} />
+                      <ScheduleDateTime value={app.interviewAt} />
                     </dd>
                   </>
                 )}
@@ -151,7 +171,31 @@ export default function Applications() {
                     <dd className="text-pre">{app.companyFeedback}</dd>
                   </>
                 )}
-                <dt>{t('applications.coverMessage')}</dt>
+                {relatedTasks.length > 0 && (
+                  <>
+                    <dt>{t('applications.relatedTasks')}</dt>
+                    <dd>
+                      <ul className="plain-list">
+                        {relatedTasks.map(task => (
+                          <li key={task.id}>
+                            <Link to={`/tasks?id=${encodeURIComponent(task.id)}`}>{task.title}</Link>{' '}
+                            <Status value={task.status} context="task" />
+                            {task.feedback && (
+                              <div className="tiny">
+                                <span className="muted">
+                                  {t('applications.taskFeedback')}
+                                  {t('app.colon')}
+                                </span>
+                                <span className="text-pre">{task.feedback}</span>
+                              </div>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </dd>
+                  </>
+                )}
+                <dt>{t('applications.coverMessageLabel')}</dt>
                 <dd className="text-pre">{app.coverMessage}</dd>
                 <dt>{t('プロジェクト')}</dt>
                 <dd>
@@ -174,7 +218,7 @@ export default function Applications() {
                       })}
                     </div>
                   ) : (
-                    <span className="tiny muted">{t('未設定')}</span>
+                    <span className="tiny muted">{t('applications.noProjectSelected')}</span>
                   )}
                 </dd>
               </dl>

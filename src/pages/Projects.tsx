@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {Link, useNavigate, useSearchParams} from 'react-router-dom';
+import PortfolioNav from '../components/PortfolioNav';
 import {
   ButtonLink,
   Field,
@@ -70,6 +71,7 @@ export default function Projects() {
 
   return (
     <>
+      <PortfolioNav />
       <Heading title="プロジェクト管理" description="授業の課題や個人制作も紹介できます。">
         <div className="btn-group">
           <ButtonLink to="/projects?newAchievement=1">{t('portfolio.addAchievement')}</ButtonLink>
@@ -94,7 +96,9 @@ export default function Projects() {
                       <span key={pid}>
                         {i > 0 ? ', ' : ''}
                         <Link to={`/projects?edit=${encodeURIComponent(pid)}`}>
-                          {t('portfolio.completeProject')}: {projectMap.get(pid)?.title || pid}
+                          {t('portfolio.completeProject')}
+                          {t('app.colon')}
+                          {projectMap.get(pid)?.title || pid}
                         </Link>
                       </span>
                     ))
@@ -194,7 +198,9 @@ ${t('projects.deleteLosesEvidence', {
                 )}
                 {missing.length ? (
                   <p className="missing-list">
-                    {t('portfolio.missingFields')}: {missing.map(key => t(key)).join(' / ')}{' '}
+                    {t('portfolio.missingFields')}
+                    {t('app.colon')}
+                    {missing.map(key => t(key)).join(t('app.listSeparator'))}{' '}
                     <Link to={`/projects?edit=${encodeURIComponent(project.id)}`}>{t('portfolio.completeProject')}</Link>
                   </p>
                 ) : (
@@ -367,7 +373,7 @@ function ProjectForm({project, preselectSkill}: {project?: ProjectModel; presele
           onChange={setRole}
           required
           maxLength={200}
-          placeholder="例: UI設計、API開発"
+          placeholder="例：UI設計、API開発"
         />
         <Field
           name="periodLabel"

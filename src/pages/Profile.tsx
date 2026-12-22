@@ -1,12 +1,15 @@
 import {useMemo, useState, type FormEvent} from 'react';
 import {useNavigate} from 'react-router-dom';
+import PortfolioNav from '../components/PortfolioNav';
 import {Avatar, ButtonLink, Field, Heading, PageState, ProgressBar} from '../components/ui';
 import {
   DURATION_OPTIONS,
   INDUSTRY_OPTIONS,
   LOCATION_OPTIONS,
   getSkillLabel,
+  groupBySkillCategory,
 } from '../features/skills/catalog';
+import {ROLE_OPTIONS, combineRoles, splitStoredRoles} from '../features/students/roles';
 import {computeStudentCompleteness, PROFILE_TEMPLATES, type ProfileTemplate} from '../features/students/templates';
 import type {AuthSessionUser, StudentProfileModel, StudentSkillItem} from '../features/types';
 import type {DbDurationPreference, DbPortfolioVisibility, DbWorkMode} from '../lib/database.types';
@@ -63,6 +66,8 @@ export default function Profile() {
 }
 
 const LEVELS = [1, 2, 3, 4, 5] as const;
+/** Chips shown per skill category before "show all" (interview 2, F1 ②④). */
+const SKILL_PREVIEW_PER_CATEGORY = 6;
 
 function ProfileForm({
   initialProfile,
@@ -86,7 +91,9 @@ function ProfileForm({
     academicYear: initialProfile.academicYear,
     careerGoal: initialProfile.careerGoal,
     bio: initialProfile.bio,
-    desiredRolesText: initialProfile.desiredRoles.join(', '),
+    // Predefined role keys are chips; anything else is the free "other roles" text.
+    desiredRoleKeys: splitStoredRoles(initialProfile.desiredRoles).keys,
+    desiredRolesText: splitStoredRoles(initialProfile.desiredRoles).custom.join(language === 'vi' ? ', ' : '、'),
     desiredIndustries: initialProfile.desiredIndustries as string[],
     preferredLocations: initialProfile.preferredLocations as string[],
     preferredWorkModes: initialProfile.preferredWorkModes as DbWorkMode[],
@@ -107,6 +114,7 @@ function ProfileForm({
     academicYear,
     careerGoal,
     bio,
+    desiredRoleKeys,
     desiredRolesText,
     desiredIndustries,
     preferredLocations,
@@ -132,6 +140,7 @@ function ProfileForm({
   const setCareerGoal = setter('careerGoal');
   const setBio = setter('bio');
   const setDesiredRolesText = setter('desiredRolesText');
+  const setDesiredRoleKeys = setter('desiredRoleKeys');
   const setDesiredIndustries = setter('desiredIndustries');
   const setPreferredLocations = setter('preferredLocations');
   const setPreferredWorkModes = setter('preferredWorkModes');
@@ -144,6 +153,7 @@ function ProfileForm({
   const setStudentSkills = (next: StudentSkillItem[] | ((prev: StudentSkillItem[]) => StudentSkillItem[])) =>
     draft.update(prev => ({...prev, studentSkills: typeof next === 'function' ? next(prev.studentSkills) : next}));
   const [skillFilter, setSkillFilter] = useState('');
+  const [showAllSkills, setShowAllSkills] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const completeness = useMemo(
@@ -158,7 +168,7 @@ function ProfileForm({
           academicYear,
           careerGoal,
           bio,
-          desiredRoles: desiredRolesText.split(/[,，、;；]/).map(v => v.trim()).filter(Boolean),
+          desiredRoles: combineRoles(desiredRoleKeys, desiredRolesText),
           desiredIndustries,
           preferredLocations,
           preferredWorkModes,
@@ -176,6 +186,7 @@ function ProfileForm({
       bio,
       careerGoal,
       desiredIndustries,
+      desiredRoleKeys,
       desiredRolesText,
       durationPreference,
       fullName,
@@ -195,7 +206,12 @@ function ProfileForm({
   }
 
   const hasDraftContent = Boolean(
-    major.trim() || careerGoal.trim() || bio.trim() || desiredRolesText.trim() || studentSkills.length,
+    major.trim() ||
+      careerGoal.trim() ||
+      bio.trim() ||
+      desiredRolesText.trim() ||
+      desiredRoleKeys.length ||
+      studentSkills.length,
   );
 
   function applyTemplate(tpl: ProfileTemplate) {
@@ -204,7 +220,9 @@ function ProfileForm({
     setMajor(language === 'vi' ? tpl.majorVi : tpl.majorJa);
     setCareerGoal(language === 'vi' ? tpl.careerGoalVi : tpl.careerGoalJa);
     setBio(language === 'vi' ? tpl.bioVi : tpl.bioJa);
-    setDesiredRolesText(tpl.desiredRoles.join(', '));
+    const templateRoles = splitStoredRoles(tpl.desiredRoles);
+    setDesiredRoleKeys(templateRoles.keys);
+    setDesiredRolesText(templateRoles.custom.join(', '));
     setDesiredIndustries(tpl.desiredIndustries);
     setPreferredWorkModes(tpl.preferredWorkModes);
     setDurationPreference(tpl.durationPreference);
@@ -276,10 +294,7 @@ function ProfileForm({
     }
     setSaving(true);
     try {
-      const desiredRoles = desiredRolesText
-        .split(/[,，、;；]/)
-        .map(s => s.trim())
-        .filter(Boolean);
+      const desiredRoles = combineRoles(desiredRoleKeys, desiredRolesText);
       const ok = await saveStudentProfile(
         {
           fullName: trimmedName,
@@ -311,6 +326,8 @@ function ProfileForm({
     }
   }
 
+  const searchingSkills = skillFilter.trim().length > 0;
+  const categoryById = new Map(skillCatalog.map(sk => [sk.id, sk.category]));
   const filteredCatalog = skillCatalog.filter(sk => {
     if (studentSkills.some(s => s.skillId === sk.id)) return false;
     const q = skillFilter.trim().toLowerCase();
@@ -325,6 +342,7 @@ function ProfileForm({
 
   return (
     <>
+      <PortfolioNav />
       <Heading
         title="プロフィール編集"
         description="経験がなくても登録できます。得意なことや学びたいことを紹介しましょう。"
@@ -447,13 +465,33 @@ function ProfileForm({
             </select>
           </div>
 
+          <div className="field full">
+            <label id="profile-roles-label">{t('profile.desiredRoles')}</label>
+            <div className="chip-grid" role="group" aria-labelledby="profile-roles-label">
+              {ROLE_OPTIONS.map(role => {
+                const selected = desiredRoleKeys.includes(role.value);
+                return (
+                  <button
+                    key={role.value}
+                    type="button"
+                    aria-pressed={selected}
+                    className={`chip-toggle${selected ? ' selected' : ''}`}
+                    onClick={() => toggleValue(desiredRoleKeys, role.value, setDesiredRoleKeys)}
+                  >
+                    {language === 'vi' ? role.labelVi : role.labelJa}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <Field
             name="desiredRoles"
-            label="profile.desiredRoles"
+            label="profile.desiredRolesOther"
             value={desiredRolesText}
             onChange={setDesiredRolesText}
             maxLength={250}
-            placeholder="Web Frontend Intern, QA Intern"
+            placeholder="profile.desiredRolesOtherPlaceholder"
           />
 
           <div className="field">
@@ -586,24 +624,68 @@ function ProfileForm({
             <input
               type="search"
               placeholder={t('profile.skillSearch')}
+              aria-label={t('profile.skillSearch')}
               value={skillFilter}
               onChange={event => setSkillFilter(event.target.value)}
             />
-            <div className="chip-grid" style={{marginTop: '8px'}}>
-              {filteredCatalog.slice(0, 14).map(sk => (
-                <button
-                  key={sk.id}
-                  type="button"
-                  className="chip-toggle"
-                  onClick={() => addSkill(sk.id)}
-                >
-                  + {language === 'vi' ? sk.labelVi : sk.labelJa}
-                </button>
-              ))}
-            </div>
+            {(() => {
+              const sections = groupBySkillCategory(filteredCatalog, sk => sk.category);
+              let hiddenCount = 0;
+              const limited = sections.map(section => ({
+                ...section,
+                categories: section.categories.map(entry => {
+                  const shown = searchingSkills || showAllSkills ? entry.items : entry.items.slice(0, SKILL_PREVIEW_PER_CATEGORY);
+                  hiddenCount += entry.items.length - shown.length;
+                  return {...entry, shown};
+                }),
+              }));
+              return (
+                <div className="skill-picker">
+                  {limited.length === 0 ? (
+                    <p className="tiny muted">{t(searchingSkills ? 'skills.noMatch' : 'skills.allAdded')}</p>
+                  ) : (
+                    limited.map(section => (
+                      <div className="skill-picker-group" key={section.group}>
+                        <p className="skill-picker-title">{t(`skills.group.${section.group}`)}</p>
+                        {section.categories.map(entry => (
+                          <div className="skill-picker-row" key={entry.category}>
+                            <span className="skill-picker-category">{t(`skills.category.${entry.category}`)}</span>
+                            <div className="chip-grid">
+                              {entry.shown.map(sk => (
+                                <button
+                                  key={sk.id}
+                                  type="button"
+                                  className="chip-toggle"
+                                  onClick={() => addSkill(sk.id)}
+                                >
+                                  + {language === 'vi' ? sk.labelVi : sk.labelJa}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ))
+                  )}
+                  {!searchingSkills && (hiddenCount > 0 || showAllSkills) && (
+                    <button
+                      type="button"
+                      className="link-btn"
+                      aria-expanded={showAllSkills}
+                      onClick={() => setShowAllSkills(value => !value)}
+                    >
+                      {showAllSkills ? t('skills.showFewer') : t('skills.showAll', {n: hiddenCount})}
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
             {studentSkills.length > 0 && (
               <div className="skill-editor-list">
-                {studentSkills.map(item => (
+                {groupBySkillCategory(studentSkills, item => categoryById.get(item.skillId)).map(section => (
+                  <div className="skill-editor-group" key={section.group}>
+                    <p className="skill-picker-title">{t(`skills.group.${section.group}`)}</p>
+                {section.categories.flatMap(entry => entry.items).map(item => (
                   <div className="skill-editor-row" key={item.skillId}>
                     <strong>{getSkillLabel(item.skillId, language, skillCatalog)}</strong>
                     <select
@@ -655,6 +737,8 @@ function ProfileForm({
                       value={item.note}
                       onChange={e => updateSkillItem(item.skillId, {note: e.target.value})}
                     />
+                  </div>
+                ))}
                   </div>
                 ))}
               </div>

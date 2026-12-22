@@ -1,16 +1,27 @@
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {Link, useNavigate, useSearchParams} from 'react-router-dom';
-import {ButtonLink, DateTime, FieldError, Heading, ScoreRing, Status} from '../../components/ui';
-import {interviewDateError, interviewLocationError} from '../../features/applications/interview';
+import {
+  ButtonLink,
+  DateTime,
+  ExternalLink,
+  FieldError,
+  Heading,
+  ScheduleDateTime,
+  ScoreRing,
+  Status,
+  isSafeHttpUrl,
+} from '../../components/ui';
+import {interviewDateError, interviewInstant, interviewLocationError} from '../../features/applications/interview';
 import {computeMatch} from '../../features/matching/engine';
 import type {ApplicationModel} from '../../features/types';
 import {ALLOWED_COMPANY_TRANSITIONS} from '../../lib/backend';
 import type {DbApplicationStatus} from '../../lib/database.types';
 import {useApp} from '../../state/AppContext';
 import {isoToLocalInput, localInputToIso} from '../../lib/formUtils';
+import {viewerZoneLabel} from '../../lib/dateFormat';
 
 export default function CompanyApplications() {
-  const {user, applications, visibleStudents, internships, ensureConversation, t} = useApp();
+  const {user, applications, visibleStudents, internships, tasks, ensureConversation, t} = useApp();
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const focusId = query.get('id') || '';
@@ -128,12 +139,58 @@ export default function CompanyApplications() {
                 </div>
                 <div className="btn-group">
                   {match && <ScoreRing score={match.score} label={t('matching.scoreLabel')} />}
-                  <Status value={app.status} context="application" />
+                  <Status value={app.status} context="application" interviewAt={app.interviewAt} />
                 </div>
               </div>
 
               <dl className="kv">
-                <dt>{t('applications.coverMessage')}</dt>
+                {Number.isFinite(interviewInstant(app.interviewAt)) && (
+                  <>
+                    <dt>{t('applications.interviewSchedule')}</dt>
+                    <dd>
+                      <ScheduleDateTime value={app.interviewAt} />
+                    </dd>
+                  </>
+                )}
+                {app.interviewLocation && (
+                  <>
+                    <dt>{t('applications.interviewLocation')}</dt>
+                    <dd>
+                      {isSafeHttpUrl(app.interviewLocation) ? (
+                        <ExternalLink url={app.interviewLocation}>{app.interviewLocation}</ExternalLink>
+                      ) : (
+                        <span className="text-pre">{app.interviewLocation}</span>
+                      )}
+                    </dd>
+                  </>
+                )}
+                {(() => {
+                  // Interview 2 policy (practical tasks ③): tasks for this student and listing.
+                  const relatedTasks = tasks.filter(
+                    task => task.studentId === app.studentId && task.internshipId === app.internshipId,
+                  );
+                  if (!relatedTasks.length) return null;
+                  return (
+                    <>
+                      <dt>{t('applications.relatedTasks')}</dt>
+                      <dd>
+                        <ul className="plain-list">
+                          {relatedTasks.map(task => (
+                            <li key={task.id}>
+                              <Link
+                                to={`/company/tasks?student=${encodeURIComponent(task.studentId)}&internship=${encodeURIComponent(task.internshipId)}`}
+                              >
+                                {task.title}
+                              </Link>{' '}
+                              <Status value={task.status} context="task" />
+                            </li>
+                          ))}
+                        </ul>
+                      </dd>
+                    </>
+                  );
+                })()}
+                <dt>{t('applications.coverMessageLabel')}</dt>
                 <dd className="text-pre">{app.coverMessage}</dd>
                 <dt>{t('プロジェクト')}</dt>
                 <dd>
@@ -156,7 +213,7 @@ export default function CompanyApplications() {
                       })}
                     </div>
                   ) : (
-                    <span className="tiny muted">{t('未設定')}</span>
+                    <span className="tiny muted">{t('applications.noProjectSelected')}</span>
                   )}
                 </dd>
               </dl>
@@ -285,7 +342,11 @@ function ApplicationStatusForm({application}: {application: ApplicationModel}) {
             setLocationError(undefined);
           }}
         />
-        <span className="tiny muted" id={dateHintId}>{t('applications.interviewDateHint')}</span>
+        <span className="tiny muted" id={dateHintId}>
+          {t('applications.interviewDateHint')}
+          <br />
+          {t('time.inputZoneHint', {zone: viewerZoneLabel()})}
+        </span>
         {dateError && <FieldError id={dateErrorId}>{t(dateError)}</FieldError>}
       </div>}
       {status === 'interview' && <div className="field">

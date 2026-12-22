@@ -1,10 +1,21 @@
 import {useMemo} from 'react';
 import {Link, useParams, useSearchParams} from 'react-router-dom';
-import {Avatar, ButtonLink, DateOnly, DeadlineBadge, ExternalLink, Heading, NotFound, SkillBadges} from '../components/ui';
+import {
+  Avatar,
+  ButtonLink,
+  DateOnly,
+  DeadlineBadge,
+  ExpandableText,
+  ExternalLink,
+  Heading,
+  NotFound,
+  SkillBadges,
+} from '../components/ui';
 import {isListingOpen} from '../features/matching/engine';
 import {
   INDUSTRY_OPTIONS,
   LOCATION_OPTIONS,
+  getCompanySizeLabel,
   getDurationLabel,
   getIndustryLabel,
   getLocationLabel,
@@ -160,7 +171,7 @@ function CompanyCard({company, openCount}: {company: CompanyModel; openCount: nu
           {openCount ? t('companies.openListings', {count: openCount}) : t('company.statusClosed')}
         </span>
       </div>
-      {company.description && <p className="tiny text-pre">{company.description}</p>}
+      <ExpandableText text={company.description} />
       <CultureTags tags={company.cultureTags} />
       <div className="button-row">
         <ButtonLink to={path} small primary>
@@ -212,13 +223,13 @@ export function CompanyPublicDetail() {
             </>
           )}
           <dt>{t('company.sizeBand')}</dt>
-          <dd>{company.sizeBand || t('未設定')}</dd>
+          <dd>{company.sizeBand ? getCompanySizeLabel(company.sizeBand, language) : t('common.undisclosed')}</dd>
           <dt>{t('company.description')}</dt>
-          <dd className="text-pre">{company.description || t('未入力')}</dd>
+          <dd className="text-pre">{company.description || t('common.undisclosed')}</dd>
           <dt>{t('company.workEnvironment')}</dt>
-          <dd className="text-pre">{company.workEnvironment || t('未入力')}</dd>
+          <dd className="text-pre">{company.workEnvironment || t('common.undisclosed')}</dd>
           <dt>{t('companies.culture')}</dt>
-          <dd>{company.cultureTags.length ? <CultureTags tags={company.cultureTags} /> : t('未入力')}</dd>
+          <dd>{company.cultureTags.length ? <CultureTags tags={company.cultureTags} /> : t('common.undisclosed')}</dd>
           {company.websiteUrl && (
             <>
               <dt>{t('company.website')}</dt>
@@ -268,7 +279,9 @@ export function CompanyPublicDetail() {
                     </h3>
                     <span className="tiny muted">
                       {getLocationLabel(item.location, language)} · {getDurationLabel(item.duration, language)} ·{' '}
-                      {t('company.deadline')}: <DateOnly value={item.applicationDeadline} />
+                      {t('company.deadline')}
+                      {t('app.colon')}
+                      <DateOnly value={item.applicationDeadline} />
                     </span>
                   </div>
                   <DeadlineBadge deadline={item.applicationDeadline} status={item.status} />

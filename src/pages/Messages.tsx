@@ -1,5 +1,5 @@
-import {useEffect, useRef, useState, type FormEvent} from 'react';
-import {useNavigate, useSearchParams} from 'react-router-dom';
+import {useEffect, useRef, useState, type FormEvent, type KeyboardEvent} from 'react';
+import {Link, useNavigate, useSearchParams} from 'react-router-dom';
 import {DateTime, Heading} from '../components/ui';
 import type {ConversationModel, MessageModel} from '../features/types';
 import {notificationTitleKey} from '../lib/i18n';
@@ -118,12 +118,46 @@ export default function Messages() {
     return internshipMap.get(conv.internshipId)?.title || t('applications.unavailableListing');
   }
 
+  /**
+   * Interview 2 policy F4 ③: from the conversation, open the listing and what the student sent
+   * (application with its selected projects, or the scout) without leaving the context.
+   */
+  function threadLinks(conv: ConversationModel): Array<{to: string; label: string}> {
+    const links: Array<{to: string; label: string}> = [];
+    const sameThread = (item: {studentId: string; companyId: string; internshipId: string}) =>
+      item.studentId === conv.studentId && item.companyId === conv.companyId && item.internshipId === conv.internshipId;
+    const app = applications.find(sameThread);
+    const scout = scouts.find(sameThread);
+    if (user?.role === 'student') {
+      if (conv.internshipId && internshipMap.has(conv.internshipId)) {
+        links.push({to: `/internships/${encodeURIComponent(conv.internshipId)}`, label: 'messages.viewListing'});
+      }
+      if (app) links.push({to: `/applications?id=${encodeURIComponent(app.id)}`, label: 'messages.viewApplication'});
+      if (scout) links.push({to: `/invitations/${encodeURIComponent(scout.id)}`, label: 'messages.viewScout'});
+    } else {
+      links.push({to: `/portfolio?student=${encodeURIComponent(conv.studentId)}`, label: 'messages.viewPortfolio'});
+      if (app) links.push({to: `/company/applications?id=${encodeURIComponent(app.id)}`, label: 'messages.viewApplication'});
+      if (scout) links.push({to: '/company/scouts', label: 'messages.viewScout'});
+    }
+    return links;
+  }
+
   // Task 14 ①: sending needs an application to this listing (any status) or an accepted scout.
   function canSend(conv: ConversationModel): boolean {
     if (!conv.internshipId) return false;
     const sameThread = (item: {studentId: string; companyId: string; internshipId: string}) =>
       item.studentId === conv.studentId && item.companyId === conv.companyId && item.internshipId === conv.internshipId;
     return applications.some(sameThread) || scouts.some(s => sameThread(s) && s.status === 'accepted');
+  }
+
+  // Enter inserts a line break (Japanese business messages are multi-line); Ctrl/⌘ + Enter sends.
+  // Never send while an IME is composing, so confirming a kana-kanji conversion is safe.
+  function handleComposerKey(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (event.ctrlKey || event.metaKey) {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
+    }
   }
 
   async function handleSend(event: FormEvent) {
@@ -248,6 +282,15 @@ export default function Messages() {
             <div className="chat-pane-head">
               {partnerLabel(activeConv)}
               <div className="tiny muted">{listingLabel(activeConv)}</div>
+              {threadLinks(activeConv).length > 0 && (
+                <nav className="chat-context-links" aria-label={t('messages.contextLinks')}>
+                  {threadLinks(activeConv).map(link => (
+                    <Link key={link.to} to={link.to} className="btn small">
+                      {t(link.label)}
+                    </Link>
+                  ))}
+                </nav>
+              )}
             </div>
             <div className="chat-messages" ref={listRef}>
               {loadFailed ? (
@@ -283,17 +326,24 @@ export default function Messages() {
             </div>
             {composerEnabled ? (
               <form className="chat-compose" onSubmit={handleSend}>
-                <input
-                  type="text"
+                <textarea
+                  rows={3}
                   aria-label={t('messages.inputPlaceholder')}
+                  aria-describedby="chat-compose-hint"
                   placeholder={t('messages.inputPlaceholder')}
                   value={draft}
                   maxLength={2000}
+                  onKeyDown={handleComposerKey}
                   onChange={e => setDrafts(prev => ({...prev, [activeConv.id]: e.target.value}))}
                 />
-                <button type="submit" className="btn primary small" disabled={sending || !draft.trim()}>
-                  {t('messages.send')}
-                </button>
+                <div className="chat-compose-actions">
+                  <span id="chat-compose-hint" className="tiny muted">
+                    {t('messages.sendShortcut')}
+                  </span>
+                  <button type="submit" className="btn primary small" disabled={sending || !draft.trim()}>
+                    {t('messages.send')}
+                  </button>
+                </div>
               </form>
             ) : (
               <p className="chat-compose tiny muted">{t('messages.readOnly')}</p>

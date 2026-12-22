@@ -604,3 +604,23 @@ describe('condition data and presentation dates (Task 09 ⑤, Task 10 ⑦)', () 
     expect(dayAfter.unmetConditions).toContain('availability_mismatch');
   });
 });
+
+describe('desired role keys (interview 2, F1 ④)', () => {
+  it('recognises a predefined role key through its ja / vi / en aliases, with no score change', () => {
+    const studentSkills = [skill(A), skill(B), skill(C)];
+    const jaTitle = {...baseInternship, title: 'UI/UX・フロントエンド改善インターン'};
+    const viTitle = {...baseInternship, title: 'Thực tập sinh lập trình web'};
+    const byKey = match({studentSkills, internship: jaTitle, student: {...baseStudent, desiredRoles: ['frontend']}});
+    const none = match({studentSkills, internship: jaTitle, student: {...baseStudent, desiredRoles: []}});
+    expect(byKey.desiredRoleMatch).toBe(true);
+    expect(byKey.reasons.map(r => r.code)).toContain('desired_role_match');
+    expect(byKey.score).toBe(none.score);
+    expect(match({studentSkills, internship: viTitle, student: {...baseStudent, desiredRoles: ['frontend']}}).desiredRoleMatch).toBe(true);
+  });
+
+  it('does not match an unrelated key, and keeps matching custom free-text roles as written', () => {
+    const studentSkills = [skill(A), skill(B), skill(C)];
+    expect(match({studentSkills, student: {...baseStudent, desiredRoles: ['qa']}}).desiredRoleMatch).toBe(false);
+    expect(match({studentSkills, student: {...baseStudent, desiredRoles: ['Frontend Intern']}}).desiredRoleMatch).toBe(true);
+  });
+});

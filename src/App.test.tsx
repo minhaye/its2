@@ -438,7 +438,7 @@ describe('Phase 2 Student & Company Platform', () => {
     });
     const statusSelect = screen.getAllByLabelText('Cập nhật trạng thái xét tuyển')[0];
     await user.selectOptions(statusSelect, 'interview');
-    await user.type(screen.getAllByLabelText('Lịch phỏng vấn / trao đổi')[0], '2027-01-20T10:00');
+    await user.type(screen.getAllByLabelText('Lịch phỏng vấn')[0], '2027-01-20T10:00');
     await user.click(screen.getAllByRole('button', {name: 'Lưu'})[0]);
     await waitFor(() => {
       expect(screen.getByRole('status')).toHaveTextContent('Đã cập nhật trạng thái ứng tuyển');
@@ -565,14 +565,14 @@ describe('Phase 2 Student & Company Platform', () => {
     const statusSelect = screen.getAllByLabelText('Cập nhật trạng thái xét tuyển')[0];
     await companyView.user.selectOptions(statusSelect, 'interview');
     await companyView.user.click(screen.getAllByRole('button', {name: 'Lưu'})[0]);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Vui lòng nhập ngày giờ khi chuyển sang Lịch phỏng vấn');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Vui lòng nhập ngày giờ khi chuyển sang "Phỏng vấn"');
 
-    await companyView.user.type(screen.getAllByLabelText('Lịch phỏng vấn / trao đổi')[0], '2020-01-01T10:00');
+    await companyView.user.type(screen.getAllByLabelText('Lịch phỏng vấn')[0], '2020-01-01T10:00');
     await companyView.user.click(screen.getAllByRole('button', {name: 'Lưu'})[0]);
     expect(await screen.findByRole('alert')).toHaveTextContent('Vui lòng chọn thời gian phỏng vấn trong tương lai');
 
-    await companyView.user.clear(screen.getAllByLabelText('Lịch phỏng vấn / trao đổi')[0]);
-    await companyView.user.type(screen.getAllByLabelText('Lịch phỏng vấn / trao đổi')[0], '2027-01-20T10:00');
+    await companyView.user.clear(screen.getAllByLabelText('Lịch phỏng vấn')[0]);
+    await companyView.user.type(screen.getAllByLabelText('Lịch phỏng vấn')[0], '2027-01-20T10:00');
     await companyView.user.type(screen.getAllByLabelText('Địa điểm / Link phỏng vấn')[0], 'javascript:alert(1)');
     await companyView.user.click(screen.getAllByRole('button', {name: 'Lưu'})[0]);
     expect(await screen.findByRole('alert')).toHaveTextContent('không chấp nhận giao thức URL không an toàn');

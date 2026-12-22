@@ -117,7 +117,7 @@ export default function Layout() {
       items.find(item => item.path === location.pathname)?.label ||
       studentDetailTitles.find(([prefix]) => location.pathname.startsWith(prefix))?.[1] ||
       'app.title';
-    document.title = `${t(label)} | ${t('app.title')} MVP Phase 2`;
+    document.title = `${t(label)} | ${t('app.title')}`;
   }, [location.pathname, language, t, navGroups]);
 
   // New page → start at the top. Layout effects run before the pages' passive effects,

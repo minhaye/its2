@@ -8,6 +8,8 @@ export default function CompanyTasksAndEvals() {
     user,
     internships,
     visibleStudents,
+    applications,
+    scouts,
     tasks,
     evaluations,
     createPracticalTask,
@@ -18,11 +20,33 @@ export default function CompanyTasksAndEvals() {
   const [query] = useSearchParams();
 
   const myListings = internships.filter(j => j.companyId === user?.companyId);
+  // Tasks and evaluations are only for students in an active selection with this company:
+  // an application that is not withdrawn or rejected, or an accepted scout (the server also
+  // requires an application or scout connection). Each student maps to those listings.
+  const connections = new Map<string, Set<string>>();
+  const connect = (sid: string, iid: string) => {
+    if (!connections.has(sid)) connections.set(sid, new Set());
+    connections.get(sid)!.add(iid);
+  };
+  for (const app of applications) {
+    if (app.companyId === user?.companyId && app.status !== 'withdrawn' && app.status !== 'rejected') {
+      connect(app.studentId, app.internshipId);
+    }
+  }
+  for (const scout of scouts) {
+    if (scout.companyId === user?.companyId && scout.status === 'accepted') connect(scout.studentId, scout.internshipId);
+  }
+  const connectedStudents = visibleStudents.filter(s => connections.has(s.profile.userId));
+  const listingsFor = (sid: string) => myListings.filter(j => connections.get(sid)?.has(j.id));
+
+  const queryStudent = query.get('student') || '';
   const [studentId, setStudentId] = useState(
-    query.get('student') || visibleStudents[0]?.profile.userId || '',
+    connections.has(queryStudent) ? queryStudent : connectedStudents[0]?.profile.userId || '',
   );
+  const studentListings = listingsFor(studentId);
+  const queryInternship = query.get('internship') || '';
   const [internshipId, setInternshipId] = useState(
-    query.get('internship') || myListings[0]?.id || '',
+    studentListings.some(j => j.id === queryInternship) ? queryInternship : studentListings[0]?.id || '',
   );
 
   // Task form state
@@ -41,10 +65,15 @@ export default function CompanyTasksAndEvals() {
   const [communication, setCommunication] = useState(existingEval?.communication || 3);
   const [evalComment, setEvalComment] = useState(existingEval?.comment || '');
 
+  // Data can arrive after the first render; keep the selection on a connected student and
+  // one of that student's listings.
+  const firstConnectedId = connectedStudents[0]?.profile.userId || '';
+  const studentListingIds = studentListings.map(j => j.id).join(',');
   useEffect(() => {
-    if (!studentId && visibleStudents[0]) setStudentId(visibleStudents[0].profile.userId);
-    if (!internshipId && myListings[0]) setInternshipId(myListings[0].id);
-  }, [internshipId, myListings, studentId, visibleStudents]);
+    if (!connections.has(studentId) && firstConnectedId) setStudentId(firstConnectedId);
+    const ids = studentListingIds ? studentListingIds.split(',') : [];
+    if (!ids.includes(internshipId)) setInternshipId(ids[0] || '');
+  }, [firstConnectedId, studentId, studentListingIds, internshipId]);
 
   // Switching to another student/listing pair loads its evaluation, or a blank form when
   // there is none (never carries the previous pair's scores over).
@@ -106,10 +135,18 @@ export default function CompanyTasksAndEvals() {
             {t('company.createListing')}
           </ButtonLink>
         </div>
+      ) : !connectedStudents.length ? (
+        <div className="empty">
+          <p>{t('tasks.company.noConnectedStudents')}</p>
+          <ButtonLink to="/company/candidates" primary>
+            {t('nav.cCandidates')}
+          </ButtonLink>
+        </div>
       ) : (
         <>
           <section className="panel">
             <h2>{t('課題を送る（任意）')}</h2>
+            <p className="help">{t('tasks.company.connectionRule')}</p>
             <form className="form-grid" onSubmit={handleSendTask}>
               <div className="field">
                 <label htmlFor="task-student">{t('学生 *')}</label>
@@ -118,7 +155,7 @@ export default function CompanyTasksAndEvals() {
                   value={studentId}
                   onChange={e => setStudentId(e.target.value)}
                 >
-                  {visibleStudents.map(s => (
+                  {connectedStudents.map(s => (
                     <option key={s.profile.userId} value={s.profile.userId}>
                       {s.profile.fullName}
                     </option>
@@ -132,7 +169,7 @@ export default function CompanyTasksAndEvals() {
                   value={internshipId}
                   onChange={e => setInternshipId(e.target.value)}
                 >
-                  {myListings.map(j => (
+                  {studentListings.map(j => (
                     <option key={j.id} value={j.id}>
                       {j.title}
                     </option>

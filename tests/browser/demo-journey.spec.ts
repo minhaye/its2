@@ -139,21 +139,21 @@ test('complete Japanese live presentation journey (student -> company -> student
 
   // Blank date rejected in Japanese
   await targetPanel.getByRole('button', {name: '保存する'}).click();
-  await expect(targetPanel.getByRole('alert')).toContainText('面談・面接調整にする場合は日時を入力してください');
+  await expect(targetPanel.getByRole('alert')).toContainText('「面接」に変更する場合は日時を入力してください');
 
   // Past date rejected in Japanese
-  await targetPanel.getByLabel('面談・面接予定').fill('2020-01-01T10:00');
+  await targetPanel.getByLabel('面接日時').fill('2020-01-01T10:00');
   await targetPanel.getByRole('button', {name: '保存する'}).click();
   await expect(targetPanel.getByRole('alert')).toContainText('現在より後の日時を指定してください');
 
   // Unsafe URL scheme rejected in Japanese
-  await targetPanel.getByLabel('面談・面接予定').fill('2027-01-15T14:00');
-  await targetPanel.getByLabel('面談場所・URL').fill('javascript:alert(1)');
+  await targetPanel.getByLabel('面接日時').fill('2027-01-15T14:00');
+  await targetPanel.getByLabel('面接場所・URL').fill('javascript:alert(1)');
   await targetPanel.getByRole('button', {name: '保存する'}).click();
-  await expect(targetPanel.getByRole('alert')).toContainText('安全でないURL形式は登録できません');
+  await expect(targetPanel.getByRole('alert')).toContainText('安全でない形式のURLは登録できません');
 
   // Valid schedule save
-  await targetPanel.getByLabel('面談場所・URL').fill('ハノイオフィス 3F 会議室A / オンライン併用（デモ）');
+  await targetPanel.getByLabel('面接場所・URL').fill('ハノイオフィス 3F 会議室A / オンライン併用（デモ）');
   await targetPanel
     .getByLabel('企業からの案内・メモ')
     .fill('Reactコンポーネント実装の工夫点を中心に20分ほどお伺いします。');
@@ -164,14 +164,14 @@ test('complete Japanese live presentation journey (student -> company -> student
   // Reload, verify 14:00 held, edit feedback and save AGAIN, reload, verify still 14:00 (no 7h shift)
   await page.reload();
   const reloadedPanel = page.locator('section.panel', {hasText: '学内イベント管理サイトでReactを用いたUI実装'});
-  await expect(reloadedPanel.getByLabel('面談・面接予定')).toHaveValue('2027-01-15T14:00');
+  await expect(reloadedPanel.getByLabel('面接日時')).toHaveValue('2027-01-15T14:00');
   await reloadedPanel.getByLabel('企業からのフィードバック').fill('Reactでの実装工夫が明確でした。面談で詳しく伺います。');
   await reloadedPanel.getByRole('button', {name: '保存する'}).click();
   await expect(page.getByText('選考状況を更新しました。')).toBeVisible();
 
   await page.reload();
   const reloadedTwice = page.locator('section.panel', {hasText: '学内イベント管理サイトでReactを用いたUI実装'});
-  await expect(reloadedTwice.getByLabel('面談・面接予定')).toHaveValue('2027-01-15T14:00');
+  await expect(reloadedTwice.getByLabel('面接日時')).toHaveValue('2027-01-15T14:00');
 
   // 19-22. Log out, sign in as gakusei, verify status, interview details, notifications, and persistence after reload
   await logout(page, testInfo);
@@ -180,7 +180,7 @@ test('complete Japanese live presentation journey (student -> company -> student
 
   await page.goto('/applications');
   const studentApp = page.locator('section.panel', {hasText: 'Web開発インターン'});
-  await expect(studentApp).toContainText('面談・面接調整');
+  await expect(studentApp).toContainText('面接予定');
   await expect(studentApp).toContainText('14:00');
   await expect(studentApp).toContainText('ハノイオフィス 3F 会議室A / オンライン併用（デモ）');
   await expect(studentApp).toContainText('Reactコンポーネント実装の工夫点を中心に20分ほどお伺いします。');
@@ -189,7 +189,7 @@ test('complete Japanese live presentation journey (student -> company -> student
 
   await page.reload();
   const persistedApp = page.locator('section.panel', {hasText: 'Web開発インターン'});
-  await expect(persistedApp).toContainText('面談・面接調整');
+  await expect(persistedApp).toContainText('面接予定');
   await expect(persistedApp).toContainText('14:00');
   await expect(persistedApp).toContainText('ハノイオフィス 3F 会議室A / オンライン併用（デモ）');
 
