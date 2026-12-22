@@ -4,8 +4,6 @@ Giúp sinh viên chứng minh kinh nghiệm qua dự án thực tế, nhận di�
 
 ## Trạng thái MVP Phase  2 
 
-
-
 Ứng dụng sử dụng **Supabase (Auth + PostgreSQL + RLS)** làm nguồn dữ liệu. Nếu thiếu cấu hình kết nối, ứng dụng hiển thị thông báo và không tự chuyển sang dữ liệu demo trên trình duyệt.
 
 
