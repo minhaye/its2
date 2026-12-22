@@ -1,4 +1,4 @@
-# YIS / Ichichi — Nền tảng kết nối sinh viên và doanh nghiệp (MVP Phase 2)
+# YIS / Ichichi — Nền tảng kết nối sinh viên và doanh nghiệp (MVP Phase 2). 
 
 Giúp sinh viên chứng minh kinh nghiệm qua dự án thực tế, nhận diện khoảng trống kỹ năng và tìm cơ hội thực tập phù hợp; giúp doanh nghiệp chuẩn hóa tiêu chí tuyển dụng và đánh giá ứng viên dựa trên minh chứng năng lực. và aaaaa
 
